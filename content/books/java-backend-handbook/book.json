@@ -1,0 +1,12 @@
+{
+  "slug": "java-backend-handbook",
+  "title": "Java Backend Engineering Handbook",
+  "subtitle": "From JVM Memory Internals & GC Tuning to High-Throughput Concurrency",
+  "description": "A practical engineering reference covering heap vs metaspace, G1 & ZGC garbage collection, and production concurrency patterns in modern Java.",
+  "category": "java",
+  "tags": ["java", "jvm", "gc", "concurrency", "backend"],
+  "accentColor": "#DC2626",
+  "status": "published",
+  "createdAt": "2026-11-15T10:00:00.000Z",
+  "updatedAt": "2026-11-30T14:00:00.000Z"
+}

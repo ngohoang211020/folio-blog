@@ -1,0 +1,9 @@
+[
+  {
+    "relPath": "documents/systems-architecture-cheat-sheet.pdf",
+    "title": "Systems Architecture Quick Reference (4-Page Edition)",
+    "category": "system-design",
+    "description": "Concise 4-chapter technical reference covering scaling, Redis caching, PostgreSQL MVCC, Kafka/RabbitMQ, Outbox, and Saga patterns.",
+    "uploadedAt": "2026-12-04T15:10:00.000Z"
+  }
+]

@@ -1,0 +1,214 @@
+{
+  "enabled": false,
+  "intervalMinutes": 360,
+  "autoPublish": true,
+  "maxPostsPerRun": 5,
+  "topics": [
+    "backend",
+    "frontend",
+    "devops",
+    "network",
+    "infra",
+    "ai",
+    "java",
+    "database",
+    "data-structures",
+    "algorithms",
+    "system-design"
+  ],
+  "sources": [
+    {
+      "id": "cloudflare-blog",
+      "name": "Cloudflare Blog",
+      "type": "rss",
+      "url": "https://blog.cloudflare.com/rss/",
+      "defaultCategory": "network",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "netflix-techblog",
+      "name": "Netflix TechBlog",
+      "type": "rss",
+      "url": "https://netflixtechblog.com/feed",
+      "defaultCategory": "system-design",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "aws-architecture",
+      "name": "AWS Architecture Blog",
+      "type": "rss",
+      "url": "https://aws.amazon.com/blogs/architecture/feed/",
+      "defaultCategory": "infra",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "spring-blog",
+      "name": "Spring Engineering Blog",
+      "type": "rss",
+      "url": "https://spring.io/blog.atom",
+      "defaultCategory": "java",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "martin-fowler",
+      "name": "Martin Fowler",
+      "type": "rss",
+      "url": "https://martinfowler.com/feed.atom",
+      "defaultCategory": "backend",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "kubernetes-blog",
+      "name": "Kubernetes Blog",
+      "type": "rss",
+      "url": "https://kubernetes.io/feed.xml",
+      "defaultCategory": "devops",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "huggingface-blog",
+      "name": "Hugging Face Blog",
+      "type": "rss",
+      "url": "https://huggingface.co/blog/feed.xml",
+      "defaultCategory": "ai",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "web-dev-blog",
+      "name": "web.dev Engineering",
+      "type": "rss",
+      "url": "https://web.dev/static/blog/feed.xml",
+      "defaultCategory": "frontend",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "devto-database",
+      "name": "Dev.to · Database",
+      "type": "devto",
+      "url": "https://dev.to/api/articles?tag=database&top=7&per_page=6",
+      "defaultCategory": "database",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "devto-algorithms",
+      "name": "Dev.to · Algorithms & DS",
+      "type": "devto",
+      "url": "https://dev.to/api/articles?tag=algorithms&top=7&per_page=6",
+      "defaultCategory": "algorithms",
+      "enabled": true,
+      "maxItems": 4
+    },
+    {
+      "id": "hn-engineering",
+      "name": "Hacker News · Systems",
+      "type": "hn",
+      "url": "https://hn.algolia.com/api/v1/search_by_date?query=distributed+systems+database+architecture&tags=story&numericFilters=points>40&hitsPerPage=8",
+      "defaultCategory": "system-design",
+      "enabled": true,
+      "maxItems": 4
+    }
+  ],
+  "seenUrls": [
+    "https://blog.cloudflare.com/project-quantum-leap",
+    "https://netflixtechblog.com/how-netflix-turns-low-fidelity-media-into-production-grade-hdr-with-glownet-a13b8b1ae8da?source=rss----2615bd06b42e---4",
+    "https://aws.amazon.com/blogs/architecture/how-bee-implemented-zero-operator-access-for-personal-ai-on-aws",
+    "https://spring.io/blog/2026/12/03/a-bootiful-podcast-vaadin",
+    "https://martinfowler.com/fragments/2026-11-20.html",
+    "https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention",
+    "https://huggingface.co/blog/qwen4",
+    "https://web.dev/blog/web-platform-09-2026?hl=en",
+    "https://dev.to/alexgeorgiev17/i-killed-a-sqlite-writer-mid-commit-to-see-what-would-survive-b38",
+    "https://dev.to/caelum_63008e24a76d670305/always-solvable-puzzle-levels-generate-the-solution-first-3cek",
+    "https://github.com/antflydb/antfly",
+    "https://blog.cloudflare.com/varlock-joins-cloudflare",
+    "https://netflixtechblog.com/engineering-ai-discover-e244944cdc38?source=rss----2615bd06b42e---4",
+    "https://aws.amazon.com/blogs/architecture/ai-coding-agents-on-amazon-ec2-mac-how-cognition-scales-devin-for-macos",
+    "https://spring.io/blog/2026/12/03/spring-ai-agent-announcement",
+    "https://martinfowler.com/articles/data-contracts.html",
+    "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek",
+    "https://huggingface.co/blog/allenai/molmo3",
+    "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
+    "https://dev.to/frosnerd/the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04-3d3o"
+  ],
+  "lastRunAt": "2026-12-04T09:32:23.191Z",
+  "nextRunAt": "2026-12-04T15:32:23.191Z",
+  "history": [
+    {
+      "id": "run-1796376743191",
+      "startedAt": "2026-12-04T09:32:21.411Z",
+      "finishedAt": "2026-12-04T09:32:23.191Z",
+      "trigger": "manual",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 15,
+      "errors": [],
+      "addedSlugs": [
+        "data-contracts",
+        "kubernetes-v138-sneak-peek",
+        "molmo-3-bringing-3d-understanding-and-grounding-to-an-open-vision-language-model",
+        "august-2026-baseline-monthly-digest",
+        "the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04"
+      ]
+    },
+    {
+      "id": "run-1796373581097",
+      "startedAt": "2026-12-04T08:39:39.417Z",
+      "finishedAt": "2026-12-04T08:39:41.097Z",
+      "trigger": "manual",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 10,
+      "errors": [],
+      "addedSlugs": [
+        "show-hn-antfly-distributed-multimodal-search-and-memory-and-graphs-in-go",
+        "varlock-is-joining-cloudflare",
+        "engineering-ai-discover",
+        "ai-coding-agents-on-amazon-ec2-mac-how-cognition-scales-devin-for-macos",
+        "introducing-spring-ai-agent-type-safe-agentic-foundations-for-java-and-kotlin"
+      ]
+    },
+    {
+      "id": "run-1796373477094",
+      "startedAt": "2026-12-04T08:37:56.226Z",
+      "finishedAt": "2026-12-04T08:37:57.094Z",
+      "trigger": "manual",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 5,
+      "errors": [],
+      "addedSlugs": [
+        "beyond-cpu-utilization-using-psi-to-diagnose-kubernetes-resource-contention",
+        "welcome-qwen-4-cutting-edge-intelligence-on-device",
+        "new-to-the-web-platform-in-september",
+        "i-killed-a-sqlite-writer-mid-commit-to-see-what-would-survive",
+        "always-solvable-puzzle-levels-generate-the-solution-first"
+      ]
+    },
+    {
+      "id": "run-1796373475752",
+      "startedAt": "2026-12-04T08:37:53.838Z",
+      "finishedAt": "2026-12-04T08:37:55.752Z",
+      "trigger": "manual",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 0,
+      "errors": [],
+      "addedSlugs": [
+        "project-quantum-leap-cloudflare-will-be-fully-post-quantum-in-2027",
+        "how-netflix-turns-low-fidelity-media-into-production-grade-hdr-with-glownet",
+        "how-bee-implemented-zero-operator-access-for-personal-ai-on-aws",
+        "a-bootiful-podcast-vaadins-leif-astrand-and-marcus-hellberg",
+        "fragments-november-20"
+      ]
+    }
+  ]
+}

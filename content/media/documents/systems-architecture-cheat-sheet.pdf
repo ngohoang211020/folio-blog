@@ -1,0 +1,157 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 995 >>
+stream
+BT
+/F2 18 Tf
+54 740 Td
+(Chapter 1: Scaling, Caching & Rate Limiting) Tj
+0 -14 Td
+/F1 10 Tf
+(Page 1 of 4  |  Folio Systems Engineering Quick Reference) Tj
+0 -28 Td
+/F1 11 Tf
+17 TL
+(Folio Engineering Reference Book \(Sample 4-Page Edition\)) Tj T*
+T*
+(1. Horizontal vs Vertical Scaling) Tj T*
+(   Keep API tiers stateless so autoscalers can add pods behind an L7 Load Balancer.) Tj T*
+(   Move sessions, rate limiters, and hot timelines into Redis or DynamoDB.) Tj T*
+T*
+(2. Caching Strategies) Tj T*
+(   - Cache-Aside: Read Redis -> fallback to DB -> write Redis with random jittered TTL.) Tj T*
+(   - Stampede Protection: Use singleflight request coalescing for hot expiring keys.) Tj T*
+(   - Negative Caching: Cache missing IDs briefly so probes do not hammer PostgreSQL.) Tj T*
+T*
+(3. Distributed Rate Limiting) Tj T*
+(   Execute Token Bucket refills atomically via Redis EVALSHA Lua scripts.) Tj T*
+(   Always fail open with a local emergency limiter if Redis times out \(>15ms\).) Tj T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 935 >>
+stream
+BT
+/F2 18 Tf
+54 740 Td
+(Chapter 2: Database Internals & PostgreSQL Tuning) Tj
+0 -14 Td
+/F1 10 Tf
+(Page 2 of 4  |  Folio Systems Engineering Quick Reference) Tj
+0 -28 Td
+/F1 11 Tf
+17 TL
+(1. Storage Engines: B+Tree vs LSM-Tree) Tj T*
+(   - B+Tree \(PostgreSQL, InnoDB\): Fast predictable point reads and range scans.) Tj T*
+(   - LSM-Tree \(RocksDB, Cassandra\): Sequential WAL + MemTable writes + Bloom filters.) Tj T*
+T*
+(2. MVCC & Isolation Levels) Tj T*
+(   PostgreSQL stamps row tuples with xmin and xmax transaction IDs so readers) Tj T*
+(   never block writers. Autovacuum reclaims dead tuple versions to prevent bloat.) Tj T*
+(   Always use atomic SQL updates or SELECT ... FOR UPDATE for balance updates.) Tj T*
+T*
+(3. Indexing & Pagination Rules) Tj T*
+(   Place equality columns first and range/sort columns last in composite indexes.) Tj T*
+(   Replace deep OFFSET queries with O\(log N\) keyset cursor pagination.) Tj T*
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 908 >>
+stream
+BT
+/F2 18 Tf
+54 740 Td
+(Chapter 3: Asynchronous Messaging & Event Streaming) Tj
+0 -14 Td
+/F1 10 Tf
+(Page 3 of 4  |  Folio Systems Engineering Quick Reference) Tj
+0 -28 Td
+/F1 11 Tf
+17 TL
+(1. RabbitMQ \(Smart Broker / Message Queue\)) Tj T*
+(   Producers publish to Exchanges \(Direct, Topic, Fanout, Headers\).) Tj T*
+(   Use durable quorum queues, manual ACKs, bounded prefetch, and DLX/DLQ retries.) Tj T*
+(   Ideal for task worker queues, background jobs, emails, and delayed retries.) Tj T*
+T*
+(2. Apache Kafka \(Distributed Append-Only Commit Log\)) Tj T*
+(   Topics split into ordered Partitions keyed by entity ID \(e.g., orderId\).) Tj T*
+(   Consumer Groups scale horizontally across partitions while independent groups) Tj T*
+(   \(Analytics, Audit, Payment\) read the same stream at independent offsets.) Tj T*
+(   Configure acks=all, enable.idempotence=true, and min.insync.replicas=2.) Tj T*
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 922 >>
+stream
+BT
+/F2 18 Tf
+54 740 Td
+(Chapter 4: Distributed Reliability Patterns) Tj
+0 -14 Td
+/F1 10 Tf
+(Page 4 of 4  |  Folio Systems Engineering Quick Reference) Tj
+0 -28 Td
+/F1 11 Tf
+17 TL
+(1. Delivery vs Business Guarantees) Tj T*
+(   Combine At-Least-Once broker delivery with Idempotent Consumers) Tj T*
+(   \(unique processed_events table inside the same local ACID DB transaction\).) Tj T*
+T*
+(2. Transactional Outbox Pattern \(Solving Dual-Write\)) Tj T*
+(   Persist the business entity and outbox_events row in ONE DB commit.) Tj T*
+(   Relay events asynchronously via Debezium CDC or FOR UPDATE SKIP LOCKED polling.) Tj T*
+T*
+(3. Saga, Circuit Breakers & Bulkheads) Tj T*
+(   Coordinate cross-service transactions via Saga compensating rollbacks.) Tj T*
+(   Protect every synchronous network boundary with deadlines, Resilience4j) Tj T*
+(   Circuit Breakers, Bulkhead semaphores, and jittered exponential backoff.) Tj T*
+ET
+endstream
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000134 00000 n 
+0000000204 00000 n 
+0000000279 00000 n 
+0000000415 00000 n 
+0000001460 00000 n 
+0000001596 00000 n 
+0000002581 00000 n 
+0000002718 00000 n 
+0000003677 00000 n 
+0000003815 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4788
+%%EOF

@@ -1,0 +1,81 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpen, FolderOpen, Home, PenSquare, Radio } from "lucide-react";
+import { useLocale } from "./LocaleProvider";
+
+export function MobileBottomNav() {
+  const pathname = usePathname();
+  const { t } = useLocale();
+
+  // Keep full-screen reading/writing workspaces unobstructed on mobile
+  if (
+    pathname.startsWith("/library/read/") ||
+    pathname.startsWith("/write") ||
+    pathname.startsWith("/edit/")
+  ) {
+    return null;
+  }
+
+  const tabs = [
+    {
+      href: "/",
+      label: t.nav.feed,
+      icon: Home,
+      active: pathname === "/" || pathname.startsWith("/posts/"),
+    },
+    {
+      href: "/books",
+      label: t.nav.books,
+      icon: BookOpen,
+      active: pathname.startsWith("/books"),
+    },
+    {
+      href: "/radar",
+      label: t.nav.radar,
+      icon: Radio,
+      active: pathname.startsWith("/radar"),
+    },
+    {
+      href: "/library",
+      label: t.nav.library,
+      icon: FolderOpen,
+      active: pathname.startsWith("/library"),
+    },
+    {
+      href: "/write",
+      label: t.nav.write,
+      icon: PenSquare,
+      active: pathname.startsWith("/write"),
+    },
+  ];
+
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="grid grid-cols-5">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${
+                tab.active
+                  ? "text-[var(--accent)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <Icon className={`h-4 w-4 ${tab.active ? "stroke-[2.25]" : ""}`} />
+              <span className="truncate max-w-[68px]">{tab.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

@@ -1,0 +1,12 @@
+{
+  "slug": "system-design-field-guide",
+  "title": "System Design Field Guide",
+  "subtitle": "Networking, Distributed Caching, Sharding & Replication Trade-offs",
+  "description": "Structured architecture notes covering edge networking, Redis caching topologies, consistent hashing, and relational database scaling.",
+  "category": "system-design",
+  "tags": ["system-design", "networking", "redis", "sharding", "infra"],
+  "accentColor": "#059669",
+  "status": "published",
+  "createdAt": "2026-11-12T09:00:00.000Z",
+  "updatedAt": "2026-12-02T09:00:00.000Z"
+}

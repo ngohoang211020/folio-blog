@@ -1,0 +1,475 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, Cambria, serif;
+  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: var(--font-patrick-hand), cursive, sans-serif;
+}
+
+:root,
+html[data-theme="oat"] {
+  --bg: #f6f1e7;
+  --dot: #ddd4c3;
+  --surface: #fffdf8;
+  --surface-soft: #f1eadc;
+  --border: #d9cfc0;
+  --ink: #221d1a;
+  --ink-muted: #6b5e53;
+  --accent: #c85a32;
+  --accent-hover: #a94724;
+  --accent-soft: #faece5;
+  --shadow-color: #d8cebe;
+  --reader-font-scale: 1;
+  --reader-line-height: 1.72;
+  --reader-font-family: var(--font-fraunces), ui-serif, Georgia, Cambria, serif;
+}
+
+html[data-font="serif"] {
+  --reader-font-family: var(--font-fraunces), ui-serif, Georgia, Cambria, serif;
+}
+
+html[data-font="sans"] {
+  --reader-font-family: var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html[data-theme="paper"] {
+  --bg: #faf9f5;
+  --dot: #e6e3da;
+  --surface: #ffffff;
+  --surface-soft: #f2f0ea;
+  --border: #dedbd2;
+  --ink: #1a1816;
+  --ink-muted: #5d5750;
+  --accent: #b84e27;
+  --accent-hover: #973d1d;
+  --accent-soft: #f9eae3;
+  --shadow-color: #e2dfd7;
+}
+
+html[data-theme="sepia"] {
+  --bg: #efe4ce;
+  --dot: #dac9a9;
+  --surface: #f7efde;
+  --surface-soft: #e7d8bc;
+  --border: #d0bd9a;
+  --ink: #2e2318;
+  --ink-muted: #6b5740;
+  --accent: #a94922;
+  --accent-hover: #893918;
+  --accent-soft: #eedac8;
+  --shadow-color: #cbb894;
+}
+
+html[data-theme="sage"] {
+  --bg: #ebf0e6;
+  --dot: #d0dac7;
+  --surface: #f6f9f3;
+  --surface-soft: #e0e8d9;
+  --border: #c3d0b9;
+  --ink: #1d2721;
+  --ink-muted: #526458;
+  --accent: #2f6f56;
+  --accent-hover: #245743;
+  --accent-soft: #d9ece4;
+  --shadow-color: #c2cfb8;
+}
+
+html.dark,
+html[data-theme="espresso"] {
+  --bg: #181512;
+  --dot: #2a241e;
+  --surface: #211d19;
+  --surface-soft: #2a2520;
+  --border: #3a322b;
+  --ink: #f3ece2;
+  --ink-muted: #aea295;
+  --accent: #e8825a;
+  --accent-hover: #f29873;
+  --accent-soft: #35231b;
+  --shadow-color: #0d0b09;
+}
+
+html[data-theme="dusk"] {
+  --bg: #161b24;
+  --dot: #262e3d;
+  --surface: #1e2531;
+  --surface-soft: #262f3e;
+  --border: #344055;
+  --ink: #e9eef6;
+  --ink-muted: #9aa7bd;
+  --accent: #e8825a;
+  --accent-hover: #f29873;
+  --accent-soft: #312524;
+  --shadow-color: #0b0e14;
+}
+
+html[data-theme="amoled"] {
+  --bg: #0c0b0a;
+  --dot: #1c1917;
+  --surface: #141210;
+  --surface-soft: #1d1a17;
+  --border: #2c2722;
+  --ink: #ede6dc;
+  --ink-muted: #9d9286;
+  --accent: #e8925a;
+  --accent-hover: #f4a572;
+  --accent-soft: #2d1f16;
+  --shadow-color: #000000;
+}
+
+/* Seasonal & Weather Themes */
+html[data-theme="spring"] {
+  --bg: #fdf5f7;
+  --dot: #efd6de;
+  --surface: #fffdfe;
+  --surface-soft: #f9eaf0;
+  --border: #e8cbd5;
+  --ink: #2b1c22;
+  --ink-muted: #765460;
+  --accent: #c84b70;
+  --accent-hover: #a8395b;
+  --accent-soft: #fce6ee;
+  --shadow-color: #e6cad4;
+}
+
+html[data-theme="summer"] {
+  --bg: #fcf7ea;
+  --dot: #eadcb8;
+  --surface: #fffdf7;
+  --surface-soft: #f7eed6;
+  --border: #e4d2a6;
+  --ink: #262015;
+  --ink-muted: #6f5f40;
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-soft: #fef0d5;
+  --shadow-color: #e2cfa2;
+}
+
+html[data-theme="autumn"] {
+  --bg: #f6ede1;
+  --dot: #e0cbb0;
+  --surface: #fdf7ee;
+  --surface-soft: #efe0cb;
+  --border: #d8be9c;
+  --ink: #2b1e15;
+  --ink-muted: #725541;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-soft: #f9e2d2;
+  --shadow-color: #d6ba97;
+}
+
+html[data-theme="winter"] {
+  --bg: #edf4fb;
+  --dot: #ccddf0;
+  --surface: #f8fcff;
+  --surface-soft: #e0ecf8;
+  --border: #bfd4ea;
+  --ink: #162536;
+  --ink-muted: #4b6580;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --shadow-color: #bdd1e8;
+}
+
+html[data-theme="rainy"] {
+  --bg: #121a24;
+  --dot: #223042;
+  --surface: #192330;
+  --surface-soft: #212e40;
+  --border: #2e4057;
+  --ink: #e6eef8;
+  --ink-muted: #93a8c2;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: #1b314d;
+  --shadow-color: #090e14;
+}
+
+html[data-theme="christmas"] {
+  --bg: #0f1d18;
+  --dot: #20382e;
+  --surface: #162922;
+  --surface-soft: #1d352c;
+  --border: #2c4c3f;
+  --ink: #f4efe6;
+  --ink-muted: #a6b8ad;
+  --accent: #e04f5f;
+  --accent-hover: #f06c7a;
+  --accent-soft: #3a1f24;
+  --shadow-color: #07100d;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: var(--reader-line-height, 1.72);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+html[data-font="sans"] main .font-serif,
+html[data-font="sans"] main p,
+html[data-font="sans"] main li,
+html[data-font="sans"] .prose-editorial {
+  font-family: var(--font-sans);
+}
+
+html[data-font="serif"] main p,
+html[data-font="serif"] main li,
+html[data-font="serif"] .prose-editorial {
+  font-family: var(--font-serif);
+}
+
+main p,
+main li,
+main article p,
+.prose-editorial p,
+.prose-editorial li,
+.prose-editorial blockquote {
+  line-height: var(--reader-line-height, 1.72);
+}
+
+main > div h1,
+main header h1 {
+  font-size: calc(2.125rem * var(--reader-font-scale, 1));
+}
+
+main header p {
+  font-size: calc(1rem * var(--reader-font-scale, 1));
+}
+
+main article h2 {
+  font-size: calc(1.375rem * var(--reader-font-scale, 1));
+}
+
+main article p {
+  font-size: calc(0.9375rem * var(--reader-font-scale, 1));
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+.paper-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 3px 3px 0 0 var(--shadow-color);
+}
+
+.paper-card-hover {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.paper-card-hover:hover {
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 0 var(--accent);
+  transform: translate(-1px, -1px);
+}
+
+/* Shiki dual-theme syntax highlighting */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
+}
+
+html.dark .shiki,
+html.dark .shiki span {
+  color: var(--shiki-dark);
+  background-color: transparent !important;
+}
+
+.shiki {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+/* KaTeX overflow handling */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0;
+}
+
+/* Dynamic editorial prose synced to user ReaderPreferences */
+.prose-editorial {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-links: var(--accent);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--ink-muted);
+  --tw-prose-bullets: var(--ink-muted);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--ink);
+  --tw-prose-quote-borders: var(--accent);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--surface-soft);
+  font-size: calc(1.0625rem * var(--reader-font-scale, 1));
+  line-height: var(--reader-line-height, 1.72);
+}
+
+.prose-editorial.prose-base {
+  font-size: calc(1rem * var(--reader-font-scale, 1));
+}
+
+.prose-editorial.prose-lg {
+  font-size: calc(1.125rem * var(--reader-font-scale, 1));
+}
+
+.prose-editorial p,
+.prose-editorial li,
+.prose-editorial blockquote {
+  line-height: var(--reader-line-height, 1.72);
+}
+
+.prose-editorial h2,
+.prose-editorial h3,
+.prose-editorial h4 {
+  scroll-margin-top: 5.5rem;
+  letter-spacing: -0.02em;
+}
+
+.prose-editorial pre {
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+}
+
+.prose-editorial :not(pre) > code::before,
+.prose-editorial :not(pre) > code::after {
+  content: none;
+}
+
+/* Subtle horizontal scrollbar for category ribbon */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Ambient Weather Animations (GPU-only transform/opacity, reduced-motion safe) */
+@keyframes weather-snow-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift, 18px), 50vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 18px) * -0.5), 108vh, 0);
+  }
+}
+
+@keyframes weather-rain-fall {
+  0% {
+    transform: translate3d(0, -15vh, 0) rotate(12deg);
+  }
+  100% {
+    transform: translate3d(-14vw, 112vh, 0) rotate(12deg);
+  }
+}
+
+@keyframes weather-petal-drift {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--drift, 32px), 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 32px) * 1.4), 110vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes weather-leaf-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(var(--drift, 36px), 34vh, 0) rotate(110deg);
+  }
+  66% {
+    transform: translate3d(calc(var(--drift, 36px) * -0.6), 70vh, 0) rotate(240deg);
+  }
+  100% {
+    transform: translate3d(var(--drift, 36px), 110vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes weather-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes weather-sun-float {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(10px, -16px, 0) scale(1.2);
+  }
+}
+
+.weather-snow {
+  animation: weather-snow-fall var(--dur, 12s) linear var(--delay, 0s) infinite;
+}
+
+.weather-rain {
+  animation: weather-rain-fall var(--dur, 1.3s) linear var(--delay, 0s) infinite;
+}
+
+.weather-petal {
+  animation: weather-petal-drift var(--dur, 13s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.weather-leaf {
+  animation: weather-leaf-fall var(--dur, 14s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.weather-twinkle {
+  animation: weather-twinkle var(--dur, 3.6s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.weather-sun-mote {
+  animation: weather-sun-float var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-overlay-layer {
+    display: none !important;
+  }
+}
