@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "intervalMinutes": 360,
   "autoPublish": true,
   "maxPostsPerRun": 5,
@@ -137,11 +137,27 @@
     "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek",
     "https://huggingface.co/blog/allenai/molmo3",
     "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
-    "https://dev.to/frosnerd/the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04-3d3o"
+    "https://dev.to/frosnerd/the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04-3d3o",
+    "https://dev.to/kaiyilu/solving-multi-color-nonograms-in-olxk-forward-backward-dp-zero-gap-color-rules-1-ply-53e5",
+    "https://github.com/whispem/minikv"
   ],
-  "lastRunAt": "2026-12-04T09:32:23.191Z",
-  "nextRunAt": "2026-12-04T15:32:23.191Z",
+  "lastRunAt": "2026-12-04T12:11:45.756Z",
+  "nextRunAt": "2026-12-04T18:11:45.756Z",
   "history": [
+    {
+      "id": "run-1796386305756",
+      "startedAt": "2026-12-04T12:11:41.368Z",
+      "finishedAt": "2026-12-04T12:11:45.756Z",
+      "trigger": "manual",
+      "fetchedCount": 42,
+      "addedCount": 2,
+      "skippedCount": 20,
+      "errors": [],
+      "addedSlugs": [
+        "solving-multi-color-nonograms-in-ol-k-forward-backward-dp-zero-gap-color-rules-1-ply-lookahead-in-typescript",
+        "show-hn-minikv-distributed-key-value-and-object-store-in-rust-raft-s3-api"
+      ]
+    },
     {
       "id": "run-1796376743191",
       "startedAt": "2026-12-04T09:32:21.411Z",
