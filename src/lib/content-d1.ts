@@ -695,6 +695,50 @@ export async function d1ListMedia(
   });
 }
 
+export async function d1UpdateMediaMeta(
+  db: D1Database,
+  relPath: string,
+  patch: { title?: string; category?: string; description?: string }
+): Promise<MediaItem | null> {
+  const existing = await db
+    .prepare("SELECT * FROM media_items WHERE rel_path = ?")
+    .bind(relPath)
+    .first<MediaRow>();
+  if (!existing) return null;
+
+  const nextTitle =
+    patch.title !== undefined
+      ? patch.title.trim() || existing.filename.replace(/\.[^.]+$/, "")
+      : existing.title;
+  const nextCategory =
+    patch.category !== undefined ? patch.category.trim() || null : existing.category;
+  const nextDescription =
+    patch.description !== undefined ? patch.description.trim() || null : existing.description;
+
+  await db
+    .prepare(
+      "UPDATE media_items SET title = ?, category = ?, description = ? WHERE rel_path = ?"
+    )
+    .bind(nextTitle, nextCategory, nextDescription, relPath)
+    .run();
+
+  const type: MediaType =
+    existing.type === "video" ? "video" : existing.type === "pdf" ? "pdf" : "image";
+  const label = nextTitle || existing.filename;
+  return {
+    filename: existing.filename,
+    relPath: existing.rel_path,
+    url: existing.url,
+    type,
+    size: Number(existing.size) || 0,
+    createdAt: existing.created_at,
+    title: nextTitle ?? undefined,
+    category: nextCategory ?? undefined,
+    description: nextDescription ?? undefined,
+    markdownSnippet: buildMarkdownSnippet(type, existing.url, label),
+  };
+}
+
 // ---------- Search ----------
 
 export async function d1SearchAllContent(

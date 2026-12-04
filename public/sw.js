@@ -1,7 +1,7 @@
-const CACHE_VERSION = "folio-pwa-v5";
-const PAGE_CACHE = "folio-pages-v5";
-const STATIC_CACHE = "folio-static-v5";
-const API_CACHE = "folio-api-v5";
+const CACHE_VERSION = "folio-pwa-v6";
+const PAGE_CACHE = "folio-pages-v6";
+const STATIC_CACHE = "folio-static-v6";
+const API_CACHE = "folio-api-v6";
 
 const PRECACHE_URLS = [
   "/",

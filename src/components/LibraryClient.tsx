@@ -10,6 +10,7 @@ import {
   FileText,
   Film,
   Image as ImageIcon,
+  Pencil,
   Trash2,
   UploadCloud,
   X,
@@ -45,6 +46,10 @@ export function LibraryClient({
   const [docCategory, setDocCategory] = useState(categories[0]?.slug ?? "system-design");
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
+  const [editingPath, setEditingPath] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<
     Record<string, { page: number; totalPages: number }>
   >({});
@@ -124,6 +129,37 @@ export function LibraryClient({
       setTimeout(() => setCopiedPath(null), 1800);
     } catch {
       // Ignore clipboard failure
+    }
+  };
+
+  const startEditing = (item: MediaItem) => {
+    setEditingPath(item.relPath);
+    setEditTitle(item.title || item.filename.replace(/\.[^.]+$/, ""));
+    setEditCategory(item.category || categories[0]?.slug || "system-design");
+  };
+
+  const handleSaveEdit = async (item: MediaItem) => {
+    const trimmed = editTitle.trim();
+    if (!trimmed) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/media/${item.relPath}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: trimmed,
+          category: editCategory || undefined,
+        }),
+      });
+      if (res.ok) {
+        const updated = (await res.json()) as MediaItem;
+        setItems((prev) =>
+          prev.map((i) => (i.relPath === item.relPath ? { ...i, ...updated } : i))
+        );
+        setEditingPath(null);
+      }
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -319,9 +355,58 @@ export function LibraryClient({
                 {/* Meta + Actions */}
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
-                    <h3 className="truncate text-sm font-semibold text-[var(--ink)]">
-                      {item.title || item.filename}
-                    </h3>
+                    {editingPath === item.relPath ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleSaveEdit(item);
+                        }}
+                        className="space-y-2"
+                      >
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          autoFocus
+                          className="w-full rounded-lg border border-[var(--accent)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] focus:outline-none"
+                          placeholder="Title..."
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value)}
+                            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                          >
+                            {categories.map((c) => (
+                              <option key={c.slug} value={c.slug}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="submit"
+                            disabled={savingEdit || !editTitle.trim()}
+                            className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                          >
+                            {savingEdit ? "…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingPath(null)}
+                            className="rounded-lg border border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <h3
+                        className="truncate text-sm font-semibold text-[var(--ink)]"
+                        title={item.title || item.filename}
+                      >
+                        {item.title || item.filename}
+                      </h3>
+                    )}
                     <div className="mt-1 flex items-center gap-2 text-xs text-[var(--ink-muted)]">
                       <span>{formatBytes(item.size)}</span>
                       {item.category && (
@@ -381,6 +466,16 @@ export function LibraryClient({
                     </div>
 
                     <div className="flex items-center gap-1">
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => startEditing(item)}
+                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-[var(--accent)] dark:hover:bg-zinc-800"
+                          title="Edit title & category"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setPreviewItem(item)}

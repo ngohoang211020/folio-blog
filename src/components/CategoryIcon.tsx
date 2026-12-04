@@ -7,6 +7,7 @@ import {
   Database,
   Folder,
   GitBranch,
+  Languages,
   Layout,
   Network,
   Server,
@@ -43,6 +44,8 @@ export function CategoryIcon({
       return <GitBranch className={className} />;
     case "blocks":
       return <Blocks className={className} />;
+    case "languages":
+      return <Languages className={className} />;
     default:
       return <Folder className={className} />;
   }

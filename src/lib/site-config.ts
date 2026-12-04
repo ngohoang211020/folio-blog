@@ -91,4 +91,11 @@ export const DEFAULT_CATEGORIES: Category[] = [
     color: "#334155",
     icon: "blocks",
   },
+  {
+    slug: "english",
+    name: "English",
+    description: "Vocabulary, grammar, IELTS, reading books, and language learning notes.",
+    color: "#0284C7",
+    icon: "languages",
+  },
 ];

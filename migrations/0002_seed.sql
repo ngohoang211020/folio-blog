@@ -11,6 +11,7 @@ INSERT OR IGNORE INTO categories (slug, name, description, color, icon, sort_ord
 INSERT OR IGNORE INTO categories (slug, name, description, color, icon, sort_order) VALUES ('data-structures', 'Data Structures', 'Trees, tries, bloom filters, skip lists, graphs, and memory layouts.', '#D97706', 'binary', 8);
 INSERT OR IGNORE INTO categories (slug, name, description, color, icon, sort_order) VALUES ('algorithms', 'Algorithms', 'Graph traversal, dynamic programming, consensus, and complexity analysis.', '#BE185D', 'git-branch', 9);
 INSERT OR IGNORE INTO categories (slug, name, description, color, icon, sort_order) VALUES ('system-design', 'System Design', 'Large-scale distributed architectures, caching, partitioning, and trade-offs.', '#334155', 'blocks', 10);
+INSERT OR IGNORE INTO categories (slug, name, description, color, icon, sort_order) VALUES ('english', 'English', 'Vocabulary, grammar, IELTS, reading books, and language learning notes.', '#0284C7', 'languages', 11);
 
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('a-bootiful-podcast-vaadins-leif-astrand-and-marcus-hellberg', 'A Bootiful Podcast: Vaadin''s Leif Åstrand and Marcus Hellberg', 'Hi, Spring fans! At Vaadin Create 2026 in Barcelona, this episode captures a fast-paced, highly energized conversation with Vaadin''s Leif Åstrand and Marcus Hellberg about the futu', 'java', '["radar"]', NULL, 'published', '2026-12-04T08:37:55.749Z', '2026-12-04T08:37:55.749Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://spring.io/blog/2026/12/03/a-bootiful-podcast-vaadin', 'Spring Engineering Blog', 1, '> [!NOTE]
 > **Source:** [Spring Engineering Blog](https://spring.io/blog/2026/12/03/a-bootiful-podcast-vaadin) · **Topic:** `Java` · **Published:** Dec 3, 2026 · **Author:** joshlong
@@ -4521,6 +4522,7 @@ CREATE TABLE orders (
 
 INSERT OR IGNORE INTO media_items (rel_path, filename, url, type, size, created_at, title, category, description) VALUES ('images/system-architecture-sample.svg', 'system-architecture-sample.svg', '/media/images/system-architecture-sample.svg', 'image', 3615, '2026-12-04T06:19:03.064Z', 'system-architecture-sample', NULL, NULL);
 INSERT OR IGNORE INTO media_items (rel_path, filename, url, type, size, created_at, title, category, description) VALUES ('documents/martin-kleppmann-designing-data-intensive-applications-oreilly-media-2017-mx8p6ivy.pdf', 'martin-kleppmann-designing-data-intensive-applications-oreilly-media-2017-mx8p6ivy.pdf', '/media/documents/martin-kleppmann-designing-data-intensive-applications-oreilly-media-2017-mx8p6ivy.pdf', 'pdf', 4377248, '2026-12-04T08:04:11.427Z', 'martin-kleppmann-designing-data-intensive-applications-oreilly-media-2017-mx8p6ivy', NULL, NULL);
+INSERT OR IGNORE INTO media_items (rel_path, filename, url, type, size, created_at, title, category, description) VALUES ('documents/nation2014whatyouneedtoknowtolearnaforeignlanguage-1-mx8zra8z.pdf', 'nation2014whatyouneedtoknowtolearnaforeignlanguage-1-mx8zra8z.pdf', '/media/documents/nation2014whatyouneedtoknowtolearnaforeignlanguage-1-mx8zra8z.pdf', 'pdf', 1001782, '2026-12-04T13:00:16.164Z', 'What do you need to know to learn a foreign language?', 'backend', NULL);
 INSERT OR IGNORE INTO media_items (rel_path, filename, url, type, size, created_at, title, category, description) VALUES ('documents/systems-architecture-cheat-sheet.pdf', 'systems-architecture-cheat-sheet.pdf', '/media/documents/systems-architecture-cheat-sheet.pdf', 'pdf', 5114, '2026-12-04T15:10:00.000Z', 'Systems Architecture Quick Reference (4-Page Edition)', 'system-design', 'Concise 4-chapter technical reference covering scaling, Redis caching, PostgreSQL MVCC, Kafka/RabbitMQ, Outbox, and Saga patterns.');
 
 INSERT OR IGNORE INTO radar_state (id, config_json, updated_at) VALUES ('default', '{
@@ -4752,4 +4754,4 @@ INSERT OR IGNORE INTO radar_state (id, config_json, updated_at) VALUES ('default
       ]
     }
   ]
-}', '2026-12-04T12:29:20.971Z');
+}', '2026-12-04T13:04:52.811Z');

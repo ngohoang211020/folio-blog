@@ -22,6 +22,7 @@ import {
   d1SavePost,
   d1SearchAllContent,
   d1UpdateBook,
+  d1UpdateMediaMeta,
 } from "./content-d1";
 import { DEFAULT_CATEGORIES } from "./site-config";
 import { deriveExcerpt, detectContentBadges, estimateReadingTime, slugify } from "./slugify";
@@ -1188,6 +1189,82 @@ export async function saveUploadedFile(
     category: metadata?.category?.trim() || undefined,
     description: metadata?.description?.trim() || undefined,
     markdownSnippet: buildMarkdownSnippet(mediaType, title, url),
+  };
+}
+
+export async function updateMediaMeta(
+  segments: string[],
+  patch: { title?: string; category?: string; description?: string }
+): Promise<MediaItem> {
+  const relPath = segments
+    .filter((s) => s && !s.includes("..") && !s.includes("\\"))
+    .join("/");
+  if (!relPath) {
+    throw new ValidationError("Invalid media path.");
+  }
+
+  const db = await getD1();
+  if (db) {
+    const updated = await d1UpdateMediaMeta(db, relPath, patch);
+    if (!updated) throw new NotFoundError("Media file not found.");
+    return updated;
+  }
+
+  assertWritable();
+  const resolved = resolveSafeMediaPath(segments);
+  if (!resolved || !fs.existsSync(/*turbopackIgnore: true*/ resolved)) {
+    throw new NotFoundError("Media file not found.");
+  }
+  const stat = await fsp.stat(/*turbopackIgnore: true*/ resolved);
+  const filename = path.basename(resolved);
+  const ext = path.extname(filename);
+  const detectedType = getMediaTypeFromExt(ext) ?? "pdf";
+
+  const metaList = await readLibraryMeta();
+  const existingIdx = metaList.findIndex((item) => item.relPath === relPath);
+  const prev = existingIdx >= 0 ? metaList[existingIdx] : undefined;
+
+  const nextTitle =
+    patch.title !== undefined
+      ? patch.title.trim() || filename.replace(/\.[^.]+$/, "")
+      : prev?.title || filename.replace(/\.[^.]+$/, "");
+  const nextCategory =
+    patch.category !== undefined
+      ? patch.category.trim() || "system-design"
+      : prev?.category || "system-design";
+  const nextDescription =
+    patch.description !== undefined
+      ? patch.description.trim() || undefined
+      : prev?.description;
+
+  const record: LibraryDocumentMeta = {
+    relPath,
+    title: nextTitle,
+    category: nextCategory,
+    description: nextDescription,
+    uploadedAt: prev?.uploadedAt || stat.birthtime.toISOString(),
+  };
+
+  const nextList = [...metaList];
+  if (existingIdx >= 0) {
+    nextList[existingIdx] = record;
+  } else {
+    nextList.unshift(record);
+  }
+  await writeJsonFile(LIBRARY_META_FILE, nextList);
+
+  const url = `/api/media/${relPath}`;
+  return {
+    filename,
+    relPath,
+    url,
+    type: detectedType,
+    size: stat.size,
+    createdAt: record.uploadedAt,
+    title: record.title,
+    category: record.category,
+    description: record.description,
+    markdownSnippet: buildMarkdownSnippet(detectedType, record.title, url),
   };
 }
 

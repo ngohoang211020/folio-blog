@@ -5,7 +5,12 @@ import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
 import { isCloudflareRuntime } from "@/lib/cf-env";
-import { deleteMediaFile, getMimeType, resolveSafeMediaPath } from "@/lib/content-fs";
+import {
+  deleteMediaFile,
+  getMimeType,
+  resolveSafeMediaPath,
+  updateMediaMeta,
+} from "@/lib/content-fs";
 
 function buildStaticMediaRedirect(request: NextRequest, segments: string[]): NextResponse {
   const clean = segments.filter((s) => s && !s.includes("..") && !s.includes("\\"));
@@ -141,6 +146,28 @@ export async function GET(
         "Cache-Control": "public, max-age=3600",
       },
     });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ path: string[] }> }
+) {
+  try {
+    const { path: segments } = await params;
+    const body = (await request.json()) as {
+      title?: string;
+      category?: string;
+      description?: string;
+    };
+    const updated = await updateMediaMeta(segments, {
+      title: typeof body.title === "string" ? body.title : undefined,
+      category: typeof body.category === "string" ? body.category : undefined,
+      description: typeof body.description === "string" ? body.description : undefined,
+    });
+    return NextResponse.json(updated);
   } catch (error) {
     return handleApiError(error);
   }
