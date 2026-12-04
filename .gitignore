@@ -40,3 +40,6 @@ next-env.d.ts
 
 # user accounts & auth secret
 /content/accounts/
+/dist/
+.vinext/
+.cloudflare/

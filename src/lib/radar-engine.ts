@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { getD1, isCloudflareRuntime } from "./cf-env";
 import {
   CONTENT_DIR,
   ValidationError,
@@ -365,6 +366,48 @@ export async function getRadarConfig(): Promise<RadarConfig> {
   const categories = await getCategories();
   const validTopicSlugs = categories.map((c) => c.slug);
 
+  const db = await getD1();
+  if (db) {
+    const row = await db
+      .prepare("SELECT config_json FROM radar_state WHERE id = 'default'")
+      .first<{ config_json: string }>();
+    if (!row?.config_json) {
+      const initial = createDefaultConfig();
+      initial.topics = validTopicSlugs;
+      return initial;
+    }
+    try {
+      const parsed = JSON.parse(row.config_json) as Partial<RadarConfig>;
+      const defaults = createDefaultConfig();
+      return {
+        enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
+        intervalMinutes:
+          typeof parsed.intervalMinutes === "number" && parsed.intervalMinutes >= 15
+            ? Math.min(10080, Math.round(parsed.intervalMinutes))
+            : defaults.intervalMinutes,
+        autoPublish:
+          typeof parsed.autoPublish === "boolean" ? parsed.autoPublish : defaults.autoPublish,
+        maxPostsPerRun:
+          typeof parsed.maxPostsPerRun === "number" && parsed.maxPostsPerRun >= 1
+            ? Math.min(20, Math.round(parsed.maxPostsPerRun))
+            : defaults.maxPostsPerRun,
+        topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : validTopicSlugs,
+        sources:
+          Array.isArray(parsed.sources) && parsed.sources.length > 0
+            ? parsed.sources
+            : defaults.sources,
+        seenUrls: Array.isArray(parsed.seenUrls) ? parsed.seenUrls.slice(-MAX_SEEN_URLS) : [],
+        lastRunAt: typeof parsed.lastRunAt === "string" ? parsed.lastRunAt : undefined,
+        nextRunAt: typeof parsed.nextRunAt === "string" ? parsed.nextRunAt : defaults.nextRunAt,
+        history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_HISTORY_RUNS) : [],
+      };
+    } catch {
+      const initial = createDefaultConfig();
+      initial.topics = validTopicSlugs;
+      return initial;
+    }
+  }
+
   if (!fs.existsSync(RADAR_CONFIG_FILE)) {
     const initial = createDefaultConfig();
     initial.topics = validTopicSlugs;
@@ -403,15 +446,28 @@ export async function getRadarConfig(): Promise<RadarConfig> {
 }
 
 async function persistRadarConfig(config: RadarConfig): Promise<void> {
-  if (isReadOnlyMode()) {
-    throw new ValidationError("Filesystem writes are disabled in read-only mode.");
-  }
-  await fsp.mkdir(CONTENT_DIR, { recursive: true });
   const trimmed: RadarConfig = {
     ...config,
     seenUrls: config.seenUrls.slice(-MAX_SEEN_URLS),
     history: config.history.slice(0, MAX_HISTORY_RUNS),
   };
+
+  const db = await getD1();
+  if (db) {
+    await db
+      .prepare(
+        `INSERT INTO radar_state (id, config_json, updated_at) VALUES ('default', ?, ?)
+         ON CONFLICT(id) DO UPDATE SET config_json=excluded.config_json, updated_at=excluded.updated_at`
+      )
+      .bind(JSON.stringify(trimmed), new Date().toISOString())
+      .run();
+    return;
+  }
+
+  if (isReadOnlyMode()) {
+    throw new ValidationError("Filesystem writes are disabled in read-only mode.");
+  }
+  await fsp.mkdir(CONTENT_DIR, { recursive: true });
   await fsp.writeFile(RADAR_CONFIG_FILE, JSON.stringify(trimmed, null, 2), "utf8");
 }
 
@@ -827,7 +883,15 @@ export async function runRadarFetch(
       existingPosts.map((p) => p.title.trim().toLowerCase())
     );
 
-    const enabledSources = config.sources.filter((s) => s.enabled);
+    const allEnabled = config.sources.filter((s) => s.enabled);
+    // On Cloudflare Workers Free (10ms CPU limit), rotate 3 sources per run
+    const enabledSources =
+      isCloudflareRuntime() && allEnabled.length > 3
+        ? Array.from({ length: 3 }, (_, i) => {
+            const offset = (config.history.length * 3 + i) % allEnabled.length;
+            return allEnabled[offset];
+          })
+        : allEnabled;
     const errors: string[] = [];
     const perSourceQueues: ParsedFeedItem[][] = [];
     let fetchedCount = 0;

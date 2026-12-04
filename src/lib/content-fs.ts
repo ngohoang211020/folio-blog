@@ -2,6 +2,27 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
+import { getD1, isCloudflareRuntime } from "./cf-env";
+import {
+  d1AddCategory,
+  d1CreateBook,
+  d1DeleteBook,
+  d1DeleteCategory,
+  d1DeleteChapter,
+  d1DeletePost,
+  d1GetAllBooks,
+  d1GetAllPosts,
+  d1GetBookBySlug,
+  d1GetCategories,
+  d1GetCategoriesWithCounts,
+  d1GetChapter,
+  d1GetPostBySlug,
+  d1ListMedia,
+  d1SaveChapter,
+  d1SavePost,
+  d1SearchAllContent,
+  d1UpdateBook,
+} from "./content-d1";
 import { DEFAULT_CATEGORIES } from "./site-config";
 import { deriveExcerpt, detectContentBadges, estimateReadingTime, slugify } from "./slugify";
 import type {
@@ -59,6 +80,9 @@ export class NotFoundError extends Error {
 export function isReadOnlyMode(): boolean {
   if (process.env.BLOG_READ_ONLY === "true") {
     return true;
+  }
+  if (isCloudflareRuntime()) {
+    return false;
   }
   try {
     const target = fs.existsSync(CONTENT_DIR) ? CONTENT_DIR : process.cwd();
@@ -148,6 +172,9 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
 // ============================================================================
 
 export async function getCategories(): Promise<Category[]> {
+  const db = await getD1();
+  if (db) return d1GetCategories(db);
+
   if (!fs.existsSync(CATEGORIES_FILE)) {
     if (!isReadOnlyMode()) {
       await ensureDirs();
@@ -161,6 +188,9 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getCategoriesWithCounts(): Promise<CategoryWithCounts[]> {
+  const db = await getD1();
+  if (db) return d1GetCategoriesWithCounts(db);
+
   const [categories, posts, books] = await Promise.all([
     getCategories(),
     getAllPosts({ includeDrafts: false }),
@@ -191,6 +221,16 @@ export async function addCategory(input: {
   color?: string;
   icon?: string;
 }): Promise<Category> {
+  const db = await getD1();
+  if (db) {
+    if (!input.name?.trim()) throw new ValidationError("Category name is required.");
+    try {
+      return await d1AddCategory(db, input);
+    } catch (err) {
+      throw new ValidationError(err instanceof Error ? err.message : "Failed to add category.");
+    }
+  }
+
   assertWritable();
   const name = input.name?.trim();
   if (!name) {
@@ -217,6 +257,12 @@ export async function addCategory(input: {
 }
 
 export async function deleteCategory(slug: string): Promise<void> {
+  const db = await getD1();
+  if (db) {
+    const validSlug = assertValidSlug(slug, "category slug");
+    return d1DeleteCategory(db, validSlug);
+  }
+
   assertWritable();
   const validSlug = assertValidSlug(slug, "category slug");
   const categories = await getCategories();
@@ -300,6 +346,18 @@ export interface GetPostsOptions {
 }
 
 export async function getAllPosts(options: GetPostsOptions = {}): Promise<PostMeta[]> {
+  const db = await getD1();
+  if (db) {
+    const status =
+      options.status ?? (options.includeDrafts ? "all" : "published");
+    return d1GetAllPosts(db, {
+      category: options.category,
+      tag: options.tag,
+      status,
+      query: options.query,
+    });
+  }
+
   if (!fs.existsSync(POSTS_DIR)) {
     return [];
   }
@@ -365,6 +423,9 @@ export async function getPostsBySeries(series: string): Promise<PostMeta[]> {
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
   const validSlug = assertValidSlug(slug, "post slug");
+  const db = await getD1();
+  if (db) return d1GetPostBySlug(db, validSlug);
+
   const filePath = path.join(POSTS_DIR, `${validSlug}.md`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -403,6 +464,12 @@ async function resolveUniquePostSlug(baseSlug: string, excludeSlug?: string): Pr
 }
 
 export async function savePost(input: PostInput): Promise<Post> {
+  const db = await getD1();
+  if (db) {
+    if (!input.title?.trim()) throw new ValidationError("Post title is required.");
+    return d1SavePost(db, input);
+  }
+
   assertWritable();
   await ensureDirs();
 
@@ -491,6 +558,12 @@ export async function savePost(input: PostInput): Promise<Post> {
 }
 
 export async function deletePost(slug: string): Promise<void> {
+  const db = await getD1();
+  if (db) {
+    const validSlug = assertValidSlug(slug, "post slug");
+    return d1DeletePost(db, validSlug);
+  }
+
   assertWritable();
   const validSlug = assertValidSlug(slug, "post slug");
   const filePath = path.join(POSTS_DIR, `${validSlug}.md`);
@@ -585,6 +658,15 @@ export async function getAllBooks(options: {
   category?: string;
   includeDrafts?: boolean;
 } = {}): Promise<BookWithChapters[]> {
+  const db = await getD1();
+  if (db) {
+    return d1GetAllBooks(db, {
+      category: options.category,
+      status: options.includeDrafts ? "all" : "published",
+      includeDraftChapters: options.includeDrafts ?? false,
+    });
+  }
+
   if (!fs.existsSync(BOOKS_DIR)) {
     return [];
   }
@@ -612,10 +694,19 @@ export async function getBookBySlug(
   includeDraftChapters = true
 ): Promise<BookWithChapters | null> {
   const validSlug = assertValidSlug(bookSlug, "book slug");
+  const db = await getD1();
+  if (db) return d1GetBookBySlug(db, validSlug, includeDraftChapters);
+
   return readBookDir(validSlug, includeDraftChapters);
 }
 
 export async function createBook(input: BookInput): Promise<BookWithChapters> {
+  const db = await getD1();
+  if (db) {
+    if (!input.title?.trim()) throw new ValidationError("Book title is required.");
+    return d1CreateBook(db, input);
+  }
+
   assertWritable();
   await ensureDirs();
 
@@ -660,6 +751,14 @@ export async function updateBook(
   bookSlug: string,
   patch: BookUpdateInput
 ): Promise<BookWithChapters> {
+  const db = await getD1();
+  if (db) {
+    const validSlug = assertValidSlug(bookSlug, "book slug");
+    const updated = await d1UpdateBook(db, validSlug, patch);
+    if (!updated) throw new NotFoundError(`Book "${validSlug}" not found.`);
+    return updated;
+  }
+
   assertWritable();
   const validSlug = assertValidSlug(bookSlug, "book slug");
   const bookDir = path.join(BOOKS_DIR, validSlug);
@@ -725,6 +824,12 @@ export async function updateBook(
 }
 
 export async function deleteBook(bookSlug: string): Promise<void> {
+  const db = await getD1();
+  if (db) {
+    const validSlug = assertValidSlug(bookSlug, "book slug");
+    return d1DeleteBook(db, validSlug);
+  }
+
   assertWritable();
   const validSlug = assertValidSlug(bookSlug, "book slug");
   const bookDir = path.join(BOOKS_DIR, validSlug);
@@ -740,6 +845,9 @@ export async function getChapter(
 ): Promise<BookChapter | null> {
   const validBook = assertValidSlug(bookSlug, "book slug");
   const validChapter = assertValidSlug(chapterSlug, "chapter slug");
+  const db = await getD1();
+  if (db) return d1GetChapter(db, validBook, validChapter);
+
   const filePath = path.join(BOOKS_DIR, validBook, `${validChapter}.md`);
   if (!fs.existsSync(filePath)) {
     return null;
@@ -768,6 +876,13 @@ export async function saveChapter(
   bookSlug: string,
   input: ChapterInput
 ): Promise<BookChapter> {
+  const db = await getD1();
+  if (db) {
+    const validBook = assertValidSlug(bookSlug, "book slug");
+    if (!input.title?.trim()) throw new ValidationError("Chapter title is required.");
+    return d1SaveChapter(db, validBook, input);
+  }
+
   assertWritable();
   const validBook = assertValidSlug(bookSlug, "book slug");
   const bookDir = path.join(BOOKS_DIR, validBook);
@@ -852,6 +967,13 @@ export async function saveChapter(
 }
 
 export async function deleteChapter(bookSlug: string, chapterSlug: string): Promise<void> {
+  const db = await getD1();
+  if (db) {
+    const validBook = assertValidSlug(bookSlug, "book slug");
+    const validChapter = assertValidSlug(chapterSlug, "chapter slug");
+    return d1DeleteChapter(db, validBook, validChapter);
+  }
+
   assertWritable();
   const validBook = assertValidSlug(bookSlug, "book slug");
   const validChapter = assertValidSlug(chapterSlug, "chapter slug");
@@ -939,6 +1061,9 @@ async function readLibraryMeta(): Promise<LibraryDocumentMeta[]> {
 }
 
 export async function listMedia(filterType?: MediaType | "all"): Promise<MediaItem[]> {
+  const db = await getD1();
+  if (db) return d1ListMedia(db, filterType);
+
   const metaList = await readLibraryMeta();
   const metaMap = new Map(metaList.map((m) => [m.relPath, m]));
 
@@ -994,6 +1119,11 @@ export async function saveUploadedFile(
   file: File,
   metadata?: { title?: string; category?: string; description?: string }
 ): Promise<MediaItem> {
+  if (isCloudflareRuntime()) {
+    throw new ReadOnlyModeError(
+      "File uploads require R2 object storage. On the Cloudflare Free plan (no R2), add PDFs/images to public/media/ and redeploy."
+    );
+  }
   assertWritable();
   await ensureDirs();
 
@@ -1089,6 +1219,9 @@ export async function deleteMediaFile(segments: string[]): Promise<void> {
 // ============================================================================
 
 export async function searchAllContent(query: string): Promise<SearchResult[]> {
+  const db = await getD1();
+  if (db) return d1SearchAllContent(db, query);
+
   const q = query.trim().toLowerCase();
   if (!q) return [];
 

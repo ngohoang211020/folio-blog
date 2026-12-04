@@ -4,6 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
+import { getCfEnvVar, getD1 } from "./cf-env";
 import { CONTENT_DIR, ReadOnlyModeError, ValidationError, isReadOnlyMode } from "./content-fs";
 import {
   DEFAULT_READER_PREFERENCES,
@@ -59,13 +60,36 @@ function assertWritableAccounts(): void {
 }
 
 async function getAuthSecret(): Promise<string> {
-  const envSecret = process.env.FOLIO_AUTH_SECRET?.trim();
+  const envSecret = await getCfEnvVar("FOLIO_AUTH_SECRET");
   if (envSecret && envSecret.length >= 16) {
     return envSecret;
   }
   if (cachedAuthSecret) {
     return cachedAuthSecret;
   }
+
+  const db = await getD1();
+  if (db) {
+    const row = await db
+      .prepare("SELECT value FROM app_meta WHERE key = 'auth_secret'")
+      .first<{ value: string }>();
+    if (row?.value && row.value.length >= 32) {
+      cachedAuthSecret = row.value;
+      return row.value;
+    }
+    const generated = randomBytes(32).toString("hex");
+    await db
+      .prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES ('auth_secret', ?)")
+      .bind(generated)
+      .run();
+    const persisted = await db
+      .prepare("SELECT value FROM app_meta WHERE key = 'auth_secret'")
+      .first<{ value: string }>();
+    const finalSecret = persisted?.value || generated;
+    cachedAuthSecret = finalSecret;
+    return finalSecret;
+  }
+
   try {
     if (fs.existsSync(SECRET_FILE)) {
       const existing = (await fsp.readFile(SECRET_FILE, "utf8")).trim();
@@ -153,6 +177,50 @@ export async function verifySessionToken(token: string | undefined): Promise<str
 }
 
 async function readUsersStore(): Promise<UsersStore> {
+  const db = await getD1();
+  if (db) {
+    const { results } = await db
+      .prepare(
+        "SELECT id, username, display_name, password_hash, salt, created_at, preferences_json, progress_json FROM users"
+      )
+      .all<{
+        id: string;
+        username: string;
+        display_name: string;
+        password_hash: string;
+        salt: string;
+        created_at: string;
+        preferences_json: string;
+        progress_json: string;
+      }>();
+    return {
+      users: results.map((r) => {
+        let preferences = DEFAULT_READER_PREFERENCES;
+        let progress: Record<string, ReadingProgressEntry> = {};
+        try {
+          preferences = sanitizePreferences(JSON.parse(r.preferences_json));
+        } catch {
+          // keep default
+        }
+        try {
+          progress = JSON.parse(r.progress_json) as Record<string, ReadingProgressEntry>;
+        } catch {
+          // keep empty
+        }
+        return {
+          id: r.id,
+          username: r.username,
+          displayName: r.display_name,
+          passwordHash: r.password_hash,
+          salt: r.salt,
+          createdAt: r.created_at,
+          preferences,
+          progress,
+        };
+      }),
+    };
+  }
+
   if (!fs.existsSync(USERS_FILE)) {
     return { users: [] };
   }
@@ -169,6 +237,37 @@ async function readUsersStore(): Promise<UsersStore> {
 }
 
 async function writeUsersStore(store: UsersStore): Promise<void> {
+  const db = await getD1();
+  if (db) {
+    if (store.users.length === 0) return;
+    const stmts = store.users.map((u) =>
+      db
+        .prepare(
+          `INSERT INTO users (id, username, display_name, password_hash, salt, created_at, preferences_json, progress_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             username=excluded.username,
+             display_name=excluded.display_name,
+             password_hash=excluded.password_hash,
+             salt=excluded.salt,
+             preferences_json=excluded.preferences_json,
+             progress_json=excluded.progress_json`
+        )
+        .bind(
+          u.id,
+          u.username,
+          u.displayName,
+          u.passwordHash,
+          u.salt,
+          u.createdAt,
+          JSON.stringify(u.preferences),
+          JSON.stringify(u.progress ?? {})
+        )
+    );
+    await db.batch(stmts);
+    return;
+  }
+
   assertWritableAccounts();
   await fsp.mkdir(ACCOUNTS_DIR, { recursive: true });
   const tmpFile = path.join(ACCOUNTS_DIR, `users.tmp.${process.pid}.${Date.now()}.json`);

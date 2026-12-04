@@ -4,17 +4,27 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { isCloudflareRuntime } from "@/lib/cf-env";
 import { deleteMediaFile, getMimeType, resolveSafeMediaPath } from "@/lib/content-fs";
+
+function buildStaticMediaRedirect(request: NextRequest, segments: string[]): NextResponse {
+  const clean = segments.filter((s) => s && !s.includes("..") && !s.includes("\\"));
+  const target = new URL(`/media/${clean.map(encodeURIComponent).join("/")}`, request.url);
+  return NextResponse.redirect(target, 302);
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function HEAD(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   try {
     const { path: segments } = await params;
+    if (isCloudflareRuntime()) {
+      return buildStaticMediaRedirect(request, segments);
+    }
     const filePath = resolveSafeMediaPath(segments);
 
     if (!filePath || !fs.existsSync(filePath)) {
@@ -46,6 +56,9 @@ export async function GET(
 ) {
   try {
     const { path: segments } = await params;
+    if (isCloudflareRuntime()) {
+      return buildStaticMediaRedirect(request, segments);
+    }
     const filePath = resolveSafeMediaPath(segments);
 
     if (!filePath || !fs.existsSync(filePath)) {
