@@ -139,11 +139,282 @@
     "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
     "https://dev.to/frosnerd/the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04-3d3o",
     "https://dev.to/kaiyilu/solving-multi-color-nonograms-in-olxk-forward-backward-dp-zero-gap-color-rules-1-ply-53e5",
-    "https://github.com/whispem/minikv"
+    "https://github.com/whispem/minikv",
+    "https://spring.io/blog/2026/12/04/vault-managed-secrets-revisited",
+    "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+    "https://dev.to/codenewbie/has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened-4j9a",
+    "https://dev.to/remdore/what-sqlite-does-when-two-processes-write-at-once-59m0",
+    "https://martinfowler.com/fragments/2026-12-05.html",
+    "https://dev.to/alexgeorgiev17/what-happens-to-mongodb-writes-when-the-primary-dies-4c9g",
+    "https://dev.to/zack_building/how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles-4goi",
+    "https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d?source=rss----2615bd06b42e---4",
+    "https://aws.amazon.com/blogs/architecture/how-ibm-automated-iam-access-key-governance-at-enterprise-scale",
+    "https://spring.io/blog/2026/12/08/this-week-in-spring-december-8th-2026",
+    "https://huggingface.co/blog/harness-adapters-for-all",
+    "https://aws.amazon.com/blogs/architecture/how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service",
+    "https://huggingface.co/blog/ssh-post-quantum",
+    "https://dev.to/aj0070/autocomplete-is-fast-because-the-hard-work-happened-yesterday-55me",
+    "https://spring.io/blog/2026/12/07/spring-office-hours-podcast-S5E32",
+    "https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html",
+    "https://blog.cloudflare.com/ai-discovery",
+    "https://huggingface.co/blog/allenai/specter3",
+    "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers"
   ],
-  "lastRunAt": "2026-12-04T12:11:45.756Z",
-  "nextRunAt": "2026-12-04T18:11:45.756Z",
+  "lastRunAt": "2026-12-09T05:09:50.605Z",
+  "nextRunAt": "2026-12-09T11:09:50.605Z",
   "history": [
+    {
+      "id": "run-1796792990605",
+      "startedAt": "2026-12-09T04:53:08.943Z",
+      "finishedAt": "2026-12-09T05:09:50.605Z",
+      "trigger": "interval",
+      "fetchedCount": 38,
+      "addedCount": 1,
+      "skippedCount": 19,
+      "errors": [
+        "Martin Fowler: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": [
+        "kueue-now-works-with-karpenter-capacity-aware-admission-with-capacitybuffers"
+      ]
+    },
+    {
+      "id": "run-1796768981478",
+      "startedAt": "2026-12-08T22:29:39.335Z",
+      "finishedAt": "2026-12-08T22:29:41.478Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 2,
+      "skippedCount": 20,
+      "errors": [],
+      "addedSlugs": [
+        "making-sites-using-cloudflare-easier-to-find",
+        "specter3-embeddings-for-scientific-search-and-patent-retrieval"
+      ]
+    },
+    {
+      "id": "run-1796742867403",
+      "startedAt": "2026-12-08T15:14:25.624Z",
+      "finishedAt": "2026-12-08T15:14:27.403Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "fullstack-rendering-with-spring-and-compose-html"
+      ]
+    },
+    {
+      "id": "run-1796720967539",
+      "startedAt": "2026-12-08T09:09:25.571Z",
+      "finishedAt": "2026-12-08T09:09:27.539Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 3,
+      "skippedCount": 19,
+      "errors": [],
+      "addedSlugs": [
+        "post-quantum-ssh-on-the-hub",
+        "autocomplete-is-fast-because-the-hard-work-happened-yesterday",
+        "spring-office-hours-podcast-s5e32-discover-spring-ai-agent-with-sebastien-deleuze"
+      ]
+    },
+    {
+      "id": "run-1796699250691",
+      "startedAt": "2026-12-08T03:07:28.779Z",
+      "finishedAt": "2026-12-08T03:07:30.691Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 9,
+      "errors": [],
+      "addedSlugs": [
+        "to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix",
+        "how-ibm-automated-iam-access-key-governance-at-enterprise-scale",
+        "this-week-in-spring-december-8th-2026",
+        "harness-adapters-for-all-now",
+        "how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service"
+      ]
+    },
+    {
+      "id": "run-1796677556302",
+      "startedAt": "2026-12-07T20:48:40.067Z",
+      "finishedAt": "2026-12-07T21:05:56.302Z",
+      "trigger": "interval",
+      "fetchedCount": 0,
+      "addedCount": 0,
+      "skippedCount": 0,
+      "errors": [
+        "Cloudflare Blog: The operation was aborted due to timeout",
+        "Netflix TechBlog: The operation was aborted due to timeout",
+        "AWS Architecture Blog: The operation was aborted due to timeout",
+        "Spring Engineering Blog: The operation was aborted due to timeout",
+        "Martin Fowler: The operation was aborted due to timeout",
+        "Kubernetes Blog: The operation was aborted due to timeout",
+        "Hugging Face Blog: The operation was aborted due to timeout",
+        "web.dev Engineering: The operation was aborted due to timeout",
+        "Dev.to · Database: The operation was aborted due to timeout",
+        "Dev.to · Algorithms & DS: The operation was aborted due to timeout",
+        "Hacker News · Systems: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796652894230",
+      "startedAt": "2026-12-07T14:14:52.469Z",
+      "finishedAt": "2026-12-07T14:14:54.230Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796631040515",
+      "startedAt": "2026-12-07T08:10:38.565Z",
+      "finishedAt": "2026-12-07T08:10:40.515Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796609143174",
+      "startedAt": "2026-12-07T02:05:41.403Z",
+      "finishedAt": "2026-12-07T02:05:43.174Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles"
+      ]
+    },
+    {
+      "id": "run-1796584908953",
+      "startedAt": "2026-12-06T19:05:01.733Z",
+      "finishedAt": "2026-12-06T19:21:48.953Z",
+      "trigger": "interval",
+      "fetchedCount": 0,
+      "addedCount": 0,
+      "skippedCount": 0,
+      "errors": [
+        "Cloudflare Blog: The operation was aborted due to timeout",
+        "Netflix TechBlog: The operation was aborted due to timeout",
+        "AWS Architecture Blog: The operation was aborted due to timeout",
+        "Spring Engineering Blog: The operation was aborted due to timeout",
+        "Martin Fowler: The operation was aborted due to timeout",
+        "Kubernetes Blog: The operation was aborted due to timeout",
+        "Hugging Face Blog: The operation was aborted due to timeout",
+        "web.dev Engineering: The operation was aborted due to timeout",
+        "Dev.to · Database: The operation was aborted due to timeout",
+        "Dev.to · Algorithms & DS: The operation was aborted due to timeout",
+        "Hacker News · Systems: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796561007045",
+      "startedAt": "2026-12-06T12:43:24.494Z",
+      "finishedAt": "2026-12-06T12:43:27.045Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796539106274",
+      "startedAt": "2026-12-06T06:38:24.322Z",
+      "finishedAt": "2026-12-06T06:38:26.274Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796517205863",
+      "startedAt": "2026-12-06T00:33:24.061Z",
+      "finishedAt": "2026-12-06T00:33:25.863Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796495305914",
+      "startedAt": "2026-12-05T18:28:23.869Z",
+      "finishedAt": "2026-12-05T18:28:25.914Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 2,
+      "skippedCount": 20,
+      "errors": [],
+      "addedSlugs": [
+        "fragments-december-5",
+        "what-happens-to-mongodb-writes-when-the-primary-dies"
+      ]
+    },
+    {
+      "id": "run-1796473653240",
+      "startedAt": "2026-12-05T12:27:31.175Z",
+      "finishedAt": "2026-12-05T12:27:33.240Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "what-sqlite-does-when-two-processes-write-at-once"
+      ]
+    },
+    {
+      "id": "run-1796451877850",
+      "startedAt": "2026-12-05T06:24:36.010Z",
+      "finishedAt": "2026-12-05T06:24:37.850Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796429978026",
+      "startedAt": "2026-12-05T00:19:35.814Z",
+      "finishedAt": "2026-12-05T00:19:38.026Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796408077512",
+      "startedAt": "2026-12-04T18:14:35.514Z",
+      "finishedAt": "2026-12-04T18:14:37.512Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 3,
+      "skippedCount": 19,
+      "errors": [],
+      "addedSlugs": [
+        "managed-secrets-with-spring-vault-revisited",
+        "ash-a-leading-physical-ai-model-built-for-the-edge",
+        "has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened"
+      ]
+    },
     {
       "id": "run-1796386305756",
       "startedAt": "2026-12-04T12:11:41.368Z",
@@ -173,57 +444,6 @@
         "molmo-3-bringing-3d-understanding-and-grounding-to-an-open-vision-language-model",
         "august-2026-baseline-monthly-digest",
         "the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04"
-      ]
-    },
-    {
-      "id": "run-1796373581097",
-      "startedAt": "2026-12-04T08:39:39.417Z",
-      "finishedAt": "2026-12-04T08:39:41.097Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 10,
-      "errors": [],
-      "addedSlugs": [
-        "show-hn-antfly-distributed-multimodal-search-and-memory-and-graphs-in-go",
-        "varlock-is-joining-cloudflare",
-        "engineering-ai-discover",
-        "ai-coding-agents-on-amazon-ec2-mac-how-cognition-scales-devin-for-macos",
-        "introducing-spring-ai-agent-type-safe-agentic-foundations-for-java-and-kotlin"
-      ]
-    },
-    {
-      "id": "run-1796373477094",
-      "startedAt": "2026-12-04T08:37:56.226Z",
-      "finishedAt": "2026-12-04T08:37:57.094Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 5,
-      "errors": [],
-      "addedSlugs": [
-        "beyond-cpu-utilization-using-psi-to-diagnose-kubernetes-resource-contention",
-        "welcome-qwen-4-cutting-edge-intelligence-on-device",
-        "new-to-the-web-platform-in-september",
-        "i-killed-a-sqlite-writer-mid-commit-to-see-what-would-survive",
-        "always-solvable-puzzle-levels-generate-the-solution-first"
-      ]
-    },
-    {
-      "id": "run-1796373475752",
-      "startedAt": "2026-12-04T08:37:53.838Z",
-      "finishedAt": "2026-12-04T08:37:55.752Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 0,
-      "errors": [],
-      "addedSlugs": [
-        "project-quantum-leap-cloudflare-will-be-fully-post-quantum-in-2027",
-        "how-netflix-turns-low-fidelity-media-into-production-grade-hdr-with-glownet",
-        "how-bee-implemented-zero-operator-access-for-personal-ai-on-aws",
-        "a-bootiful-podcast-vaadins-leif-astrand-and-marcus-hellberg",
-        "fragments-november-20"
       ]
     }
   ]
