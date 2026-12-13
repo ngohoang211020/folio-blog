@@ -35,13 +35,13 @@ export function InterviewInboxClient({
   questions,
   drafts,
   radar: initialRadar,
-  aiConfigured,
+  aiProvider,
   readOnly,
 }: {
   questions: InterviewQuestionMeta[];
   drafts: InterviewQuestionMeta[];
   radar: RadarView;
-  aiConfigured: boolean;
+  aiProvider: "claude" | "gemini" | null;
   readOnly: boolean;
 }) {
   const { locale } = useLocale();
@@ -101,7 +101,9 @@ export function InterviewInboxClient({
     router.refresh();
   };
 
+  const aiConfigured = Boolean(aiProvider);
   const aiActive = aiConfigured && radar.useAi;
+  const providerName = aiProvider === "gemini" ? "Gemini" : "Claude";
 
   return (
     <InterviewShell
@@ -188,7 +190,7 @@ export function InterviewInboxClient({
               disabled={readOnly || !aiConfigured}
               onChange={(e) => saveConfig({ useAi: e.target.checked })}
             />
-            <span className="font-semibold">{s.useAi}</span>
+            <span className="font-semibold">{s.useAi.replace("{provider}", aiConfigured ? providerName : "AI")}</span>
           </label>
         </div>
         <p
@@ -197,7 +199,7 @@ export function InterviewInboxClient({
           }`}
         >
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {aiActive ? s.aiOn : aiConfigured ? s.aiDisabled : s.aiOff}
+          {(aiActive ? s.aiOn : aiConfigured ? s.aiDisabled : s.aiOff).replace("{provider}", providerName)}
         </p>
         <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
           {s.lastRun}: {fmt(radar.lastRunAt, locale, s.never)} · {s.nextRun}:{" "}
@@ -340,7 +342,7 @@ export function InterviewInboxClient({
                     <span className="font-mono">{fmt(run.finishedAt, locale, "")}</span>
                     <span className="rounded bg-[var(--surface-soft)] px-1.5 font-mono text-[10px] uppercase">
                       {run.trigger}
-                      {run.usedAi ? " · AI" : ""}
+                      {run.usedAi ? ` · ${run.aiProvider === "gemini" ? "Gemini" : run.aiProvider === "claude" ? "Claude" : "AI"}` : ""}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[var(--ink-muted)]">{runSummary(run, s.runResult)}</div>

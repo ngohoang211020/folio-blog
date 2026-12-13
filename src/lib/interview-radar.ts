@@ -1,9 +1,13 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { getCfEnvVar, getD1, isCloudflareRuntime } from "./cf-env";
+import { getD1, isCloudflareRuntime } from "./cf-env";
 import { CONTENT_DIR, ValidationError, isReadOnlyMode } from "./content-fs";
-import { generateInterviewQuestionWithClaude } from "./interview-radar-ai";
+import {
+  generateInterviewQuestionWithAi,
+  resolveInterviewAiProvider,
+  type InterviewAiProvider,
+} from "./interview-radar-ai";
 import { listInterviewQuestions, saveInterviewQuestion } from "./interview-store";
 import { INTERVIEW_TOPIC_SLUGS, getInterviewTopic } from "./interview-topics";
 import {
@@ -27,8 +31,9 @@ import type { InterviewDifficulty, InterviewTopic, RadarSource, RadarSourceType 
  * Two modes:
  *  - Without an API key: a template draft (question stub + short feed excerpt +
  *    answer outline to fill in) that links the article.
- *  - With ANTHROPIC_API_KEY: Claude reads the article and writes an original
- *    question + spoken answer + full answer (see interview-radar-ai.ts).
+ *  - With ANTHROPIC_API_KEY or GEMINI_API_KEY: the model reads the article and
+ *    writes an original question + spoken answer + full answer
+ *    (see interview-radar-ai.ts / interview-radar-gemini.ts).
  *
  * Storage mirrors the Topic Radar: D1 `radar_state` row id='interview' when
  * bound, otherwise content/interview-radar.json.
@@ -59,6 +64,7 @@ export interface InterviewRadarRun {
   created: number;
   skipped: number;
   usedAi: boolean;
+  aiProvider?: InterviewAiProvider;
   errors: string[];
   createdSlugs: string[];
 }
@@ -342,9 +348,9 @@ export async function saveInterviewRadarConfig(
   return next;
 }
 
-/** True when an Anthropic API key is configured (env var or Workers secret). */
-export async function hasInterviewAiKey(): Promise<boolean> {
-  return Boolean(await getCfEnvVar("ANTHROPIC_API_KEY"));
+/** The LLM provider in use ("claude" | "gemini"), or null when no API key is set. */
+export async function getInterviewAiProvider(): Promise<InterviewAiProvider | null> {
+  return resolveInterviewAiProvider();
 }
 
 // ---------------------------------------------------------------------------
@@ -411,7 +417,8 @@ export async function runInterviewRadar(
 async function doRun(trigger: InterviewRadarRun["trigger"]): Promise<InterviewRadarRun> {
   const startedAt = new Date().toISOString();
   const config = await getInterviewRadarConfig();
-  const useAi = config.useAi && (await hasInterviewAiKey());
+  const aiProvider = config.useAi ? await getInterviewAiProvider() : null;
+  const useAi = Boolean(aiProvider);
   const errors: string[] = [];
 
   const existing = await listInterviewQuestions({ status: "all" });
@@ -487,7 +494,7 @@ async function doRun(trigger: InterviewRadarRun["trigger"]): Promise<InterviewRa
 
       if (useAi) {
         const articleText = await fetchArticleText(item.url);
-        const ai = await generateInterviewQuestionWithClaude({
+        const ai = await generateInterviewQuestionWithAi({
           title: item.title,
           url: item.url,
           sourceName: src.name,
@@ -538,6 +545,7 @@ async function doRun(trigger: InterviewRadarRun["trigger"]): Promise<InterviewRa
     created: createdSlugs.length,
     skipped,
     usedAi: useAi,
+    aiProvider: aiProvider ?? undefined,
     errors: errors.slice(0, 12),
     createdSlugs,
   };

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
 import {
   getInterviewRadarConfig,
-  hasInterviewAiKey,
+  getInterviewAiProvider,
   isInterviewRadarRunning,
   saveInterviewRadarConfig,
   type InterviewRadarConfig,
@@ -17,10 +17,11 @@ function publicConfig(config: InterviewRadarConfig) {
 
 export async function GET() {
   try {
-    const [config, aiConfigured] = await Promise.all([getInterviewRadarConfig(), hasInterviewAiKey()]);
+    const [config, aiProvider] = await Promise.all([getInterviewRadarConfig(), getInterviewAiProvider()]);
     return NextResponse.json({
       config: publicConfig(config),
-      aiConfigured,
+      aiProvider,
+      aiConfigured: Boolean(aiProvider),
       running: isInterviewRadarRunning(),
     });
   } catch (error) {

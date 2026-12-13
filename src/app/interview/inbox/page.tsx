@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isReadOnlyMode } from "@/lib/content-fs";
-import { getInterviewRadarConfig, hasInterviewAiKey } from "@/lib/interview-radar";
+import { getInterviewRadarConfig, getInterviewAiProvider } from "@/lib/interview-radar";
 import { listInterviewQuestions } from "@/lib/interview-store";
 import { InterviewInboxClient } from "@/components/interview/InterviewInboxClient";
 
@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Interview Radar Inbox" };
 
 export default async function InterviewInboxPage() {
-  const [all, config, aiConfigured] = await Promise.all([
+  const [all, config, aiProvider] = await Promise.all([
     listInterviewQuestions({ status: "all" }),
     getInterviewRadarConfig(),
-    hasInterviewAiKey(),
+    getInterviewAiProvider(),
   ]);
   const questions = all.filter((q) => q.status !== "draft");
   const drafts = all
@@ -24,7 +24,7 @@ export default async function InterviewInboxPage() {
       questions={questions}
       drafts={drafts}
       radar={{ ...radar, seenCount: seenUrls.length }}
-      aiConfigured={aiConfigured}
+      aiProvider={aiProvider}
       readOnly={isReadOnlyMode()}
     />
   );

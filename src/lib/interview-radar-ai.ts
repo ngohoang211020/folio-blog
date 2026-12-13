@@ -6,14 +6,19 @@ import { INTERVIEW_TOPIC_SLUGS } from "./interview-topics";
 import type { InterviewDifficulty, InterviewTopic } from "./types";
 
 /**
- * Optional Claude step for the Interview Radar. Only runs when
- * ANTHROPIC_API_KEY is set (env var locally, `wrangler secret` on Workers).
- * Model can be overridden with INTERVIEW_RADAR_MODEL.
+ * Optional LLM step for the Interview Radar. Providers:
+ *  - Claude: ANTHROPIC_API_KEY (model override: INTERVIEW_RADAR_MODEL)
+ *  - Gemini: GEMINI_API_KEY (model override: GEMINI_MODEL) — see interview-radar-gemini.ts
+ * INTERVIEW_RADAR_PROVIDER=claude|gemini picks one explicitly; otherwise the
+ * first configured key wins (Claude, then Gemini). Keys are env vars locally
+ * and `wrangler secret put` on Workers.
  */
 
 const DEFAULT_MODEL = "claude-opus-5-5";
 
-const QuestionSchema = z.object({
+export type InterviewAiProvider = "claude" | "gemini";
+
+export const QuestionSchema = z.object({
   relevant: z
     .boolean()
     .describe("false if the article is not useful for a Senior Java backend interview"),
@@ -31,7 +36,7 @@ const QuestionSchema = z.object({
     ),
 });
 
-const SYSTEM_PROMPT = `You are a principal engineer who interviews Senior Backend Engineers (Java, Spring, distributed systems).
+export const SYSTEM_PROMPT = `You are a principal engineer who interviews Senior Backend Engineers (Java, Spring, distributed systems).
 You turn a technical article into ONE strong interview question plus a model answer, for the candidate's personal study bank.
 
 Rules:
@@ -65,16 +70,11 @@ export interface AiQuestionDraft {
  * Returns a draft, "irrelevant" when Claude judged the article off-topic,
  * or null on any API problem (caller falls back to the template draft).
  */
-export async function generateInterviewQuestionWithClaude(
-  input: AiQuestionInput
-): Promise<AiQuestionDraft | "irrelevant" | null> {
-  const apiKey = await getCfEnvVar("ANTHROPIC_API_KEY");
-  if (!apiKey) return null;
-  const model = (await getCfEnvVar("INTERVIEW_RADAR_MODEL")) ?? DEFAULT_MODEL;
-  const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 2 });
+export type AiQuestionResult = AiQuestionDraft | "irrelevant" | null;
 
+export function buildUserContent(input: AiQuestionInput): string {
   const article = input.articleText.trim() || input.summary.trim();
-  const userContent = [
+  return [
     `Article title: ${input.title}`,
     `Source: ${input.sourceName} (${input.url})`,
     `Suggested topic: ${input.suggestedTopic}`,
@@ -83,6 +83,57 @@ export async function generateInterviewQuestionWithClaude(
     article,
     "</article>",
   ].join("\n");
+}
+
+/** Shared post-processing of a parsed model answer. */
+export function toDraft(out: z.infer<typeof QuestionSchema> | null | undefined): AiQuestionResult {
+  if (!out) return null;
+  if (!out.relevant) return "irrelevant";
+  if (!out.question.trim() || !out.answerMarkdown.trim()) return null;
+  return {
+    title: out.question.trim(),
+    topic: out.topic,
+    difficulty: out.difficulty,
+    tags: out.tags.map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 5),
+    spokenAnswer: out.spokenAnswer.trim(),
+    content: out.answerMarkdown,
+  };
+}
+
+/** Which provider will be used, or null when no key is configured. */
+export async function resolveInterviewAiProvider(): Promise<InterviewAiProvider | null> {
+  const [anthropic, gemini, preferred] = await Promise.all([
+    getCfEnvVar("ANTHROPIC_API_KEY"),
+    getCfEnvVar("GEMINI_API_KEY"),
+    getCfEnvVar("INTERVIEW_RADAR_PROVIDER"),
+  ]);
+  if (preferred === "gemini" && gemini) return "gemini";
+  if (preferred === "claude" && anthropic) return "claude";
+  if (anthropic) return "claude";
+  if (gemini) return "gemini";
+  return null;
+}
+
+export async function generateInterviewQuestionWithAi(
+  input: AiQuestionInput
+): Promise<AiQuestionResult> {
+  const provider = await resolveInterviewAiProvider();
+  if (provider === "gemini") {
+    const { generateInterviewQuestionWithGemini } = await import("./interview-radar-gemini");
+    return generateInterviewQuestionWithGemini(input);
+  }
+  if (provider === "claude") return generateInterviewQuestionWithClaude(input);
+  return null;
+}
+
+export async function generateInterviewQuestionWithClaude(
+  input: AiQuestionInput
+): Promise<AiQuestionResult> {
+  const apiKey = await getCfEnvVar("ANTHROPIC_API_KEY");
+  if (!apiKey) return null;
+  const model = (await getCfEnvVar("INTERVIEW_RADAR_MODEL")) ?? DEFAULT_MODEL;
+  const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 2 });
+  const userContent = buildUserContent(input);
 
   try {
     const response = await client.beta.messages.parse({
@@ -96,19 +147,7 @@ export async function generateInterviewQuestionWithClaude(
     });
 
     if (response.stop_reason === "refusal") return null;
-    const out = response.parsed_output;
-    if (!out) return null;
-    if (!out.relevant) return "irrelevant";
-    if (!out.question.trim() || !out.answerMarkdown.trim()) return null;
-
-    return {
-      title: out.question.trim(),
-      topic: out.topic,
-      difficulty: out.difficulty,
-      tags: out.tags.map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 5),
-      spokenAnswer: out.spokenAnswer.trim(),
-      content: out.answerMarkdown,
-    };
+    return toDraft(response.parsed_output);
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
       console.error("[Interview Radar] Invalid ANTHROPIC_API_KEY");
