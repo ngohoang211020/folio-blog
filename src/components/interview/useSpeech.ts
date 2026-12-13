@@ -21,6 +21,40 @@ export function toSpeakableText(markdown: string): string {
     .trim();
 }
 
+/**
+ * macOS/iOS ship joke & legacy formant voices that sound very robotic;
+ * hide them from the picker entirely.
+ */
+const NOVELTY_VOICES =
+  /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Shelley|Sandy|Flo|Eddy|Reed|Hysterical|Deranged|Pipe Organ)\b/i;
+
+/**
+ * Higher = more natural. Neural/online voices (Edge "… Online (Natural)",
+ * Chrome "Google US English") and macOS downloadable Premium/Enhanced/Siri
+ * voices sound far less robotic than the compact defaults.
+ */
+export function voiceScore(v: SpeechSynthesisVoice): number {
+  const n = v.name;
+  let score = 0;
+  if (/natural|neural/i.test(n)) score += 60;
+  if (/premium/i.test(n)) score += 55;
+  if (/siri/i.test(n)) score += 45;
+  if (/enhanced/i.test(n)) score += 40;
+  if (/online/i.test(n)) score += 20;
+  if (/^google/i.test(n)) score += 30;
+  if (/\b(Ava|Zoe|Evan|Nathan|Allison|Samantha|Tom|Susan|Serena|Daniel|Karen|Moira|Aria|Jenny|Guy|Emma|Andrew|Brian)\b/.test(n)) score += 8;
+  const lang = v.lang.toLowerCase();
+  if (lang === "en-us") score += 6;
+  else if (lang === "en-gb") score += 4;
+  else if (lang === "en-au" || lang === "en-ie") score += 2;
+  if (/compact/i.test(n)) score -= 20;
+  return score;
+}
+
+export function isNaturalVoice(v: SpeechSynthesisVoice): boolean {
+  return voiceScore(v) >= 40;
+}
+
 /** Splits long text into sentence chunks; Chrome stops utterances after ~15s otherwise. */
 function chunkText(text: string, max = 220): string[] {
   const sentences = text.match(/[^.!?]+[.!?]*\s*/g) ?? [text];
@@ -46,6 +80,8 @@ export interface SpeechControls {
   voiceUri: string;
   setVoiceUri: (uri: string) => void;
   speak: (id: string, text: string, onEnd?: () => void) => void;
+  /** True when at least one neural/premium voice is installed. */
+  hasNaturalVoice: boolean;
   stop: () => void;
 }
 
@@ -70,8 +106,11 @@ export function useSpeech(): SpeechControls {
     }
     const load = () => {
       const all = window.speechSynthesis.getVoices();
-      const english = all.filter((v) => v.lang.toLowerCase().startsWith("en"));
-      setVoices(english.length ? english : all);
+      const english = all.filter(
+        (v) => v.lang.toLowerCase().startsWith("en") && !NOVELTY_VOICES.test(v.name)
+      );
+      const pool = english.length ? english : all;
+      setVoices([...pool].sort((a, b) => voiceScore(b) - voiceScore(a)));
     };
     load();
     window.speechSynthesis.addEventListener("voiceschanged", load);
@@ -97,10 +136,8 @@ export function useSpeech(): SpeechControls {
       const run = ++runRef.current;
       const chunks = chunkText(text);
       if (!chunks.length) return;
-      const voice =
-        voices.find((v) => v.voiceURI === voiceUri) ??
-        voices.find((v) => v.lang === "en-US") ??
-        voices[0];
+      // voices are pre-sorted best-first, so voices[0] is the most natural available
+      const voice = voices.find((v) => v.voiceURI === voiceUri) ?? voices[0];
       setSpeakingId(id);
       chunks.forEach((chunk, idx) => {
         const u = new SpeechSynthesisUtterance(chunk);
@@ -145,5 +182,18 @@ export function useSpeech(): SpeechControls {
     }
   }, []);
 
-  return { supported, speakingId, rate, setRate, voices, voiceUri, setVoiceUri, speak, stop };
+  const hasNaturalVoice = voices.some(isNaturalVoice);
+
+  return {
+    supported,
+    speakingId,
+    rate,
+    setRate,
+    voices,
+    voiceUri,
+    setVoiceUri,
+    speak,
+    stop,
+    hasNaturalVoice,
+  };
 }

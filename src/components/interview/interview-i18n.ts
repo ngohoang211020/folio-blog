@@ -3,6 +3,23 @@ import type { Locale } from "@/lib/i18n";
 const STRINGS = {
   en: {
     eyebrow: "Interview Prep",
+    navQuestions: "Interview questions",
+    navLeetcode: "LeetCode practice",
+    allQuestions: "All questions",
+    allProblems: "All problems",
+    patterns: "Patterns",
+    menu: "Menu",
+    questionsTitle: "Interview questions",
+    questionsSubtitle:
+      "Senior Java backend questions by category. Expand a card for the short spoken answer, open it for the full written answer.",
+    leetcodeTitle: "LeetCode practice",
+    leetcodeSubtitle:
+      "Classic problems with approach, Java solution and complexity. Practise explaining your solution out loud.",
+    solved: "Solved",
+    problem: "Problem",
+    quickAnswer: "Quick answer",
+    fullAnswerLink: "Full answer",
+    overall: "Overall",
     title: "Senior Java Backend — Question Bank",
     subtitle:
       "Concepts, system design, behavioral and LeetCode-style problems. Each question has a short spoken answer you can listen to and a full written answer.",
@@ -39,6 +56,19 @@ const STRINGS = {
     speed: "Speed",
     voice: "Voice",
     speechUnsupported: "This browser does not support speech synthesis.",
+    voiceAuto: "Auto: most natural",
+    testVoice: "Test",
+    voiceSample: "Hi, I'm a senior backend engineer. Let's walk through how HashMap works under the hood.",
+    voiceRobotic: "Sounds robotic? Get a better voice",
+    voiceHelpShort: "Voice tips",
+    voiceHelpTitle: "Free natural voices (no API key):",
+    voiceHelpMac:
+      "macOS: System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → English → download Ava, Zoe or Evan (Premium / Enhanced). Then restart the browser.",
+    voiceHelpEdge:
+      "Microsoft Edge (Mac or Windows) has built-in neural voices like \"Microsoft Ava Online (Natural)\" or \"Andrew Online (Natural)\" — the most human-sounding free option.",
+    voiceHelpChrome: "Chrome: \"Google US English\" / \"Google UK English Female\" are decent online voices.",
+    voiceHelpIos: "iPhone/iPad: Settings → Accessibility → Spoken Content → Voices → English → download an Enhanced/Premium voice.",
+    voiceHelpStar: "Voices marked ★ are the natural ones; Auto picks the best installed voice.",
     back: "Interview",
     edit: "Edit",
     delete: "Delete",
@@ -87,6 +117,23 @@ const STRINGS = {
   },
   vi: {
     eyebrow: "Luyện phỏng vấn",
+    navQuestions: "Câu hỏi phỏng vấn",
+    navLeetcode: "Luyện LeetCode",
+    allQuestions: "Tất cả câu hỏi",
+    allProblems: "Tất cả bài",
+    patterns: "Dạng bài",
+    menu: "Danh mục",
+    questionsTitle: "Câu hỏi phỏng vấn",
+    questionsSubtitle:
+      "Câu hỏi Senior Java backend theo category. Mở card để xem câu trả lời ngắn (để nói), bấm vào câu hỏi để đọc câu trả lời đầy đủ.",
+    leetcodeTitle: "Luyện LeetCode",
+    leetcodeSubtitle:
+      "Các bài kinh điển kèm hướng giải, code Java và độ phức tạp. Tập giải thích lời giải thành tiếng.",
+    solved: "Đã làm",
+    problem: "Bài",
+    quickAnswer: "Trả lời nhanh",
+    fullAnswerLink: "Câu trả lời đầy đủ",
+    overall: "Tổng",
     title: "Senior Java Backend — Ngân hàng câu hỏi",
     subtitle:
       "Lý thuyết, system design, behavioral và bài LeetCode. Mỗi câu có câu trả lời ngắn để nghe (speech) và câu trả lời viết đầy đủ.",
@@ -123,6 +170,19 @@ const STRINGS = {
     speed: "Tốc độ",
     voice: "Giọng",
     speechUnsupported: "Trình duyệt không hỗ trợ đọc giọng nói.",
+    voiceAuto: "Tự động: giọng tự nhiên nhất",
+    testVoice: "Nghe thử",
+    voiceSample: "Hi, I'm a senior backend engineer. Let's walk through how HashMap works under the hood.",
+    voiceRobotic: "Giọng nghe như robot? Cài giọng tốt hơn",
+    voiceHelpShort: "Mẹo chọn giọng",
+    voiceHelpTitle: "Giọng tự nhiên miễn phí (không cần API key):",
+    voiceHelpMac:
+      "macOS: System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → English → tải Ava, Zoe hoặc Evan (Premium / Enhanced). Sau đó mở lại trình duyệt.",
+    voiceHelpEdge:
+      "Microsoft Edge (Mac hoặc Windows) có sẵn giọng neural như \"Microsoft Ava Online (Natural)\", \"Andrew Online (Natural)\": nghe giống người thật nhất trong các lựa chọn miễn phí.",
+    voiceHelpChrome: "Chrome: \"Google US English\" / \"Google UK English Female\" là giọng online khá ổn.",
+    voiceHelpIos: "iPhone/iPad: Settings → Accessibility → Spoken Content → Voices → English → tải giọng Enhanced/Premium.",
+    voiceHelpStar: "Giọng có ★ là giọng tự nhiên; chế độ Tự động sẽ chọn giọng tốt nhất đang có.",
     back: "Phỏng vấn",
     edit: "Sửa",
     delete: "Xoá",

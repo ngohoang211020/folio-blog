@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, Gauge, PenSquare, Trash2 } from "lucide-react";
 import type { InterviewQuestion, InterviewQuestionMeta } from "@/lib/types";
+import { getInterviewTopic } from "@/lib/interview-topics";
+import { InterviewShell } from "./InterviewShell";
 import { MarkdownRenderer } from "../markdown/MarkdownRenderer";
 import { useLocale } from "../LocaleProvider";
 import { interviewStrings } from "./interview-i18n";
@@ -17,7 +19,9 @@ export function InterviewQuestionView({
   prev,
   next,
   readOnly,
+  questions,
 }: {
+  questions: InterviewQuestionMeta[];
   question: InterviewQuestion;
   prev: InterviewQuestionMeta | null;
   next: InterviewQuestionMeta | null;
@@ -29,6 +33,9 @@ export function InterviewQuestionView({
   const router = useRouter();
   const { marks, setMark } = useInterviewMarks();
   const [deleting, setDeleting] = useState(false);
+  const isCoding = question.kind === "coding";
+  const topicInfo = getInterviewTopic(question.topic);
+  const backHref = isCoding ? "/interview/leetcode" : `/interview?topic=${question.topic}`;
 
   const onDelete = async () => {
     if (!window.confirm(s.deleteConfirm)) return;
@@ -43,11 +50,20 @@ export function InterviewQuestionView({
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 pb-24 sm:px-6 lg:px-8">
+    <InterviewShell
+      questions={questions}
+      active={
+        isCoding
+          ? { section: "leetcode" }
+          : { section: "questions", topic: question.topic }
+      }
+      activeLabel={isCoding ? s.navLeetcode : topicInfo?.label[locale]}
+    >
+    <article className="max-w-4xl">
       <div className="mb-6 flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-        <Link href="/interview" className="inline-flex items-center gap-1 hover:text-[var(--ink)]">
+        <Link href={backHref} className="inline-flex items-center gap-1 hover:text-[var(--ink)]">
           <ArrowLeft className="h-3.5 w-3.5" />
-          {s.back}
+          {isCoding ? s.navLeetcode : topicInfo?.label[locale] ?? s.back}
         </Link>
         {!readOnly && (
           <div className="flex items-center gap-2">
@@ -192,6 +208,7 @@ export function InterviewQuestionView({
           <span />
         )}
       </nav>
-    </main>
+    </article>
+    </InterviewShell>
   );
 }

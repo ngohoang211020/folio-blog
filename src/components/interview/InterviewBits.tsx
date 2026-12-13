@@ -5,7 +5,7 @@ import { BookmarkCheck, RotateCcw, Square, Volume2, X } from "lucide-react";
 import { getInterviewTopic } from "@/lib/interview-topics";
 import type { InterviewDifficulty, InterviewMark, InterviewTopic } from "@/lib/types";
 import type { InterviewStrings } from "./interview-i18n";
-import type { SpeechControls } from "./useSpeech";
+import { isNaturalVoice, type SpeechControls } from "./useSpeech";
 
 const DIFF_STYLES: Record<InterviewDifficulty, string> = {
   easy: "border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300",
@@ -132,41 +132,82 @@ export function SpeakButton({
 }
 
 export function SpeechSettings({ speech, s }: { speech: SpeechControls; s: InterviewStrings }) {
+  const [showHelp, setShowHelp] = React.useState(false);
   if (!speech.supported) {
     return <p className="text-xs text-[var(--ink-muted)]">{s.speechUnsupported}</p>;
   }
+  const best = speech.voices[0];
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ink-muted)]">
-      <label className="inline-flex items-center gap-1.5">
-        {s.speed}
-        <select
-          value={speech.rate}
-          onChange={(e) => speech.setRate(Number(e.target.value))}
-          className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-1 text-[var(--ink)]"
-        >
-          {[0.75, 0.9, 1, 1.1, 1.25, 1.5].map((r) => (
-            <option key={r} value={r}>
-              {r}×
-            </option>
-          ))}
-        </select>
-      </label>
-      {speech.voices.length > 0 && (
-        <label className="inline-flex min-w-0 items-center gap-1.5">
-          {s.voice}
+    <div className="text-xs text-[var(--ink-muted)]">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-1.5">
+          {s.speed}
           <select
-            value={speech.voiceUri}
-            onChange={(e) => speech.setVoiceUri(e.target.value)}
-            className="max-w-[200px] truncate rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-1 text-[var(--ink)]"
+            value={speech.rate}
+            onChange={(e) => speech.setRate(Number(e.target.value))}
+            className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-1 text-[var(--ink)]"
           >
-            <option value="">Default (en-US)</option>
-            {speech.voices.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name} ({v.lang})
+            {[0.75, 0.9, 1, 1.1, 1.25, 1.5].map((r) => (
+              <option key={r} value={r}>
+                {r}×
               </option>
             ))}
           </select>
         </label>
+        {speech.voices.length > 0 && (
+          <label className="inline-flex min-w-0 items-center gap-1.5">
+            {s.voice}
+            <select
+              value={speech.voiceUri}
+              onChange={(e) => speech.setVoiceUri(e.target.value)}
+              className="max-w-[220px] truncate rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-1 text-[var(--ink)]"
+            >
+              <option value="">
+                {s.voiceAuto}
+                {best ? ` (${best.name})` : ""}
+              </option>
+              {speech.voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {isNaturalVoice(v) ? "★ " : ""}
+                  {v.name} ({v.lang})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            speech.speakingId === "voice-test"
+              ? speech.stop()
+              : speech.speak("voice-test", s.voiceSample)
+          }
+          className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[var(--ink)] hover:border-[var(--accent)]"
+        >
+          <Volume2 className="h-3 w-3" />
+          {s.testVoice}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowHelp((v) => !v)}
+          className={`rounded-md px-1.5 py-1 font-semibold ${
+            speech.hasNaturalVoice ? "text-[var(--ink-muted)]" : "text-[var(--accent)]"
+          } hover:underline`}
+        >
+          {speech.hasNaturalVoice ? s.voiceHelpShort : s.voiceRobotic}
+        </button>
+      </div>
+      {showHelp && (
+        <div className="mt-2 max-w-xl rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] p-3 leading-relaxed text-[var(--ink)]">
+          <p className="mb-1.5 font-semibold">{s.voiceHelpTitle}</p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>{s.voiceHelpMac}</li>
+            <li>{s.voiceHelpEdge}</li>
+            <li>{s.voiceHelpChrome}</li>
+            <li>{s.voiceHelpIos}</li>
+          </ul>
+          <p className="mt-1.5 text-[var(--ink-muted)]">{s.voiceHelpStar}</p>
+        </div>
       )}
     </div>
   );

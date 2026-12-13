@@ -1,5 +1,242 @@
 -- Auto-generated Interview Prep seed (idempotent)
 
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('api-idempotency', 'How do you make a POST endpoint (e.g. payment) idempotent?', 'api', 'concept', 'hard', '["idempotency","payments","reliability"]', 'The client generates a unique idempotency key per logical operation and sends it in a header. On the server, before doing work, I atomically insert the key with status in progress, using a unique constraint in the database or SET NX in Redis. If the insert succeeds, I process the request and store the final response with the key. If the key already exists and is completed, I return the stored response without executing again. If it''s still in progress, I return 409 or ask the client to retry later. I also store a hash of the request body, so reusing the same key with a different payload is rejected. Keys expire after something like 24 hours. Downstream, I pass the same idempotency key to the payment provider, so the whole chain is safe under retries.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```sql
+CREATE TABLE idempotency_keys (
+  key           TEXT PRIMARY KEY,
+  request_hash  TEXT NOT NULL,
+  status        TEXT NOT NULL,          -- IN_PROGRESS | COMPLETED
+  response_code INT,
+  response_body JSONB,
+  created_at    TIMESTAMPTZ DEFAULT now()
+);
+```
+
+```java
+public ResponseEntity<?> pay(String key, PayRequest req) {
+    String hash = sha256(req);
+    boolean inserted = repo.tryInsert(key, hash);              // INSERT … ON CONFLICT DO NOTHING
+    if (!inserted) {
+        var rec = repo.find(key);
+        if (!rec.requestHash().equals(hash)) return status(422).body("key reused with different payload");
+        if (rec.isInProgress()) return status(409).header("Retry-After", "1").build();
+        return status(rec.responseCode()).body(rec.responseBody());   // replay
+    }
+    var result = paymentService.charge(req, key);                // pass key to PSP too
+    repo.complete(key, 201, result);
+    return status(201).body(result);
+}
+```
+
+**Edge cases:** crash after charging but before `complete` → on retry, query PSP by idempotency key instead of charging again; TTL cleanup; per-user key scope.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('api-rest-best-practices', 'What makes a good REST API? Walk through your design guidelines.', 'api', 'concept', 'medium', '["rest","http","api-design"]', 'I model resources as nouns with plural paths, like slash orders slash id, and use HTTP methods with their real semantics: GET is safe, PUT and DELETE are idempotent, POST creates, PATCH partially updates. Status codes should be precise: 201 with a Location header on create, 400 for validation, 401 versus 403, 404, 409 for conflicts, 422 for business rule violations, and 429 for rate limits, with a consistent error body like RFC 9457 Problem Details. Lists are always paginated, preferably cursor-based, with filtering and sorting through query params. I version from day one, keep changes backward compatible, support idempotency keys on POST for payments, and document with OpenAPI, ideally contract-first. Security basics: authentication on everything, authorization per resource to avoid IDOR, and rate limits.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Checklist
+
+| Area | Guideline |
+|---|---|
+| Resources | `/customers/{id}/orders`, nouns, plural, max 2 levels of nesting |
+| Methods | GET safe · PUT/DELETE idempotent · POST create/actions · PATCH partial (JSON Merge Patch) |
+| Status codes | 200/201(+`Location`)/204 · 400/401/403/404/409/422/429 · 500/503 |
+| Errors | `application/problem+json` (RFC 9457) with `type`, `title`, `detail`, `traceId` |
+| Pagination | cursor (`?after=…&limit=50`) for large/real-time data; return `next` link |
+| Filtering/sort | `?status=PAID&sort=-createdAt` |
+| Versioning | URI `/v1` or header; additive changes don''t need a new version |
+| Idempotency | `Idempotency-Key` header for non-idempotent POSTs |
+| Caching | `ETag` + `If-None-Match`, `Cache-Control` |
+| Concurrency | `If-Match` with ETag → 412 on conflict (optimistic locking over HTTP) |
+| Docs | OpenAPI 3, examples, generated clients |
+
+```http
+POST /v1/orders
+Idempotency-Key: 6f1c…
+→ 201 Created
+Location: /v1/orders/ord_123
+```
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('api-rest-grpc-graphql', 'REST vs gRPC vs GraphQL — when would you use each?', 'api', 'concept', 'medium', '["grpc","graphql","rest"]', 'REST over JSON is my default for public and partner APIs: universal tooling, cacheable with HTTP, easy to debug. gRPC uses HTTP 2 and Protobuf, so it''s compact and fast with strong contracts and code generation, plus streaming; I use it for internal service-to-service calls with high throughput or low latency, but browsers need a proxy and it''s harder to inspect. GraphQL lets clients ask for exactly the fields they need from one endpoint, which is great for frontends that aggregate many backend resources, like a mobile app, but it moves complexity to the server: N plus one in resolvers, which needs data loaders, query cost limits for security, and HTTP caching doesn''t work out of the box. A common setup is gRPC inside, REST outside, and a GraphQL or BFF layer for the frontend.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | REST | gRPC | GraphQL |
+|---|---|---|---|
+| Transport/format | HTTP/1.1+, JSON | HTTP/2, Protobuf | HTTP, JSON |
+| Contract | OpenAPI (optional) | `.proto` (required, codegen) | schema (SDL) |
+| Performance | good | best (binary, multiplexing) | depends on resolvers |
+| Streaming | SSE/WebSocket | bi-directional built-in | subscriptions |
+| Caching | HTTP caching | custom | custom (persisted queries) |
+| Browser | native | needs gRPC-Web proxy | native |
+| Best for | public APIs, CRUD | internal microservices | frontend aggregation / BFF |
+
+**GraphQL pitfalls:** N+1 → `DataLoader` / `@BatchMapping` in Spring for GraphQL; depth & cost limits; authorization per field.
+
+**gRPC pitfalls:** deadlines must be set on every call; load balancing needs L7 (long-lived HTTP/2 connections defeat L4 LB); backward compatibility via field numbers (never reuse them).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('api-versioning-compat', 'How do you evolve an API without breaking existing clients?', 'api', 'concept', 'medium', '["versioning","backward-compatibility","contracts"]', 'The main rule is to make only additive, backward-compatible changes: add optional fields and new endpoints, never rename or remove fields or change their meaning or type. Clients should be tolerant readers that ignore unknown fields. When a breaking change is unavoidable, I introduce a new version, either in the URL like v2 or via a header, run both side by side, mark the old one deprecated with Deprecation and Sunset headers, track who still calls it from metrics, and remove it after a migration window. Between internal services, I use consumer-driven contract tests like Pact or Spring Cloud Contract in CI so a provider can''t ship a breaking change by accident. The same discipline applies to Kafka event schemas, using a schema registry with compatibility checks.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Safe vs breaking
+
+| Safe (additive) | Breaking |
+|---|---|
+| new optional request field | new required field |
+| new response field | removing/renaming a field |
+| new endpoint / enum value* | changing type or semantics |
+| relaxing validation | tightening validation |
+
+\*New enum values break clients that switch exhaustively — document "unknown values must be tolerated".
+
+## Process for a breaking change
+1. Ship `/v2` alongside `/v1`.
+2. `Deprecation: true`, `Sunset: <date>` headers + changelog.
+3. Monitor usage of v1 per client (API keys) → reach out.
+4. Remove after the window.
+
+## Guardrails
+- Consumer-driven contracts (Pact / Spring Cloud Contract) in CI.
+- OpenAPI diff in PR checks (`oasdiff`).
+- Events: Avro/Protobuf + Schema Registry with `BACKWARD` compatibility.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('aws-dynamodb-key-design', 'How do you design DynamoDB partition and sort keys? What is a hot partition?', 'aws', 'concept', 'hard', '["aws","dynamodb","nosql","data-modeling"]', 'In DynamoDB you design the table around access patterns, not entities. I list every query first, then choose a partition key with high cardinality that spreads traffic evenly, like user id or order id, and a sort key that supports range queries within that partition, like a timestamp or a typed prefix such as ORDER hash date. Single-table design stores related entities together so one query fetches an aggregate. Global secondary indexes cover other access patterns. A hot partition happens when one key gets disproportionate traffic, like a celebrity user or a date as the partition key, which throttles requests even if total capacity is fine. Fixes are write sharding by adding a random suffix to the key, caching with DAX, or rethinking the key. Transactions and strong consistency exist but cost more.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Process
+1. List access patterns (e.g. "get user''s orders in last 30 days", "get order by id").
+2. Pick **PK** for even distribution, **SK** for ranges/hierarchies.
+3. Add GSIs for remaining patterns (GSIs are eventually consistent).
+
+| PK | SK | Item |
+|---|---|---|
+| `USER#42` | `PROFILE` | user profile |
+| `USER#42` | `ORDER#2026-12-01#o-981` | order summary |
+| `ORDER#o-981` | `ITEM#1` | order line |
+
+```text
+Query PK = "USER#42" AND begins_with(SK, "ORDER#2026-12")
+```
+
+## Hot partitions
+- Causes: low-cardinality PK (`status`, `date`), viral item.
+- Fixes: write sharding `PK = "LEADERBOARD#" + (hash % 10)` + scatter-gather reads, DAX/ElastiCache, adaptive capacity helps but isn''t magic.
+
+**Limits to know:** item 400 KB, partition ~3,000 RCU / 1,000 WCU, transactions up to 100 items.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('aws-ha-architecture', 'Design a highly available Spring Boot service on AWS.', 'aws', 'concept', 'medium', '["aws","high-availability","architecture"]', 'I''d deploy across at least three availability zones in one region. Traffic enters through Route 53 and CloudFront if there''s cacheable content, then an Application Load Balancer with AWS WAF. The service runs as containers on ECS Fargate or EKS, in private subnets, with tasks spread across zones and autoscaling on CPU or request count. Data lives in RDS or Aurora with Multi-AZ for automatic failover, read replicas for reads, and ElastiCache Redis in cluster mode. Async work goes through SQS or MSK. Secrets come from Secrets Manager, config from Parameter Store, and IAM roles per task instead of access keys. Observability with CloudWatch or OpenTelemetry to a managed backend. For disaster recovery I''d define RTO and RPO first, then choose backups, pilot light, or a warm standby in a second region.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart TB
+  U[Users] --> R53[Route 53] --> CF[CloudFront + WAF] --> ALB[ALB · 3 AZs]
+  ALB --> S1[ECS/EKS tasks AZ-a] & S2[AZ-b] & S3[AZ-c]
+  S1 & S2 & S3 --> AUR[(Aurora · Multi-AZ · replicas)]
+  S1 & S2 & S3 --> EC[(ElastiCache Redis)]
+  S1 & S2 & S3 --> Q[[SQS / MSK]]
+  S1 & S2 & S3 -.-> SM[Secrets Manager]
+```
+
+| Concern | AWS building block |
+|---|---|
+| Compute | ECS Fargate (simple) / EKS (k8s ecosystem), Auto Scaling |
+| Network | VPC, private subnets, NAT per AZ, VPC endpoints (S3, SQS) to cut NAT cost |
+| Data | Aurora Multi-AZ, PITR backups; DynamoDB for key-value scale |
+| Security | IAM task roles, Secrets Manager rotation, KMS, WAF, Security Groups |
+| DR (by RTO/RPO) | backup & restore → pilot light → warm standby → multi-site active/active |
+
+**Senior signal:** mention cost (NAT gateways, cross-AZ data transfer) and the Well-Architected pillars.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('aws-lambda-vs-containers', 'When would you choose AWS Lambda over ECS/EKS for a Java workload?', 'aws', 'concept', 'medium', '["aws","serverless","lambda"]', 'Lambda fits event-driven, spiky or low-volume workloads: S3 triggers, SQS consumers, scheduled jobs, webhooks. You pay per invocation, scale to zero, and don''t manage servers. The trade-offs for Java are cold starts, which I reduce with SnapStart, a small dependency footprint or GraalVM native images; a fifteen-minute limit; and concurrency that can overwhelm a relational database, so I''d use RDS Proxy. For steady, high-throughput APIs with long-lived connections, connection pools, or heavy frameworks like full Spring, containers on ECS or EKS are cheaper and more predictable. In practice I often mix them: the core API on containers, and Lambdas for glue code, async processing and scheduled tasks.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | Lambda | ECS Fargate / EKS |
+|---|---|---|
+| Scaling | per request, to zero | tasks/pods, min ≥ 1 |
+| Cost model | per invocation × duration | per vCPU/GB-hour |
+| Max duration | 15 min | unlimited |
+| Java cold start | 1–5 s (SnapStart / native → ~200 ms) | none after warm-up |
+| DB connections | bursty → **RDS Proxy** | stable pools |
+| Best for | events, glue, spiky/low traffic | steady APIs, long-running, heavy frameworks |
+
+**Break-even:** above sustained moderate traffic, containers are usually cheaper. Watch Lambda concurrency limits and reserved concurrency to protect downstreams.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('aws-messaging-services', 'SQS vs SNS vs EventBridge vs Kinesis vs MSK — how do you choose?', 'aws', 'concept', 'medium', '["aws","messaging","sqs","kafka"]', 'SQS is a queue for decoupling work between a producer and competing consumers: at-least-once, scales without management, with FIFO queues when I need ordering per message group and deduplication. SNS is pub-sub fan-out: one message pushed to many subscribers, often SNS to several SQS queues so each consumer has its own buffer. EventBridge is an event bus with content-based routing rules, schema registry and SaaS integrations, good for event-driven integration with lower throughput. Kinesis Data Streams and MSK, managed Kafka, are ordered, replayable logs with partitions, for high-throughput streaming, event sourcing, or when multiple consumers need to re-read history. My rule: task queue, SQS; fan-out, SNS plus SQS; routing between domains, EventBridge; streaming and replay, Kafka or Kinesis.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Service | Model | Ordering | Replay | Typical use |
+|---|---|---|---|---|
+| **SQS** Standard / FIFO | queue, pull, competing consumers | FIFO per group | no | background jobs, buffering |
+| **SNS** | pub/sub push | FIFO topics | no | fan-out to SQS/Lambda/HTTP/email |
+| **EventBridge** | event bus + rules | no | archive & replay | cross-domain integration, SaaS events |
+| **Kinesis** | partitioned log | per shard | yes (retention) | clickstream, analytics |
+| **MSK** (Kafka) | partitioned log | per partition | yes | event streaming, Kafka ecosystem |
+
+## SQS details worth knowing
+- Visibility timeout > processing time; DLQ after `maxReceiveCount`.
+- Long polling (`WaitTimeSeconds=20`) to reduce cost.
+- Message size 256 KB → store payload in S3 (claim-check pattern).
+- Consumers must be idempotent (at-least-once).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('be-connection-pool-sizing', 'How do you size a database connection pool (HikariCP)? What happens when it''s too small or too big?', 'backend', 'concept', 'medium', '["hikaricp","database","performance"]', 'Counterintuitively, smaller pools are usually faster. The database can only run as many queries truly in parallel as it has CPU cores and IO capacity, so a huge pool just adds context switching and lock contention. A starting point is around cores times two plus the number of disks on the database server, divided across all application instances. So if Postgres allows two hundred connections and I run twenty pods, each pod gets at most ten. Too small, and threads wait on getConnection, which shows up as Hikari pending threads and connection timeout errors. Too big, and the database is overloaded or hits max connections during a deploy, when old and new pods overlap. I monitor active, idle and pending metrics, set a short connection timeout to fail fast, keep transactions short, and use PgBouncer if there are many instances.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```yaml
+spring.datasource.hikari:
+  maximum-pool-size: 10          # per instance; × replicas (× 2 during rolling deploy!) ≤ DB max_connections
+  minimum-idle: 10               # fixed-size pool is recommended
+  connection-timeout: 2000       # fail fast (ms) instead of default 30s
+  max-lifetime: 1500000          # < DB/proxy idle timeout
+  leak-detection-threshold: 20000
+```
+
+## Formula (starting point, then load test)
+`connections ≈ (db_cores × 2) + effective_spindles` — for the **whole cluster**, not per pod.
+
+## Symptoms
+| Too small | Too big |
+|---|---|
+| `hikaricp_connections_pending` > 0 | DB CPU thrashing, lock contention |
+| `SQLTransientConnectionException` timeouts | `too many connections` during deploys |
+| latency spikes under load | memory per connection on DB (Postgres ~10 MB) |
+
+**Root causes of pool exhaustion** are usually long transactions (remote calls inside `@Transactional`), slow queries, or leaks — not the pool size. With virtual threads, the pool becomes the real concurrency limit.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('be-distributed-scheduling', 'A @Scheduled job runs on every replica. How do you run it exactly once across a cluster?', 'backend', 'concept', 'medium', '["scheduling","distributed-lock","jobs"]', 'With multiple replicas, each instance fires the same Scheduled method, so the job runs N times. The simple fix is a distributed lock, for example ShedLock, which stores a lock row in the database or Redis with lockAtMostFor, so only one instance runs it and a crashed node doesn''t hold the lock forever. But a lock alone isn''t enough for correctness: the job itself should be idempotent and process work in batches it can mark done, because a lock can expire while a slow job is still running. For heavier or more critical workloads I''d use a proper job system: Quartz in clustered mode, Kubernetes CronJobs, or a queue where a scheduler enqueues work and workers compete for messages, which also scales horizontally.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
+@Scheduled(cron = "0 */5 * * * *")
+@SchedulerLock(name = "expireReservations", lockAtMostFor = "4m", lockAtLeastFor = "30s")
+public void expireReservations() {
+    List<Reservation> batch;
+    while (!(batch = repo.findExpired(500)).isEmpty()) {   // idempotent, batch-wise
+        batch.forEach(r -> r.expire());
+        repo.saveAll(batch);
+    }
+}
+```
+
+| Option | When |
+|---|---|
+| ShedLock (DB/Redis) | simple periodic jobs inside the service |
+| Quartz clustered (JDBC job store) | many jobs, misfire handling, persistence |
+| Kubernetes CronJob | batch jobs decoupled from the service |
+| Scheduler → queue → workers | large workloads, parallelism, retries |
+| `SELECT … FOR UPDATE SKIP LOCKED` | DB-backed work queue, competing consumers |
+
+**Pitfalls:** lock expiry while still running (fencing tokens / idempotency), clock skew, long transactions in jobs.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('be-graceful-shutdown', 'How do you achieve zero-downtime deployments and graceful shutdown for a Spring Boot service?', 'backend', 'concept', 'medium', '["deployment","kubernetes","shutdown"]', 'On deploy, Kubernetes sends SIGTERM to the old pod and at the same time removes it from the service endpoints, but that removal propagates with a delay. So first I add a short preStop sleep so the load balancer stops sending new requests. Then Spring Boot''s graceful shutdown stops accepting new requests and waits for in-flight ones to finish, up to a timeout. Kafka consumers should stop polling and commit offsets, scheduled jobs should finish or be safely resumable, and thread pools should drain. The termination grace period must be longer than preStop plus the shutdown timeout. On the startup side, readiness probes keep traffic away until the app is warmed up. And database changes must be backward compatible with both versions running at once, using expand and contract migrations.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```yaml
+# application.yml
+server.shutdown: graceful
+spring.lifecycle.timeout-per-shutdown-phase: 20s
+management.endpoint.health.probes.enabled: true
+```
+
+```yaml
+# deployment.yaml
+spec:
+  terminationGracePeriodSeconds: 45          # > preStop + shutdown timeout
+  containers:
+    - lifecycle:
+        preStop:
+          exec: { command: ["sh", "-c", "sleep 10"] }   # let endpoints/LB catch up
+      readinessProbe:
+        httpGet: { path: /actuator/health/readiness, port: 8080 }
+      livenessProbe:
+        httpGet: { path: /actuator/health/liveness, port: 8080 }
+```
+
+## Checklist
+- In-flight HTTP requests drain (graceful shutdown).
+- Kafka: stop container, commit offsets; idempotent consumers for redelivery.
+- `@Scheduled` / batch jobs: resumable, distributed lock released.
+- Executors: `shutdown()` + `awaitTermination`.
+- DB schema: **expand → migrate → contract** so v1 and v2 run against the same schema.
+- Rolling update `maxUnavailable: 0`, `maxSurge: 1` (or canary).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('be-what-happens-url', 'What happens end-to-end when a user calls your API from the browser?', 'backend', 'concept', 'easy', '["http","dns","tls","networking"]', 'The browser resolves the domain through DNS, usually hitting caches first, and gets the address of a CDN or load balancer. It opens a TCP connection, or QUIC for HTTP 3, and does a TLS handshake to verify the certificate and agree on keys. The request goes to the CDN or edge, then an L7 load balancer or API gateway that terminates TLS, applies rate limits and auth, and routes to a healthy instance of the service. In the Spring app, Tomcat takes a thread or virtual thread, the filter chain runs security and tracing, the DispatcherServlet maps to a controller, the service runs business logic and calls the database through a connection pool, and the response is serialized to JSON and goes back the same path, possibly cached. Each hop is a place to add latency, so I''d point out keep-alive, connection pooling and caching.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '1. **DNS**: browser → OS → resolver cache → authoritative (often geo-DNS to nearest edge).
+2. **Connection**: TCP 3-way handshake (or QUIC), **TLS 1.3** (1-RTT, 0-RTT resumption).
+3. **Edge**: CDN (static/cached), WAF.
+4. **Load balancer / API gateway**: TLS termination, auth, rate limit, routing, retries.
+5. **Service**: Tomcat connector → filter chain (security, tracing, CORS) → `DispatcherServlet` → controller → service → repository.
+6. **Data**: HikariCP connection → DB (index lookup, buffer cache) / Redis cache.
+7. **Response**: Jackson serialization, compression (gzip/br), `Cache-Control`/`ETag`.
+
+## Where latency hides
+DNS TTLs · cold TLS handshakes (keep-alive, HTTP/2) · pool waits (DB, HTTP clients) · N+1 queries · serialization of huge payloads · cross-region hops.
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('beh-disagreement', 'Describe a time you disagreed with a technical decision. What did you do?', 'behavioral', 'concept', 'medium', '["star","conflict","influence"]', 'Our architect proposed splitting a module into five microservices for the next quarter. I thought it was premature: the team was six people, we lacked tracing, and most features touched all five areas. Instead of arguing in the meeting, I wrote a short design doc comparing the options, with data: how many features in the last quarter crossed module boundaries, our deployment frequency, and the operational cost. I proposed a modular monolith with enforced boundaries first, and extracting the one module that actually needed independent scaling. We discussed it openly, the architect agreed with a compromise, and we extracted one service. Six months later that service scaled independently during peak, and the rest stayed easy to change. The lesson for me: disagree with data, offer an alternative, and commit once a decision is made.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Key behaviors to show
 - **Assume good intent**; understand the other side''s goals first.
 - Disagree with **data and trade-offs**, not opinions (design doc, ADR, prototype, benchmark).
@@ -356,6 +593,215 @@ INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty,
 Under a partition choose **C** or **A**; otherwise trade **Latency** vs **Consistency** (PACELC). Dynamo-style stores: tunable consistency (`R + W > N` for strong reads).
 
 **Senior signal:** polyglot persistence has an ops cost (backups, upgrades, on-call). Justify each new store; keep a single source of truth and feed others via CDC (Debezium).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('devops-deployment-strategies', 'Compare rolling, blue-green and canary deployments. How do you design a CI/CD pipeline?', 'devops', 'concept', 'medium', '["cicd","deployment","canary"]', 'Rolling updates replace pods gradually; they''re the Kubernetes default, cheap, but both versions serve traffic during the rollout and rollback is another rollout. Blue-green runs a full second environment and switches traffic at once, giving instant rollback, at double the cost, and the database still has to support both versions. Canary sends a small percentage of traffic, like five percent, to the new version, compares error rate and latency against the baseline, and promotes automatically or rolls back, which is the safest for high-traffic services, using Argo Rollouts or a service mesh. My pipeline: on every PR, build, unit and integration tests with Testcontainers, static analysis and dependency scanning; on merge, build an immutable image once, deploy to staging, run smoke and contract tests, then progressive delivery to production with feature flags to decouple deploy from release.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Strategy | Rollback speed | Cost | Risk exposure |
+|---|---|---|---|
+| Recreate | slow (downtime) | low | 100 % |
+| Rolling | medium | low | grows gradually |
+| Blue-green | instant (switch) | 2× infra | 100 % at switch |
+| **Canary** | fast (automated) | low–medium | small % first |
+
+## Pipeline sketch
+
+```mermaid
+flowchart LR
+  PR[PR] --> CI[Build · unit · Testcontainers IT · lint · SAST · dependency scan]
+  CI --> M[Merge to main]
+  M --> IMG[Build image once · sign · push]
+  IMG --> STG[Deploy staging · smoke · contract tests]
+  STG --> CAN[Canary 5% → 25% → 100% with metric analysis]
+```
+
+- **Build once, promote the same artifact** through environments.
+- GitOps (Argo CD/Flux): desired state in Git, auditable rollbacks.
+- **Feature flags** separate deploy from release; kill switches for risky features.
+- DB migrations (Flyway/Liquibase) run before app rollout, backward compatible.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('devops-docker-java', 'How do you build a production-ready Docker image for a Spring Boot app?', 'devops', 'concept', 'easy', '["docker","containers","jvm"]', 'I use a multi-stage build: compile with Maven or Gradle in a JDK image, then copy only the artifact into a slim JRE runtime image, like Eclipse Temurin JRE or a distroless Java image. Spring Boot''s layered jars let me copy dependencies, snapshot dependencies and application code as separate layers, so a code change doesn''t invalidate the large dependency layer and pushes are fast. The container runs as a non-root user, uses exec-form entrypoint so the JVM gets SIGTERM, and sets memory with MaxRAMPercentage instead of a fixed Xmx. I pin base image versions, scan images for CVEs in CI, and add no secrets to the image. Buildpacks with spring-boot build-image are a good alternative that does most of this for you.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```dockerfile
+# ---- build ----
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /src
+COPY . .
+RUN ./mvnw -q -DskipTests package && \
+    java -Djarmode=tools -jar target/app.jar extract --layers --launcher --destination /layers
+
+# ---- runtime ----
+FROM eclipse-temurin:21-jre
+RUN useradd -r -u 1001 app
+WORKDIR /app
+COPY --from=build /layers/dependencies/ ./
+COPY --from=build /layers/spring-boot-loader/ ./
+COPY --from=build /layers/snapshot-dependencies/ ./
+COPY --from=build /layers/application/ ./
+USER 1001
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+```
+
+| Practice | Why |
+|---|---|
+| Multi-stage, JRE/distroless runtime | smaller image, smaller attack surface |
+| Layered jar | cache-friendly, fast pushes |
+| Non-root user | security |
+| Exec-form `ENTRYPOINT` | JVM is PID 1 and receives SIGTERM |
+| `MaxRAMPercentage` | respects container memory limit |
+| Pin digests + Trivy/Grype scan | reproducible, CVE gate |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('devops-kubernetes-jvm', 'How do you configure a Java service on Kubernetes (resources, probes, autoscaling)?', 'devops', 'concept', 'medium', '["kubernetes","jvm","autoscaling"]', 'For resources, I set memory request equal to limit for the JVM, because exceeding the limit means an OOM kill, and size the heap to about seventy-five percent of it, leaving room for metaspace, threads and direct memory. For CPU I set a request but often no limit or a generous one, because CPU throttling hurts JVM latency and GC, and the JVM uses the CPU count to size thread pools and GC threads. Probes: readiness on the actuator readiness endpoint so traffic waits for warm-up, liveness only checks the process itself, never downstream dependencies, otherwise a database outage restarts every pod. A startup probe protects slow starts. For scaling, the HPA on CPU works, but for queue consumers I scale on lag with KEDA. Plus a PodDisruptionBudget and anti-affinity across zones for availability.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```yaml
+resources:
+  requests: { cpu: "1", memory: "1Gi" }
+  limits:   { memory: "1Gi" }               # memory limit = request; CPU limit often omitted
+startupProbe:
+  httpGet: { path: /actuator/health/liveness, port: 8080 }
+  failureThreshold: 30
+  periodSeconds: 2
+readinessProbe:
+  httpGet: { path: /actuator/health/readiness, port: 8080 }
+livenessProbe:
+  httpGet: { path: /actuator/health/liveness, port: 8080 }   # must NOT check DB/Kafka
+```
+
+| Topic | Guidance |
+|---|---|
+| Heap | `-XX:MaxRAMPercentage=70-75` |
+| CPU < 2 | JVM picks SerialGC → set `-XX:+UseG1GC` explicitly or give ≥ 2 CPUs |
+| Autoscaling | HPA on CPU/RPS; KEDA on Kafka lag / SQS depth |
+| Availability | ≥ 3 replicas, PDB `minAvailable`, topology spread across zones |
+| Config/secrets | ConfigMap + Secret (or External Secrets / Vault), not baked in image |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('devops-zero-downtime-migrations', 'How do you run database schema migrations with zero downtime?', 'devops', 'concept', 'hard', '["flyway","migrations","expand-contract"]', 'During a rolling deploy the old and new versions run at the same time against the same database, so every migration must be compatible with both. I use expand and contract. For renaming a column: first expand, add the new column and have the new code write to both and read from the new one with fallback; backfill old rows in small batches; once all instances run the new version, switch reads fully; and in a later release, contract by dropping the old column. I also avoid locking operations on big tables: in Postgres, create indexes concurrently, add columns without volatile defaults, and add constraints as NOT VALID and validate later. In MySQL, use online DDL or tools like gh-ost. Migrations are versioned with Flyway, reviewed like code, and tested on a production-sized copy.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Expand → migrate → contract (rename `name` → `full_name`)
+
+| Release | Schema | Code |
+|---|---|---|
+| 1 (expand) | `ADD COLUMN full_name` (nullable) | write both, read `full_name` ?? `name` |
+| — | backfill in batches | — |
+| 2 | (optional) `NOT NULL` via `NOT VALID` + `VALIDATE` | read/write only `full_name` |
+| 3 (contract) | `DROP COLUMN name` | — |
+
+## Postgres lock-safe DDL
+
+```sql
+CREATE INDEX CONCURRENTLY idx_orders_customer ON orders(customer_id);   -- not inside a tx
+ALTER TABLE orders ADD CONSTRAINT fk_cust FOREIGN KEY (customer_id)
+  REFERENCES customers(id) NOT VALID;
+ALTER TABLE orders VALIDATE CONSTRAINT fk_cust;                          -- weaker lock
+SET lock_timeout = ''3s'';                                                 -- don''t queue behind long tx
+```
+
+## Rules
+- Never rename/drop in the same release that stops using it.
+- Backfills in batches with sleeps; watch replication lag.
+- `lock_timeout` + retry so DDL doesn''t block all traffic behind it.
+- MySQL: `ALGORITHM=INPLACE, LOCK=NONE`, or gh-ost / pt-online-schema-change.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-proxy-decorator-aop', 'Proxy vs Decorator — and how does Spring AOP use proxies?', 'design-patterns', 'concept', 'medium', '["proxy","decorator","aop"]', 'Both wrap an object with the same interface. A decorator adds behavior and is usually composed explicitly, like wrapping an InputStream in a BufferedInputStream. A proxy controls access to the target: lazy loading, security, remote calls, or transactions. Spring AOP is proxy-based: for beans that need advice, like Transactional, Cacheable or Async, Spring creates a JDK dynamic proxy if the bean implements an interface, or a CGLIB subclass otherwise, and callers get the proxy instead of the real bean. That explains the classic pitfalls: self-invocation skips the proxy, final or private methods can''t be advised, and Hibernate lazy loading uses proxies too, which is why you get LazyInitializationException outside a session.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | Decorator | Proxy |
+|---|---|---|
+| Intent | add responsibilities | control access |
+| Created by | client composes explicitly | framework / factory, transparent |
+| Examples | `BufferedInputStream`, `Collections.unmodifiableList` | Spring AOP, Hibernate lazy proxies, RMI stubs |
+
+## Spring AOP mechanics
+- `BeanPostProcessor` (`AbstractAutoProxyCreator`) wraps beans after initialization.
+- JDK dynamic proxy (interface-based) or **CGLIB** subclass (Boot default: `proxyTargetClass=true`).
+- Advice chain: `@Transactional`, `@Cacheable`, `@Async`, `@Retryable`, `@PreAuthorize`, custom `@Aspect`.
+
+```java
+@Aspect @Component
+class TimingAspect {
+    @Around("@annotation(com.acme.Timed)")
+    Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long t0 = System.nanoTime();
+        try { return pjp.proceed(); }
+        finally { metrics.record(pjp.getSignature().toShortString(), System.nanoTime() - t0); }
+    }
+}
+```
+
+**Pitfalls:** self-invocation, `final` classes/methods with CGLIB, `private` methods, advice order (`@Order`), AspectJ weaving needed for field/constructor join points.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-singleton-pitfalls', 'How do you implement a thread-safe Singleton in Java, and why are Spring singletons different?', 'design-patterns', 'concept', 'easy', '["singleton","thread-safety"]', 'The simplest thread-safe singletons are an enum with one value, which also handles serialization and reflection, or the holder class idiom, where a static nested class holds the instance and the JVM''s class initialization guarantees lazy and thread-safe creation. Double-checked locking works only with a volatile field. But classic singletons are global state: hard to test and they hide dependencies. In Spring, singleton means one instance per application context, managed by the container and injected, so I get the benefits without static access. The catch is the same though: a Spring singleton is shared by all request threads, so it must be stateless or thread-safe, never store request data in fields.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
+public enum IdGenerator {           // 1. enum singleton
+    INSTANCE;
+    private final AtomicLong seq = new AtomicLong();
+    public long next() { return seq.incrementAndGet(); }
+}
+
+public final class Config {          // 2. holder idiom (lazy, no locking)
+    private Config() {}
+    private static final class Holder { static final Config INSTANCE = new Config(); }
+    public static Config get() { return Holder.INSTANCE; }
+}
+```
+
+| Classic singleton | Spring singleton bean |
+|---|---|
+| one per classloader | one per `ApplicationContext` |
+| static access, hidden dependency | injected, mockable |
+| hard to test | easy to replace in tests |
+
+> [!WARNING]
+> Bug seen in real code: `@Service` with a mutable field like `private User currentUser;` — shared across all requests → data leaks between users.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-solid-principles', 'Explain SOLID with real examples from a Spring codebase.', 'design-patterns', 'concept', 'easy', '["solid","oop","clean-code"]', 'Single responsibility: a class has one reason to change, so an OrderService doesn''t also format emails and call the payment API directly. Open-closed: I add a new payment method by adding a new PaymentProvider implementation, not by editing a giant switch. Liskov: a subclass must honor the parent''s contract, a classic violation is a read-only list that throws on add. Interface segregation: small focused interfaces, like separate reader and writer ports, so clients don''t depend on methods they don''t use. Dependency inversion: high-level code depends on abstractions, and Spring injects the implementation, which is what makes unit testing with fakes easy. I treat SOLID as guidelines, not rules: over-abstracting a simple CRUD service is its own problem.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Principle | Smell it prevents | Spring example |
+|---|---|---|
+| **S**ingle responsibility | God services | split `OrderService` / `OrderNotifier` / `PaymentGateway` |
+| **O**pen–closed | growing `switch` on type | `List<PaymentProvider>` injected, pick by `supports(method)` |
+| **L**iskov substitution | subclass breaks caller assumptions | `Square extends Rectangle`, unmodifiable list throwing on `add` |
+| **I**nterface segregation | fat interfaces | `OrderReader` vs `OrderWriter` ports |
+| **D**ependency inversion | domain depends on infrastructure | domain defines `PaymentPort`; adapter implements it (hexagonal) |
+
+```java
+public interface PaymentProvider {
+    boolean supports(PaymentMethod m);
+    PaymentResult pay(Order o);
+}
+
+@Service
+class PaymentService {
+    private final List<PaymentProvider> providers;          // OCP: new provider = new bean
+    PaymentService(List<PaymentProvider> providers) { this.providers = providers; }
+
+    PaymentResult pay(Order o) {
+        return providers.stream().filter(p -> p.supports(o.method())).findFirst()
+            .orElseThrow(() -> new UnsupportedPaymentMethod(o.method()))
+            .pay(o);
+    }
+}
+```
+
+**Senior signal:** know when *not* to abstract (YAGNI) — one implementation rarely needs an interface unless it''s a port to infrastructure or needed for testing.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-strategy-factory-spring', 'How do you implement Strategy and Factory patterns idiomatically in Spring?', 'design-patterns', 'concept', 'medium', '["strategy","factory","spring"]', 'Strategy encapsulates interchangeable algorithms behind one interface, for example different discount or shipping calculations. In Spring I make each strategy a bean implementing the interface, and inject them all as a Map of bean name to strategy, or a List, and build a lookup by a key the strategy exposes. That acts as the factory, so there''s no switch statement and adding a new strategy means adding one class. Spring itself is full of factories, BeanFactory and FactoryBean, and static factory methods like List.of or Duration.ofSeconds are the simplest form. I''d avoid a strategy when there are only two branches that rarely change; an if is more readable.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
+public interface ShippingStrategy {
+    Carrier carrier();
+    Money cost(Parcel p);
+}
+
+@Component class GhnShipping implements ShippingStrategy { ... }
+@Component class FedexShipping implements ShippingStrategy { ... }
+
+@Component
+class ShippingStrategyFactory {
+    private final Map<Carrier, ShippingStrategy> byCarrier;
+
+    ShippingStrategyFactory(List<ShippingStrategy> strategies) {
+        this.byCarrier = strategies.stream()
+            .collect(Collectors.toUnmodifiableMap(ShippingStrategy::carrier, Function.identity()));
+    }
+
+    ShippingStrategy get(Carrier c) {
+        var s = byCarrier.get(c);
+        if (s == null) throw new IllegalArgumentException("No strategy for " + c);
+        return s;
+    }
+}
+```
+
+- Duplicate keys fail at startup (`toUnmodifiableMap` throws) — good fail-fast behavior.
+- Alternatives: `Map<String, ShippingStrategy>` (bean name → bean) injected directly; Java `enum` with abstract methods for tiny cases; sealed interfaces + `switch` pattern matching (Java 21) when the set is closed.
+
+**Related patterns:** Template Method (`JdbcTemplate`, `RestTemplate` callbacks), Chain of Responsibility (servlet filters, `HandlerInterceptor`), Observer (`ApplicationEventPublisher`).
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('java-checked-vs-unchecked-exceptions', 'Checked vs unchecked exceptions — how do you design error handling in a service?', 'core-java', 'concept', 'easy', '["exceptions","api-design"]', 'Checked exceptions extend Exception and must be declared or handled, unchecked ones extend RuntimeException. In service code I mostly use unchecked, domain-specific exceptions, like OrderNotFoundException, because checked exceptions leak through every layer and don''t compose with lambdas and streams. I wrap low-level checked exceptions at the boundary, keeping the cause. Then a single global handler, ControllerAdvice in Spring, maps them to HTTP status codes and a consistent error body like Problem Details. I never swallow exceptions, I log once at the boundary rather than at every layer, and I use try-with-resources for anything closeable.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Hierarchy
 

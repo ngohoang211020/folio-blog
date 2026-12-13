@@ -281,9 +281,14 @@ export type InterviewTopic =
   | "jvm"
   | "concurrency"
   | "spring"
+  | "api"
+  | "backend"
   | "database"
+  | "design-patterns"
   | "system-design"
   | "microservices"
+  | "devops"
+  | "aws"
   | "behavioral"
   | "coding";
 

@@ -27,13 +27,18 @@ export default async function InterviewQuestionPage({ params }: Props) {
   const [question, all] = await Promise.all([load(slug), listInterviewQuestions()]);
   if (!question) notFound();
 
-  const idx = all.findIndex((q) => q.slug === question.slug);
-  const prev = idx > 0 ? all[idx - 1] : null;
-  const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
+  // prev/next within the same section (same topic for questions, all LeetCode problems)
+  const siblings = all.filter((q) =>
+    question.kind === "coding" ? q.kind === "coding" : q.topic === question.topic
+  );
+  const idx = siblings.findIndex((q) => q.slug === question.slug);
+  const prev = idx > 0 ? siblings[idx - 1] : null;
+  const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
 
   return (
     <InterviewQuestionView
       question={question}
+      questions={all}
       prev={prev}
       next={next}
       readOnly={isReadOnlyMode()}

@@ -21,7 +21,9 @@ const labelCls = "mb-1 block text-xs font-semibold text-[var(--ink-muted)]";
 export function InterviewEditor({
   initial,
   readOnly,
+  defaultTopic,
 }: {
+  defaultTopic?: string;
   initial?: InterviewQuestion;
   readOnly: boolean;
 }) {
@@ -30,8 +32,12 @@ export function InterviewEditor({
   const router = useRouter();
 
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [topic, setTopic] = useState<InterviewTopic>(initial?.topic ?? "core-java");
-  const [kind, setKind] = useState<InterviewKind>(initial?.kind ?? "concept");
+  const [topic, setTopic] = useState<InterviewTopic>(
+    initial?.topic ?? (defaultTopic as InterviewTopic | undefined) ?? "core-java"
+  );
+  const [kind, setKind] = useState<InterviewKind>(
+    initial?.kind ?? (defaultTopic === "coding" ? "coding" : "concept")
+  );
   const [difficulty, setDifficulty] = useState<InterviewDifficulty>(
     initial?.difficulty ?? "medium"
   );

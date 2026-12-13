@@ -4,19 +4,38 @@ export interface InterviewTopicInfo {
   slug: InterviewTopic;
   label: { en: string; vi: string };
   color: string;
+  group: InterviewTopicGroup;
 }
 
-export const INTERVIEW_TOPICS: InterviewTopicInfo[] = [
-  { slug: "core-java", label: { en: "Core Java", vi: "Java cốt lõi" }, color: "#C2410C" },
-  { slug: "jvm", label: { en: "JVM & GC", vi: "JVM & GC" }, color: "#B45309" },
-  { slug: "concurrency", label: { en: "Concurrency", vi: "Đồng thời" }, color: "#7C3AED" },
-  { slug: "spring", label: { en: "Spring / Boot", vi: "Spring / Boot" }, color: "#16A34A" },
-  { slug: "database", label: { en: "Database", vi: "Cơ sở dữ liệu" }, color: "#0891B2" },
-  { slug: "system-design", label: { en: "System Design", vi: "Thiết kế hệ thống" }, color: "#4F46E5" },
-  { slug: "microservices", label: { en: "Microservices", vi: "Microservices" }, color: "#DB2777" },
-  { slug: "behavioral", label: { en: "Behavioral", vi: "Hành vi / Leadership" }, color: "#64748B" },
-  { slug: "coding", label: { en: "Coding (LeetCode)", vi: "Coding (LeetCode)" }, color: "#059669" },
+export type InterviewTopicGroup = "java" | "backend" | "architecture" | "cloud" | "soft" | "coding";
+
+export const INTERVIEW_GROUPS: { slug: InterviewTopicGroup; label: { en: string; vi: string } }[] = [
+  { slug: "java", label: { en: "Java", vi: "Java" } },
+  { slug: "backend", label: { en: "Backend & Data", vi: "Backend & Dữ liệu" } },
+  { slug: "architecture", label: { en: "Architecture", vi: "Kiến trúc" } },
+  { slug: "cloud", label: { en: "Cloud & DevOps", vi: "Cloud & DevOps" } },
+  { slug: "soft", label: { en: "Soft skills", vi: "Kỹ năng mềm" } },
 ];
+
+export const INTERVIEW_TOPICS: InterviewTopicInfo[] = [
+  { slug: "core-java", group: "java", label: { en: "Java Core", vi: "Java Core" }, color: "#C2410C" },
+  { slug: "jvm", group: "java", label: { en: "JVM & GC", vi: "JVM & GC" }, color: "#B45309" },
+  { slug: "concurrency", group: "java", label: { en: "Concurrency", vi: "Concurrency" }, color: "#7C3AED" },
+  { slug: "spring", group: "backend", label: { en: "Spring Framework", vi: "Spring Framework" }, color: "#16A34A" },
+  { slug: "api", group: "backend", label: { en: "API Design", vi: "Thiết kế API" }, color: "#0D9488" },
+  { slug: "backend", group: "backend", label: { en: "Backend Fundamentals", vi: "Backend cơ bản" }, color: "#2563EB" },
+  { slug: "database", group: "backend", label: { en: "Database", vi: "Database" }, color: "#0891B2" },
+  { slug: "design-patterns", group: "architecture", label: { en: "Design Patterns", vi: "Design Patterns" }, color: "#9333EA" },
+  { slug: "system-design", group: "architecture", label: { en: "System Design & Architecture", vi: "System Design & Kiến trúc" }, color: "#4F46E5" },
+  { slug: "microservices", group: "architecture", label: { en: "Microservices", vi: "Microservices" }, color: "#DB2777" },
+  { slug: "devops", group: "cloud", label: { en: "DevOps & Kubernetes", vi: "DevOps & Kubernetes" }, color: "#EA580C" },
+  { slug: "aws", group: "cloud", label: { en: "AWS", vi: "AWS" }, color: "#D97706" },
+  { slug: "behavioral", group: "soft", label: { en: "Behavioral", vi: "Behavioral" }, color: "#64748B" },
+  { slug: "coding", group: "coding", label: { en: "LeetCode", vi: "LeetCode" }, color: "#059669" },
+];
+
+/** Topics shown in the "Interview questions" section (everything except LeetCode). */
+export const QUESTION_TOPICS = INTERVIEW_TOPICS.filter((t) => t.slug !== "coding");
 
 export const INTERVIEW_TOPIC_SLUGS = INTERVIEW_TOPICS.map((t) => t.slug);
 
@@ -39,4 +58,10 @@ export function normalizeInterviewKind(value: unknown, topic?: InterviewTopic): 
 
 export function getInterviewTopic(slug: string): InterviewTopicInfo | undefined {
   return INTERVIEW_TOPICS.find((t) => t.slug === slug);
+}
+
+/** "LeetCode 146 — LRU Cache" → { number: 146, name: "LRU Cache" } */
+export function parseLeetcodeTitle(title: string): { number?: number; name: string } {
+  const m = title.match(/^LeetCode\s+(\d+)\s*[—–-]\s*(.+)$/i);
+  return m ? { number: Number(m[1]), name: m[2].trim() } : { name: title };
 }
