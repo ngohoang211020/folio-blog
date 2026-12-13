@@ -1873,6 +1873,26 @@ For deeper reading across this knowledge base, check out:
 - [System Design Field Guide](/books/system-design-field-guide)
 - [Designing a Distributed Rate Limiter with Redis Lua & Token Buckets](/posts/designing-distributed-rate-limiter)
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('ash-a-leading-physical-ai-model-built-for-the-edge', 'Ash: a leading Physical AI model built for the edge', 'Curated from Hugging Face Blog', 'ai', '["radar"]', NULL, 'published', '2026-12-04T18:14:37.507Z', '2026-12-04T18:14:37.507Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model', 'Hugging Face Blog', 1, '> [!NOTE]
+> **Source:** [Hugging Face Blog](https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model) · **Topic:** `AI` · **Published:** Dec 4, 2026
+
+## Overview
+
+Automatically curated engineering article from Hugging Face Blog matching your subscribed "AI" topic.
+
+## Key Metadata
+
+- **Focus Area:** AI
+- **Detected Tags:** `AI`
+- **Origin Link:** [Read full article on Hugging Face Blog](https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('august-2026-baseline-monthly-digest', 'August 2026 Baseline monthly digest', 'Read about various happenings with Baseline during August 2026.', 'frontend', '["radar"]', NULL, 'published', '2026-12-04T09:32:23.189Z', '2026-12-04T09:32:23.189Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://web.dev/blog/baseline-digest-aug-2026?hl=en', 'web.dev Engineering', 1, '> [!NOTE]
 > **Source:** [web.dev Engineering](https://web.dev/blog/baseline-digest-aug-2026?hl=en) · **Topic:** `Frontend` · **Published:** Sep 28, 2026
 
@@ -1885,6 +1905,26 @@ Read about various happenings with Baseline during August 2026.
 - **Focus Area:** Frontend
 - **Detected Tags:** `Frontend`
 - **Origin Link:** [Read full article on web.dev Engineering](https://web.dev/blog/baseline-digest-aug-2026?hl=en)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('autocomplete-is-fast-because-the-hard-work-happened-yesterday', 'Autocomplete Is Fast Because the Hard Work Happened Yesterday', 'Search suggestions in milliseconds come from a trie that stores its answers ahead of time. Runnable Python and the caching layers inside.', 'algorithms', '["radar","systemdesign","algorithms","interview","programming"]', NULL, 'published', '2026-12-08T09:09:27.534Z', '2026-12-08T09:09:27.534Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://dev.to/aj0070/autocomplete-is-fast-because-the-hard-work-happened-yesterday-55me', 'Dev.to · Algorithms & DS', 1, '> [!NOTE]
+> **Source:** [Dev.to · Algorithms & DS](https://dev.to/aj0070/autocomplete-is-fast-because-the-hard-work-happened-yesterday-55me) · **Topic:** `Algorithms` · **Published:** Dec 8, 2026 · **Author:** Jash Ambaliya
+
+## Overview
+
+Search suggestions in milliseconds come from a trie that stores its answers ahead of time. Runnable Python and the caching layers inside.
+
+## Key Metadata
+
+- **Focus Area:** Algorithms
+- **Detected Tags:** `systemdesign`, `algorithms`, `interview`, `programming`
+- **Origin Link:** [Read full article on Dev.to · Algorithms & DS](https://dev.to/aj0070/autocomplete-is-fast-because-the-hard-work-happened-yesterday-55me)
 
 ## Personal Study Notes
 
@@ -2856,6 +2896,32 @@ _Jot down your architectural takeaways, trade-offs, or translate this note into 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('fragments-december-5', 'Fragments: December 5', 'I’ve been on vacation for most of the last couple of weeks, enjoying exploring the gardens of Japan. While gazing at the colorful display of Japanese maples, I’ve monitored the gro', 'ai', '["radar"]', NULL, 'published', '2026-12-05T18:28:25.909Z', '2026-12-05T18:28:25.909Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://martinfowler.com/fragments/2026-12-05.html', 'Martin Fowler', 1, '> [!NOTE]
+> **Source:** [Martin Fowler](https://martinfowler.com/fragments/2026-12-05.html) · **Topic:** `AI` · **Published:** Dec 5, 2026 · **Author:** Martin Fowler
+ martin@martinfowler.com
+ https://martinfowler.com
+
+## Overview
+
+I’ve been on vacation for most of the last couple of weeks, enjoying exploring the gardens of Japan. While gazing at the colorful display of Japanese maples, I’ve monitored the growing saga about Jenson Huang and Nvidia and had some thoughts to share. However most of them were excellently expressed in this post from Henry Farrell
+
+ Huang’s reinstatement marks the merging of the Trump administration’s lawlessness with Silicon Valley’s detestation for accountability, in a moment where there is massive popular resentment of how politicians and tech executives are putting themselves above the law. Silicon Valley may soon deeply regret its Pyrrhic victory.
+
+ The disdain that American entrepreneurs have for rules and norms is hardly new, just consider the story of Cornelius Vanderbilt. But such kingly behavior from this administration and the techbros has provoked a backlash, and the techbro o
+
+## Key Metadata
+
+- **Focus Area:** AI
+- **Detected Tags:** `AI`
+- **Origin Link:** [Read full article on Martin Fowler](https://martinfowler.com/fragments/2026-12-05.html)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('fragments-november-20', 'Fragments: November 20', 'Marcus Borg recounts an experiment to investigate if healthy code was cheaper for agents to review .
 
  Between a typical unhealthy pull request (CodeHealth 2.8) and a typical healt', 'ai', '["radar"]', NULL, 'published', '2026-12-04T08:37:55.751Z', '2026-12-04T08:37:55.751Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://martinfowler.com/fragments/2026-11-20.html', 'Martin Fowler', 1, '> [!NOTE]
@@ -3063,6 +3129,94 @@ Use ES Modules (`import { x } from ''lib''`) so bundlers (**Turbopack / Vite / R
 - [Google web.dev — Core Web Vitals](https://web.dev/explore/learn-core-web-vitals)
 - [OWASP — Cross-Site Scripting (XSS) Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('fullstack-rendering-with-spring-and-compose-html', 'Fullstack rendering with Spring and Compose HTML', 'In the last few months, I have been exploring a new way to render web pages in Spring applications with Compose HTML in collaboration with JetBrains, who recently shared their side', 'frontend', '["radar"]', NULL, 'published', '2026-12-08T15:14:27.402Z', '2026-12-08T15:14:27.402Z', 2, '[]', 0, NULL, NULL, 'en', NULL, 'https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html', 'Spring Engineering Blog', 1, '> [!NOTE]
+> **Source:** [Spring Engineering Blog](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html) · **Topic:** `Frontend` · **Published:** Dec 8, 2026 · **Author:** sdeleuze
+
+## Overview
+
+In the last few months, I have been exploring a new way to render web pages in Spring applications with Compose HTML in collaboration with JetBrains, who recently shared their side of the story in the Exploring Compose HTML for Server-Side Rendering blog post. Today, I am happy to share spring-compose-html , an experimental Spring integration for the Compose HTML Early Access Preview.
+
+ It renders typed @Composable functions as HTML pages on the server side with Spring MVC (or Spring WebFlux), with optional client-side hydration with Kotlin/Wasm which is now stable or Kotlin/JS. Components are written in Kotlin, but the rest of your application can be written in Java, as shown below .
+
+ The server renders the whole page (1), the browser displays it immediately (2), and only the interactive islands are hydrated (3).
+
+ Why Compose HTML?
+
+ One language from server to browser : the same type
+
+## Key Metadata
+
+- **Focus Area:** Frontend
+- **Detected Tags:** `Frontend`
+- **Origin Link:** [Read full article on Spring Engineering Blog](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('harness-adapters-for-all-now', 'Harness Adapters for All, Now!', 'Curated from Hugging Face Blog', 'ai', '["radar"]', NULL, 'published', '2026-12-08T03:07:30.689Z', '2026-12-08T03:07:30.689Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://huggingface.co/blog/harness-adapters-for-all', 'Hugging Face Blog', 1, '> [!NOTE]
+> **Source:** [Hugging Face Blog](https://huggingface.co/blog/harness-adapters-for-all) · **Topic:** `AI` · **Published:** Dec 7, 2026
+
+## Overview
+
+Automatically curated engineering article from Hugging Face Blog matching your subscribed "AI" topic.
+
+## Key Metadata
+
+- **Focus Area:** AI
+- **Detected Tags:** `AI`
+- **Origin Link:** [Read full article on Hugging Face Blog](https://huggingface.co/blog/harness-adapters-for-all)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened', 'Has an AI Agent Ever Deleted Your Data? Tell Us What Happened', 'Hi friends! 👋 Raise your hand if an AI agent has ever done something to your data that made your...', 'database', '["radar","codenewbie","ai","beginners","database"]', NULL, 'published', '2026-12-04T18:14:37.509Z', '2026-12-04T18:14:37.509Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://dev.to/codenewbie/has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened-4j9a', 'Dev.to · Database', 1, '> [!NOTE]
+> **Source:** [Dev.to · Database](https://dev.to/codenewbie/has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened-4j9a) · **Topic:** `Database` · **Published:** Dec 4, 2026 · **Author:** Lauren Lee👩🏼‍💻
+
+## Overview
+
+Hi friends! 👋 Raise your hand if an AI agent has ever done something to your data that made your...
+
+## Key Metadata
+
+- **Focus Area:** Database
+- **Detected Tags:** `codenewbie`, `ai`, `beginners`, `database`
+- **Origin Link:** [Read full article on Dev.to · Database](https://dev.to/codenewbie/has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened-4j9a)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service', 'How Bajaj General Insurance achieved sub-second log search with Amazon OpenSearch Service', 'Bajaj General Insurance modernized its centralized observability platform with Amazon OpenSearch Service, moving off a 15 TB PostgreSQL backend. Learn how tiered storage, Amazon El', 'database', '["radar","amazon opensearch service","customer solutions"]', NULL, 'published', '2026-12-08T03:07:30.690Z', '2026-12-08T03:07:30.690Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://aws.amazon.com/blogs/architecture/how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service/', 'AWS Architecture Blog', 1, '> [!NOTE]
+> **Source:** [AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service/) · **Topic:** `Database` · **Published:** Dec 7, 2026 · **Author:** Avinash Naik
+
+## Overview
+
+Bajaj General Insurance modernized its centralized observability platform with Amazon OpenSearch Service, moving off a 15 TB PostgreSQL backend. Learn how tiered storage, Amazon ElastiCache for Redis, and OpenSearch Dashboards cut log search from tens of seconds to milliseconds and gave every engineering team self-service access.
+
+## Key Metadata
+
+- **Focus Area:** Database
+- **Detected Tags:** `amazon opensearch service`, `customer solutions`
+- **Origin Link:** [Read full article on AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service/)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('how-bee-implemented-zero-operator-access-for-personal-ai-on-aws', 'How Bee implemented Zero Operator Access for personal AI on AWS', 'Bee, an Amazon company, built a personal AI wearable with no mechanism for operators (Bee engineers, other Amazon employees, or AWS infrastructure operators) to access customer dat', 'infra', '["radar","customer solutions"]', NULL, 'published', '2026-12-04T08:37:55.747Z', '2026-12-04T08:37:55.747Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://aws.amazon.com/blogs/architecture/how-bee-implemented-zero-operator-access-for-personal-ai-on-aws/', 'AWS Architecture Blog', 1, '> [!NOTE]
 > **Source:** [AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-bee-implemented-zero-operator-access-for-personal-ai-on-aws/) · **Topic:** `Infra` · **Published:** Nov 21, 2026 · **Author:** Gopinath Jagadesan
 
@@ -3075,6 +3229,46 @@ Bee, an Amazon company, built a personal AI wearable with no mechanism for opera
 - **Focus Area:** Infra
 - **Detected Tags:** `customer solutions`
 - **Origin Link:** [Read full article on AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-bee-implemented-zero-operator-access-for-personal-ai-on-aws/)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles', 'How I Built Zero-Dependency Browser Solvers for All 6 WoW Talebound Puzzles', 'World of Warcraft''s Talebound mode introduced a handful of classic logic puzzles—Lights Out variants,...', 'algorithms', '["radar","gamedev","javascript","algorithms","webdev"]', NULL, 'published', '2026-12-07T02:05:43.170Z', '2026-12-07T02:05:43.170Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://dev.to/zack_building/how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles-4goi', 'Dev.to · Algorithms & DS', 1, '> [!NOTE]
+> **Source:** [Dev.to · Algorithms & DS](https://dev.to/zack_building/how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles-4goi) · **Topic:** `Algorithms` · **Published:** Dec 3, 2026 · **Author:** Zack
+
+## Overview
+
+World of Warcraft''s Talebound mode introduced a handful of classic logic puzzles—Lights Out variants,...
+
+## Key Metadata
+
+- **Focus Area:** Algorithms
+- **Detected Tags:** `gamedev`, `javascript`, `algorithms`, `webdev`
+- **Origin Link:** [Read full article on Dev.to · Algorithms & DS](https://dev.to/zack_building/how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles-4goi)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('how-ibm-automated-iam-access-key-governance-at-enterprise-scale', 'How IBM automated IAM access key governance at enterprise scale', 'IBM''s Hyperscaler Center of Excellence built an automated IAM access key governance lifecycle that brought compliance from 49.3% to 100% across more than 200 AWS accounts in 26 day', 'infra', '["radar","advanced (300)","aws identity and access management (iam)","technical how-to"]', NULL, 'published', '2026-12-08T03:07:30.686Z', '2026-12-08T03:07:30.686Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://aws.amazon.com/blogs/architecture/how-ibm-automated-iam-access-key-governance-at-enterprise-scale/', 'AWS Architecture Blog', 1, '> [!NOTE]
+> **Source:** [AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-ibm-automated-iam-access-key-governance-at-enterprise-scale/) · **Topic:** `Infra` · **Published:** Dec 7, 2026 · **Author:** Frank Robinson
+
+## Overview
+
+IBM''s Hyperscaler Center of Excellence built an automated IAM access key governance lifecycle that brought compliance from 49.3% to 100% across more than 200 AWS accounts in 26 days, with over half of non-compliant keys rotated voluntarily before enforcement. Learn the four-pillar architecture and how to apply it in your own environment.
+
+## Key Metadata
+
+- **Focus Area:** Infra
+- **Detected Tags:** `advanced (300)`, `aws identity and access management (iam)`, `technical how-to`
+- **Origin Link:** [Read full article on AWS Architecture Blog](https://aws.amazon.com/blogs/architecture/how-ibm-automated-iam-access-key-governance-at-enterprise-scale/)
 
 ## Personal Study Notes
 
@@ -3654,6 +3848,88 @@ _Jot down your architectural takeaways, trade-offs, or translate this note into 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('kueue-now-works-with-karpenter-capacity-aware-admission-with-capacitybuffers', 'Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers', 'Many teams run batch and AI/ML workloads on clusters that grow and shrink with demand.
+ Kueue decides when those workloads can start,
+and an autoscaler such as Karpenter adds the n', 'backend', '["radar"]', NULL, 'published', '2026-12-09T05:09:50.604Z', '2026-12-09T05:09:50.604Z', 2, '[]', 0, NULL, NULL, 'en', NULL, 'https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/', 'Kubernetes Blog', 1, '> [!NOTE]
+> **Source:** [Kubernetes Blog](https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/) · **Topic:** `Backend` · **Published:** Dec 9, 2026
+
+## Overview
+
+Many teams run batch and AI/ML workloads on clusters that grow and shrink with demand.
+ Kueue decides when those workloads can start,
+and an autoscaler such as Karpenter adds the nodes they need.
+Until now, Kueue could admit a job before Karpenter had the nodes for it, because Kueue had no way to ask Karpenter for capacity and wait until it was ready.
+
+ Kueue v0.21 adds a CapacityBuffer admission check , an alpha feature that closes this gap.
+Kueue now asks the autoscaler for capacity through the
+ CapacityBuffer API,
+which Karpenter supports, and admits a workload only after Karpenter reports that it has room for it.
+
+ Quota is not capacity
+
+ Kueue admits a workload when its ClusterQueue has enough quota for it.
+Quota is a budget: it says how much CPU, GPUs, or other resources a team may use, not how many nodes exist right now.
+On a cluster that scales with demand, the nodes for that quo
+
+## Key Metadata
+
+- **Focus Area:** Backend
+- **Detected Tags:** `Backend`
+- **Origin Link:** [Read full article on Kubernetes Blog](https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('making-sites-using-cloudflare-easier-to-find', 'Making sites using Cloudflare easier to find', 'Our pilot helped discover hundreds of millions of new pages using just 1% of our network. Now we''re bringing the same benefit to every site using Cloudflare.', 'network', '["radar","ai","ai search","bots","crawlers","discovery"]', NULL, 'published', '2026-12-08T22:29:41.474Z', '2026-12-08T22:29:41.474Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://blog.cloudflare.com/ai-discovery/', 'Cloudflare Blog', 1, '> [!NOTE]
+> **Source:** [Cloudflare Blog](https://blog.cloudflare.com/ai-discovery/) · **Topic:** `Network` · **Published:** Dec 9, 2026 · **Author:** Matthew Conroy
+
+## Overview
+
+Our pilot helped discover hundreds of millions of new pages using just 1% of our network. Now we''re bringing the same benefit to every site using Cloudflare.
+
+## Key Metadata
+
+- **Focus Area:** Network
+- **Detected Tags:** `ai`, `ai search`, `bots`, `crawlers`, `discovery`
+- **Origin Link:** [Read full article on Cloudflare Blog](https://blog.cloudflare.com/ai-discovery/)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('managed-secrets-with-spring-vault-revisited', 'Managed Secrets with Spring Vault revisited', 'Managing Secrets with Vault was our first blog post on how Vault helps to manage secrets at scale. Here we are again, 10 years later. This blog post is first of two parts on manage', 'database', '["radar"]', NULL, 'published', '2026-12-04T18:14:37.502Z', '2026-12-04T18:14:37.502Z', 2, '[]', 0, NULL, NULL, 'en', NULL, 'https://spring.io/blog/2026/12/04/vault-managed-secrets-revisited', 'Spring Engineering Blog', 1, '> [!NOTE]
+> **Source:** [Spring Engineering Blog](https://spring.io/blog/2026/12/04/vault-managed-secrets-revisited) · **Topic:** `Database` · **Published:** Dec 4, 2026 · **Author:** mp911de
+
+## Overview
+
+Managing Secrets with Vault was our first blog post on how Vault helps to manage secrets at scale. Here we are again, 10 years later. This blog post is first of two parts on managed secrets and managed certificates, a topic that looked rather innocent when we started writing. This part covers credentials in motion and a refined arrangement for declaring and consuming secrets in your application.
+
+ Managing secrets
+
+ Vault started as storage for credentials in a Key-Value store. It evolved quickly towards a suite of integrations across various databases and services yet the core idea remained stable: A place for secrets that humans or machines can manage.
+
+ Spring Vault''s support for lease renewal and secret rotation is a key component to keep leases alive as long as your application remains alive. Upon application shutdown leases are revoked or, in the case the application shuts down uni
+
+## Key Metadata
+
+- **Focus Area:** Database
+- **Detected Tags:** `Database`
+- **Origin Link:** [Read full article on Spring Engineering Blog](https://spring.io/blog/2026/12/04/vault-managed-secrets-revisited)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('molmo-3-bringing-3d-understanding-and-grounding-to-an-open-vision-language-model', 'Molmo 3: Bringing 3D understanding and grounding to an open vision-language model', 'Curated from Hugging Face Blog', 'ai', '["radar"]', NULL, 'published', '2026-12-04T09:32:23.187Z', '2026-12-04T09:32:23.187Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://huggingface.co/blog/allenai/molmo3', 'Hugging Face Blog', 1, '> [!NOTE]
 > **Source:** [Hugging Face Blog](https://huggingface.co/blog/allenai/molmo3) · **Topic:** `AI` · **Published:** Dec 3, 2026
 
@@ -3830,6 +4106,26 @@ _Jot down your architectural takeaways, trade-offs, or translate this note into 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('post-quantum-ssh-on-the-hub', 'Post-quantum SSH on the Hub', 'Curated from Hugging Face Blog', 'ai', '["radar"]', NULL, 'published', '2026-12-08T09:09:27.532Z', '2026-12-08T09:09:27.532Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://huggingface.co/blog/ssh-post-quantum', 'Hugging Face Blog', 1, '> [!NOTE]
+> **Source:** [Hugging Face Blog](https://huggingface.co/blog/ssh-post-quantum) · **Topic:** `AI` · **Published:** Dec 8, 2026
+
+## Overview
+
+Automatically curated engineering article from Hugging Face Blog matching your subscribed "AI" topic.
+
+## Key Metadata
+
+- **Focus Area:** AI
+- **Detected Tags:** `AI`
+- **Origin Link:** [Read full article on Hugging Face Blog](https://huggingface.co/blog/ssh-post-quantum)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('project-quantum-leap-cloudflare-will-be-fully-post-quantum-in-2027', 'Project Quantum Leap: Cloudflare will be fully post-quantum in 2027', 'Cloudflare spent almost a decade helping push the industry to post-quantum cryptography. Now that AI-accelerated research has made the move to post-quantum even more urgent we’ve m', 'network', '["radar","cryptography","post-quantum cryptography","security"]', NULL, 'published', '2026-12-04T08:37:55.739Z', '2026-12-04T08:37:55.739Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://blog.cloudflare.com/project-quantum-leap/', 'Cloudflare Blog', 1, '> [!NOTE]
 > **Source:** [Cloudflare Blog](https://blog.cloudflare.com/project-quantum-leap/) · **Topic:** `Network` · **Published:** Dec 3, 2026 · **Author:** JP Aumasson
 
@@ -3902,6 +4198,66 @@ Most Nonogram solvers you find online handle monochrome puzzles by enumerating c
 - **Focus Area:** Algorithms
 - **Detected Tags:** `typescript`, `algorithms`, `webdev`, `gamedev`
 - **Origin Link:** [Read full article on Dev.to · Algorithms & DS](https://dev.to/kaiyilu/solving-multi-color-nonograms-in-olxk-forward-backward-dp-zero-gap-color-rules-1-ply-53e5)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('specter3-embeddings-for-scientific-search-and-patent-retrieval', 'SPECTER3: Embeddings for scientific search and patent retrieval', 'Curated from Hugging Face Blog', 'ai', '["radar"]', NULL, 'published', '2026-12-08T22:29:41.477Z', '2026-12-08T22:29:41.477Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://huggingface.co/blog/allenai/specter3', 'Hugging Face Blog', 1, '> [!NOTE]
+> **Source:** [Hugging Face Blog](https://huggingface.co/blog/allenai/specter3) · **Topic:** `AI` · **Published:** Dec 9, 2026
+
+## Overview
+
+Automatically curated engineering article from Hugging Face Blog matching your subscribed "AI" topic.
+
+## Key Metadata
+
+- **Focus Area:** AI
+- **Detected Tags:** `AI`
+- **Origin Link:** [Read full article on Hugging Face Blog](https://huggingface.co/blog/allenai/specter3)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('spring-office-hours-podcast-s5e32-discover-spring-ai-agent-with-sebastien-deleuze', 'Spring Office Hours Podcast: S5E32 - Discover Spring AI Agent with Sébastien Deleuze', 'Join Dan Vega and DaShaun Carter for the latest updates from the Spring Ecosystem. This week, Dan and DaShaun are joined by Sébastien Deleuze to discover Spring AI Agent, a new pro', 'java', '["radar"]', NULL, 'published', '2026-12-08T09:09:27.537Z', '2026-12-08T09:09:27.537Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://spring.io/blog/2026/12/07/spring-office-hours-podcast-S5E32', 'Spring Engineering Blog', 1, '> [!NOTE]
+> **Source:** [Spring Engineering Blog](https://spring.io/blog/2026/12/07/spring-office-hours-podcast-S5E32) · **Topic:** `Java` · **Published:** Dec 7, 2026 · **Author:** danvega
+
+## Overview
+
+Join Dan Vega and DaShaun Carter for the latest updates from the Spring Ecosystem. This week, Dan and DaShaun are joined by Sébastien Deleuze to discover Spring AI Agent, a new project from the Spring team. It brings type-safe agents, graph-based orchestration, durable execution and A2A support to Java and Kotlin. Its streaming APIs are designed for Virtual Threads with stream-source. You can join the live stream to ask questions or catch the replay on your favorite podcast platform.
+
+ Show Notes
+
+ Introducing Spring AI Agent: Type-Safe Agentic Foundations for Java and Kotlin
+
+ Introducing Stream-Source: Virtual-Thread Friendly Data Streaming
+
+ Spring AI Agent on GitHub
+
+ What Spring AI Agent Means for Koog Users (JetBrains)
+
+ MCP Java SDK: Introduce a unified Virtual Threads friendly API
+
+ Datadog State of Java
+
+ Sébastien Deleuze
+
+ The show:
+
+ springofficehours.io - episodes, schedule,
+
+## Key Metadata
+
+- **Focus Area:** Java
+- **Detected Tags:** `Java`
+- **Origin Link:** [Read full article on Spring Engineering Blog](https://spring.io/blog/2026/12/07/spring-office-hours-podcast-S5E32)
 
 ## Personal Study Notes
 
@@ -4195,6 +4551,62 @@ public class RedisRateLimiterService {
 > [!TIP]
 > **Fail-Open hay Fail-Closed?** Với các endpoint thương mại hoặc API công khai thông thường, nên chọn **Fail-Open** kết hợp Circuit Breaker ngắn khi Redis timeout để tránh biến sự cố cache thành sập toàn bộ API Gateway. Ngược lại, với endpoint OTP hoặc thanh toán nhạy cảm, hãy **Fail-Closed** hoặc fallback về bộ đếm cục bộ (*local Resilience4j RateLimiter*).
 ');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('this-week-in-spring-december-8th-2026', 'This Week in Spring - December 8th, 2026', 'Hi, Spring fans! I’m in beautiful Brisbane for the amazing YOW! show. It’s summertime here in the southern hemisphere, so the experience is doubly great: fantastic content indoors', 'java', '["radar"]', NULL, 'published', '2026-12-08T03:07:30.688Z', '2026-12-08T03:07:30.688Z', 2, '[]', 0, NULL, NULL, 'en', NULL, 'https://spring.io/blog/2026/12/08/this-week-in-spring-december-8th-2026', 'Spring Engineering Blog', 1, '> [!NOTE]
+> **Source:** [Spring Engineering Blog](https://spring.io/blog/2026/12/08/this-week-in-spring-december-8th-2026) · **Topic:** `Java` · **Published:** Dec 8, 2026 · **Author:** joshlong
+
+## Overview
+
+Hi, Spring fans! I’m in beautiful Brisbane for the amazing YOW! show. It’s summertime here in the southern hemisphere, so the experience is doubly great: fantastic content indoors and great fun outdoors. It’s been a bit hectic for me, though, because while all this has been happening, two projects I’ve been looking forward to for a long time finally landed: Spring AI Agent, built in collaboration with the wonderful JetBrains Koog team, and the supporting Stream Source library. As you can imagine, there’s a lot to cover, so let’s jump right into this week’s roundup.
+
+ The New Spring AI Agent Module - YouTube - I, of course, made a video covering the release announcement, and I’ll have a deeper demo and explainer coming soon.
+
+ Spring AI Agent Introduction and Recipes - Craig Walls introduces the new Spring AI project, Spring AI Agent, and says he’s also publishing an extra Spring AI Recip
+
+## Key Metadata
+
+- **Focus Area:** Java
+- **Detected Tags:** `Java`
+- **Origin Link:** [Read full article on Spring Engineering Blog](https://spring.io/blog/2026/12/08/this-week-in-spring-december-8th-2026)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix', 'To Catch an Uplift: Measuring the Impact of Ads on Netflix', 'By Colin Gray , Qianwei Shen , Yan Yang
+
+ Opening Scene
+
+ The Netflix Ads tier is a large and growing platform for advertisers, reaching over 250 million monthly active viewers wor', 'frontend', '["radar","surveys","causal-inference","advertising","experimentation","data-science"]', NULL, 'published', '2026-12-08T03:07:30.683Z', '2026-12-08T03:07:30.683Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d?source=rss----2615bd06b42e---4', 'Netflix TechBlog', 1, '> [!NOTE]
+> **Source:** [Netflix TechBlog](https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d?source=rss----2615bd06b42e---4) · **Topic:** `Frontend` · **Published:** Dec 8, 2026 · **Author:** Netflix Technology Blog
+
+## Overview
+
+By Colin Gray , Qianwei Shen , Yan Yang
+
+ Opening Scene
+
+ The Netflix Ads tier is a large and growing platform for advertisers, reaching over 250 million monthly active viewers worldwide as of mid-2026. Advertisers know that Netflix provides a unique opportunity to reach a diverse and engaged member base, but reach is not enough: they also want to accurately quantify the incremental impact of ads on key outcomes like brand awareness, purchase intent, online engagement, and conversion.
+
+ Measuring ad effectiveness is a long-standing challenge in the industry: state-of-the-art non-experimental methods are unreliable , and geo-based methods are slow to measure. Our advertisers need quick, precise, fine-grained insights into their campaigns’ performance.
+
+ This post summarizes how Netflix meets that need with a “ghost ads” framework. We will demonstrate how this method works, how we use it t
+
+## Key Metadata
+
+- **Focus Area:** Frontend
+- **Detected Tags:** `surveys`, `causal-inference`, `advertising`, `experimentation`, `data-science`
+- **Origin Link:** [Read full article on Netflix TechBlog](https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d?source=rss----2615bd06b42e---4)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
 INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('transformer-attention-math-explained', 'Transformer Self-Attention Math Explained: From QKV Matrices to KV-Cache', 'Deriving scaled dot-product attention step by step, why the √d_k scaling factor prevents softmax saturation, and how autoregressive LLM inference uses a KV-cache.', 'ai', '["ai","transformers","llm","deep-learning"]', NULL, 'published', '2026-11-10T16:00:00.000Z', '2026-11-12T09:00:00.000Z', 2, '["Diagram","Math","Code"]', 0, NULL, NULL, 'en', NULL, NULL, NULL, 0, 'Modern Large Language Models rely on the Transformer decoder block, whose core primitive is **Multi-Head Self-Attention**. Instead of processing tokens sequentially like RNNs, attention computes contextual similarity across all tokens in parallel.
 
 ## Scaled Dot-Product Attention
@@ -4287,6 +4699,46 @@ Automatically curated engineering article from Hugging Face Blog matching your s
 - **Focus Area:** AI
 - **Detected Tags:** `AI`
 - **Origin Link:** [Read full article on Hugging Face Blog](https://huggingface.co/blog/qwen4)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('what-happens-to-mongodb-writes-when-the-primary-dies', 'What happens to MongoDB writes when the primary dies', 'I killed a MongoDB primary mid-write with SIGKILL and measured a write outage of roughly 10.4 seconds across three trials, while asking the same primary to step down gracefully pro', 'database', '["radar","mongodb","database","devops","performance"]', NULL, 'published', '2026-12-05T18:28:25.913Z', '2026-12-05T18:28:25.913Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://dev.to/alexgeorgiev17/what-happens-to-mongodb-writes-when-the-primary-dies-4c9g', 'Dev.to · Database', 1, '> [!NOTE]
+> **Source:** [Dev.to · Database](https://dev.to/alexgeorgiev17/what-happens-to-mongodb-writes-when-the-primary-dies-4c9g) · **Topic:** `Database` · **Published:** Dec 5, 2026 · **Author:** Alex Georgiev
+
+## Overview
+
+I killed a MongoDB primary mid-write with SIGKILL and measured a write outage of roughly 10.4 seconds across three trials, while asking the same primary to step down gracefully produced no failed writes at all.
+
+## Key Metadata
+
+- **Focus Area:** Database
+- **Detected Tags:** `mongodb`, `database`, `devops`, `performance`
+- **Origin Link:** [Read full article on Dev.to · Database](https://dev.to/alexgeorgiev17/what-happens-to-mongodb-writes-when-the-primary-dies-4c9g)
+
+## Personal Study Notes
+
+_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+
+- [ ] Key pattern / takeaway:
+- [ ] Applicability to current backend stack:
+');
+INSERT OR IGNORE INTO posts (slug, title, excerpt, category, tags_json, cover_image, status, created_at, updated_at, reading_time, badges_json, featured, series, part, lang, translation_slug, source_url, source_name, auto_fetched, content) VALUES ('what-sqlite-does-when-two-processes-write-at-once', 'What SQLite does when two processes write at once', 'A lot of small apps now run on SQLite in production, and the advice that comes with it is always the...', 'database', '["radar","sqlite","python","database","performance"]', NULL, 'published', '2026-12-05T12:27:33.239Z', '2026-12-05T12:27:33.239Z', 1, '[]', 0, NULL, NULL, 'en', NULL, 'https://dev.to/remdore/what-sqlite-does-when-two-processes-write-at-once-59m0', 'Dev.to · Database', 1, '> [!NOTE]
+> **Source:** [Dev.to · Database](https://dev.to/remdore/what-sqlite-does-when-two-processes-write-at-once-59m0) · **Topic:** `Database` · **Published:** Dec 2, 2026 · **Author:** Remdore
+
+## Overview
+
+A lot of small apps now run on SQLite in production, and the advice that comes with it is always the...
+
+## Key Metadata
+
+- **Focus Area:** Database
+- **Detected Tags:** `sqlite`, `python`, `database`, `performance`
+- **Origin Link:** [Read full article on Dev.to · Database](https://dev.to/remdore/what-sqlite-does-when-two-processes-write-at-once-59m0)
 
 ## Personal Study Notes
 
@@ -4666,11 +5118,282 @@ INSERT OR IGNORE INTO radar_state (id, config_json, updated_at) VALUES ('default
     "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
     "https://dev.to/frosnerd/the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04-3d3o",
     "https://dev.to/kaiyilu/solving-multi-color-nonograms-in-olxk-forward-backward-dp-zero-gap-color-rules-1-ply-53e5",
-    "https://github.com/whispem/minikv"
+    "https://github.com/whispem/minikv",
+    "https://spring.io/blog/2026/12/04/vault-managed-secrets-revisited",
+    "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+    "https://dev.to/codenewbie/has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened-4j9a",
+    "https://dev.to/remdore/what-sqlite-does-when-two-processes-write-at-once-59m0",
+    "https://martinfowler.com/fragments/2026-12-05.html",
+    "https://dev.to/alexgeorgiev17/what-happens-to-mongodb-writes-when-the-primary-dies-4c9g",
+    "https://dev.to/zack_building/how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles-4goi",
+    "https://netflixtechblog.com/to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix-b5f3e838b56d?source=rss----2615bd06b42e---4",
+    "https://aws.amazon.com/blogs/architecture/how-ibm-automated-iam-access-key-governance-at-enterprise-scale",
+    "https://spring.io/blog/2026/12/08/this-week-in-spring-december-8th-2026",
+    "https://huggingface.co/blog/harness-adapters-for-all",
+    "https://aws.amazon.com/blogs/architecture/how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service",
+    "https://huggingface.co/blog/ssh-post-quantum",
+    "https://dev.to/aj0070/autocomplete-is-fast-because-the-hard-work-happened-yesterday-55me",
+    "https://spring.io/blog/2026/12/07/spring-office-hours-podcast-S5E32",
+    "https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html",
+    "https://blog.cloudflare.com/ai-discovery",
+    "https://huggingface.co/blog/allenai/specter3",
+    "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers"
   ],
-  "lastRunAt": "2026-12-04T12:11:45.756Z",
-  "nextRunAt": "2026-12-04T18:11:45.756Z",
+  "lastRunAt": "2026-12-09T05:09:50.605Z",
+  "nextRunAt": "2026-12-09T11:09:50.605Z",
   "history": [
+    {
+      "id": "run-1796792990605",
+      "startedAt": "2026-12-09T04:53:08.943Z",
+      "finishedAt": "2026-12-09T05:09:50.605Z",
+      "trigger": "interval",
+      "fetchedCount": 38,
+      "addedCount": 1,
+      "skippedCount": 19,
+      "errors": [
+        "Martin Fowler: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": [
+        "kueue-now-works-with-karpenter-capacity-aware-admission-with-capacitybuffers"
+      ]
+    },
+    {
+      "id": "run-1796768981478",
+      "startedAt": "2026-12-08T22:29:39.335Z",
+      "finishedAt": "2026-12-08T22:29:41.478Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 2,
+      "skippedCount": 20,
+      "errors": [],
+      "addedSlugs": [
+        "making-sites-using-cloudflare-easier-to-find",
+        "specter3-embeddings-for-scientific-search-and-patent-retrieval"
+      ]
+    },
+    {
+      "id": "run-1796742867403",
+      "startedAt": "2026-12-08T15:14:25.624Z",
+      "finishedAt": "2026-12-08T15:14:27.403Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "fullstack-rendering-with-spring-and-compose-html"
+      ]
+    },
+    {
+      "id": "run-1796720967539",
+      "startedAt": "2026-12-08T09:09:25.571Z",
+      "finishedAt": "2026-12-08T09:09:27.539Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 3,
+      "skippedCount": 19,
+      "errors": [],
+      "addedSlugs": [
+        "post-quantum-ssh-on-the-hub",
+        "autocomplete-is-fast-because-the-hard-work-happened-yesterday",
+        "spring-office-hours-podcast-s5e32-discover-spring-ai-agent-with-sebastien-deleuze"
+      ]
+    },
+    {
+      "id": "run-1796699250691",
+      "startedAt": "2026-12-08T03:07:28.779Z",
+      "finishedAt": "2026-12-08T03:07:30.691Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 5,
+      "skippedCount": 9,
+      "errors": [],
+      "addedSlugs": [
+        "to-catch-an-uplift-measuring-the-impact-of-ads-on-netflix",
+        "how-ibm-automated-iam-access-key-governance-at-enterprise-scale",
+        "this-week-in-spring-december-8th-2026",
+        "harness-adapters-for-all-now",
+        "how-bajaj-general-insurance-achieved-sub-second-log-search-with-amazon-opensearch-service"
+      ]
+    },
+    {
+      "id": "run-1796677556302",
+      "startedAt": "2026-12-07T20:48:40.067Z",
+      "finishedAt": "2026-12-07T21:05:56.302Z",
+      "trigger": "interval",
+      "fetchedCount": 0,
+      "addedCount": 0,
+      "skippedCount": 0,
+      "errors": [
+        "Cloudflare Blog: The operation was aborted due to timeout",
+        "Netflix TechBlog: The operation was aborted due to timeout",
+        "AWS Architecture Blog: The operation was aborted due to timeout",
+        "Spring Engineering Blog: The operation was aborted due to timeout",
+        "Martin Fowler: The operation was aborted due to timeout",
+        "Kubernetes Blog: The operation was aborted due to timeout",
+        "Hugging Face Blog: The operation was aborted due to timeout",
+        "web.dev Engineering: The operation was aborted due to timeout",
+        "Dev.to · Database: The operation was aborted due to timeout",
+        "Dev.to · Algorithms & DS: The operation was aborted due to timeout",
+        "Hacker News · Systems: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796652894230",
+      "startedAt": "2026-12-07T14:14:52.469Z",
+      "finishedAt": "2026-12-07T14:14:54.230Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796631040515",
+      "startedAt": "2026-12-07T08:10:38.565Z",
+      "finishedAt": "2026-12-07T08:10:40.515Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796609143174",
+      "startedAt": "2026-12-07T02:05:41.403Z",
+      "finishedAt": "2026-12-07T02:05:43.174Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "how-i-built-zero-dependency-browser-solvers-for-all-6-wow-talebound-puzzles"
+      ]
+    },
+    {
+      "id": "run-1796584908953",
+      "startedAt": "2026-12-06T19:05:01.733Z",
+      "finishedAt": "2026-12-06T19:21:48.953Z",
+      "trigger": "interval",
+      "fetchedCount": 0,
+      "addedCount": 0,
+      "skippedCount": 0,
+      "errors": [
+        "Cloudflare Blog: The operation was aborted due to timeout",
+        "Netflix TechBlog: The operation was aborted due to timeout",
+        "AWS Architecture Blog: The operation was aborted due to timeout",
+        "Spring Engineering Blog: The operation was aborted due to timeout",
+        "Martin Fowler: The operation was aborted due to timeout",
+        "Kubernetes Blog: The operation was aborted due to timeout",
+        "Hugging Face Blog: The operation was aborted due to timeout",
+        "web.dev Engineering: The operation was aborted due to timeout",
+        "Dev.to · Database: The operation was aborted due to timeout",
+        "Dev.to · Algorithms & DS: The operation was aborted due to timeout",
+        "Hacker News · Systems: The operation was aborted due to timeout"
+      ],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796561007045",
+      "startedAt": "2026-12-06T12:43:24.494Z",
+      "finishedAt": "2026-12-06T12:43:27.045Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796539106274",
+      "startedAt": "2026-12-06T06:38:24.322Z",
+      "finishedAt": "2026-12-06T06:38:26.274Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796517205863",
+      "startedAt": "2026-12-06T00:33:24.061Z",
+      "finishedAt": "2026-12-06T00:33:25.863Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796495305914",
+      "startedAt": "2026-12-05T18:28:23.869Z",
+      "finishedAt": "2026-12-05T18:28:25.914Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 2,
+      "skippedCount": 20,
+      "errors": [],
+      "addedSlugs": [
+        "fragments-december-5",
+        "what-happens-to-mongodb-writes-when-the-primary-dies"
+      ]
+    },
+    {
+      "id": "run-1796473653240",
+      "startedAt": "2026-12-05T12:27:31.175Z",
+      "finishedAt": "2026-12-05T12:27:33.240Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 1,
+      "skippedCount": 21,
+      "errors": [],
+      "addedSlugs": [
+        "what-sqlite-does-when-two-processes-write-at-once"
+      ]
+    },
+    {
+      "id": "run-1796451877850",
+      "startedAt": "2026-12-05T06:24:36.010Z",
+      "finishedAt": "2026-12-05T06:24:37.850Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796429978026",
+      "startedAt": "2026-12-05T00:19:35.814Z",
+      "finishedAt": "2026-12-05T00:19:38.026Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 0,
+      "skippedCount": 22,
+      "errors": [],
+      "addedSlugs": []
+    },
+    {
+      "id": "run-1796408077512",
+      "startedAt": "2026-12-04T18:14:35.514Z",
+      "finishedAt": "2026-12-04T18:14:37.512Z",
+      "trigger": "interval",
+      "fetchedCount": 42,
+      "addedCount": 3,
+      "skippedCount": 19,
+      "errors": [],
+      "addedSlugs": [
+        "managed-secrets-with-spring-vault-revisited",
+        "ash-a-leading-physical-ai-model-built-for-the-edge",
+        "has-an-ai-agent-ever-deleted-your-data-tell-us-what-happened"
+      ]
+    },
     {
       "id": "run-1796386305756",
       "startedAt": "2026-12-04T12:11:41.368Z",
@@ -4701,57 +5424,6 @@ INSERT OR IGNORE INTO radar_state (id, config_json, updated_at) VALUES ('default
         "august-2026-baseline-monthly-digest",
         "the-evolution-of-etcd-storage-a-distributed-etc-in-ram-v01-v04"
       ]
-    },
-    {
-      "id": "run-1796373581097",
-      "startedAt": "2026-12-04T08:39:39.417Z",
-      "finishedAt": "2026-12-04T08:39:41.097Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 10,
-      "errors": [],
-      "addedSlugs": [
-        "show-hn-antfly-distributed-multimodal-search-and-memory-and-graphs-in-go",
-        "varlock-is-joining-cloudflare",
-        "engineering-ai-discover",
-        "ai-coding-agents-on-amazon-ec2-mac-how-cognition-scales-devin-for-macos",
-        "introducing-spring-ai-agent-type-safe-agentic-foundations-for-java-and-kotlin"
-      ]
-    },
-    {
-      "id": "run-1796373477094",
-      "startedAt": "2026-12-04T08:37:56.226Z",
-      "finishedAt": "2026-12-04T08:37:57.094Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 5,
-      "errors": [],
-      "addedSlugs": [
-        "beyond-cpu-utilization-using-psi-to-diagnose-kubernetes-resource-contention",
-        "welcome-qwen-4-cutting-edge-intelligence-on-device",
-        "new-to-the-web-platform-in-september",
-        "i-killed-a-sqlite-writer-mid-commit-to-see-what-would-survive",
-        "always-solvable-puzzle-levels-generate-the-solution-first"
-      ]
-    },
-    {
-      "id": "run-1796373475752",
-      "startedAt": "2026-12-04T08:37:53.838Z",
-      "finishedAt": "2026-12-04T08:37:55.752Z",
-      "trigger": "manual",
-      "fetchedCount": 42,
-      "addedCount": 5,
-      "skippedCount": 0,
-      "errors": [],
-      "addedSlugs": [
-        "project-quantum-leap-cloudflare-will-be-fully-post-quantum-in-2027",
-        "how-netflix-turns-low-fidelity-media-into-production-grade-hdr-with-glownet",
-        "how-bee-implemented-zero-operator-access-for-personal-ai-on-aws",
-        "a-bootiful-podcast-vaadins-leif-astrand-and-marcus-hellberg",
-        "fragments-november-20"
-      ]
     }
   ]
-}', '2026-12-04T13:04:52.811Z');
+}', '2026-12-13T11:31:40.846Z');
