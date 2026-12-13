@@ -133,7 +133,7 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
               <X className="h-4 w-4" />
             </button>
           )}
-          <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[11px] font-medium text-zinc-500 sm:inline-block dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
+          <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[0.6875rem] font-medium text-zinc-500 sm:inline-block dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
             ESC
           </kbd>
         </div>
@@ -174,7 +174,7 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                            <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[0.625rem] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                               {item.badge}
                             </span>
                           )}

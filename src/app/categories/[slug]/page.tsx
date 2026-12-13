@@ -184,7 +184,7 @@ export default async function CategoryDetailPage({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2.5">
-                      <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                         Part {post.part ?? "?"}
                       </span>
                       <h3 className="truncate font-serif text-lg font-bold text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">

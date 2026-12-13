@@ -67,7 +67,7 @@ export function InterviewClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             {topicInfo && (
-              <div className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+              <div className="mb-1 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
                 {s.questionsTitle}
               </div>
             )}
@@ -84,7 +84,7 @@ export function InterviewClient({
               {s.questionsSubtitle}
             </p>
             {references.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
                 <span className="font-mono font-bold uppercase tracking-widest text-[var(--ink-muted)]">
                   {s.references}
                 </span>
@@ -135,7 +135,7 @@ export function InterviewClient({
               className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
             >
               <div className={`font-serif text-xl font-bold ${stat.cls}`}>{stat.value}</div>
-              <div className="text-[11px] capitalize text-[var(--ink-muted)]">{stat.label}</div>
+              <div className="text-[0.6875rem] capitalize text-[var(--ink-muted)]">{stat.label}</div>
             </div>
           ))}
         </div>
@@ -184,7 +184,7 @@ export function InterviewClient({
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/interview/${q.slug}`}
-                            className="font-serif text-[16px] font-semibold leading-snug text-[var(--ink)] hover:text-[var(--accent)] sm:text-[17px]"
+                            className="font-serif text-[1rem] font-semibold leading-snug text-[var(--ink)] hover:text-[var(--accent)] sm:text-[1.0625rem]"
                           >
                             {q.title}
                           </Link>
@@ -193,7 +193,7 @@ export function InterviewClient({
                             <DifficultyBadge level={q.difficulty} s={s} />
                             <MarkBadge mark={mark} s={s} />
                             {q.tags.slice(0, 3).map((tag) => (
-                              <span key={tag} className="text-[11px] text-[var(--ink-muted)]">
+                              <span key={tag} className="text-[0.6875rem] text-[var(--ink-muted)]">
                                 #{tag}
                               </span>
                             ))}
@@ -240,7 +240,7 @@ export function InterviewClient({
                       {expanded && (
                         <div className="border-t border-dashed border-[var(--border)] bg-[var(--surface-soft)] px-4 py-3 sm:pl-[52px]">
                           <div className="mb-2 flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]">
+                            <span className="text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--accent)]">
                               {s.quickAnswer}
                             </span>
                             <SpeakButton
@@ -259,7 +259,7 @@ export function InterviewClient({
                               variant="solid"
                             />
                           </div>
-                          <p className="text-[14px] leading-relaxed text-[var(--ink)]">
+                          <p className="text-[0.875rem] leading-relaxed text-[var(--ink)]">
                             {q.spokenAnswer}
                           </p>
                           <Link

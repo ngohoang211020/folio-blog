@@ -231,7 +231,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                 </h2>
               </div>
               {saving && (
-                <span className="font-mono text-[11px] text-[var(--accent)]">Saving…</span>
+                <span className="font-mono text-[0.6875rem] text-[var(--accent)]">Saving…</span>
               )}
             </div>
 
@@ -252,7 +252,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
               </label>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   {t.radar.intervalLabel}
                 </label>
                 <select
@@ -275,7 +275,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     {t.radar.publishModeLabel}
                   </label>
                   <select
@@ -294,7 +294,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     {t.radar.maxPerRunLabel}
                   </label>
                   <select
@@ -315,7 +315,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-3 text-[11px]">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-3 text-[0.6875rem]">
                 <div>
                   <div className="text-[var(--ink-muted)]">{t.radar.lastRun}</div>
                   <div className="mt-0.5 flex items-center gap-1 font-mono font-semibold text-[var(--ink)]">
@@ -390,7 +390,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                   <Terminal className="h-3.5 w-3.5 text-[var(--accent)]" />
                   Optional crontab sync (even when UI isn&apos;t open):
                 </p>
-                <pre className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px] text-[var(--ink)]">
+                <pre className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[0.6875rem] text-[var(--ink)]">
                   {`0 */6 * * * cd "${process.env.NEXT_PUBLIC_APP_DIR || "~/Desktop/Blog "}" && npm run radar:fetch`}
                 </pre>
               </div>
@@ -468,11 +468,11 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                         <span className="truncate text-xs font-bold text-[var(--ink)]">
                           {src.name}
                         </span>
-                        <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--ink-muted)]">
+                        <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[0.625rem] uppercase text-[var(--ink-muted)]">
                           {src.type}
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                      <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] text-[var(--ink-muted)]">
                         <span
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: cat?.color ?? "#C85A32" }}
@@ -526,14 +526,14 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--accent)]">
+                        <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase text-[var(--accent)]">
                           {run.trigger}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                        <span className="font-mono text-[0.6875rem] text-[var(--ink-muted)]">
                           {formatDateTime(run.finishedAt, locale, "")}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] font-semibold text-[var(--ink)]">
+                      <div className="font-mono text-[0.6875rem] font-semibold text-[var(--ink)]">
                         +{run.addedCount} {t.radar.addedLabel} · {run.skippedCount}{" "}
                         {t.radar.skippedLabel}
                       </div>
@@ -545,7 +545,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                           <Link
                             key={slug}
                             href={`/posts/${slug}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[0.6875rem] font-medium text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                           >
                             <span>{slug}</span>
                             <ExternalLink className="h-3 w-3" />
@@ -555,7 +555,7 @@ export function RadarClient({ initialConfig, categories, readOnly }: RadarClient
                     )}
 
                     {run.errors.length > 0 && (
-                      <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400">
+                      <p className="mt-2 text-[0.6875rem] text-amber-700 dark:text-amber-400">
                         Warnings: {run.errors.slice(0, 2).join(" | ")}
                       </p>
                     )}

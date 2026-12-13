@@ -125,7 +125,7 @@ export default async function PostPage({
                   {post.readingTime} min read
                 </span>
                 <span
-                  className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                  className={`rounded px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase ${
                     post.lang === "vi"
                       ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]"
@@ -243,7 +243,7 @@ export default async function PostPage({
                             : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
                         }`}
                       >
-                        <span className="shrink-0 rounded bg-[var(--accent)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                        <span className="shrink-0 rounded bg-[var(--accent)] px-1.5 py-0.5 font-mono text-[0.625rem] font-bold text-white">
                           P{spItem.part ?? "?"}
                         </span>
                         <span className="truncate">{spItem.title}</span>
@@ -333,7 +333,7 @@ export default async function PostPage({
                       <p className="mt-1.5 line-clamp-2 text-xs text-[var(--ink-muted)]">
                         {item.excerpt}
                       </p>
-                      <span className="mt-3 block font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+                      <span className="mt-3 block font-mono text-[0.6875rem] font-medium text-[var(--ink-muted)]">
                         {item.readingTime} min read
                       </span>
                     </Link>

@@ -270,6 +270,8 @@ export interface AccountProfile {
   createdAt: string;
   preferences: ReaderPreferences;
   progress: Record<string, ReadingProgressEntry>;
+  /** Set by /api/auth responses: true for the site owner. */
+  isAdmin?: boolean;
 }
 
 // ============================================================================

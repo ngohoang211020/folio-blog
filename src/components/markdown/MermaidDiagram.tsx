@@ -101,7 +101,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
               type="button"
               onClick={() => setZoom(1)}
               title="Reset zoom"
-              className="rounded-md px-1.5 py-1 text-[11px] font-medium text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-100"
+              className="rounded-md px-1.5 py-1 text-[0.6875rem] font-medium text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-100"
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -143,7 +143,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">Mermaid syntax error</p>
-                <p className="mt-1 break-words font-mono text-[11px] opacity-90">{error}</p>
+                <p className="mt-1 break-words font-mono text-[0.6875rem] opacity-90">{error}</p>
               </div>
             </div>
             <pre className="mt-3 overflow-x-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">

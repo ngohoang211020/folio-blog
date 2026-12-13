@@ -152,11 +152,11 @@ export function InterviewQuestionView({
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <TopicBadge topic={question.topic} locale={locale} />
           <DifficultyBadge level={question.difficulty} s={s} />
-          <span className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--ink-muted)]">
+          <span className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[0.625rem] font-bold uppercase text-[var(--ink-muted)]">
             {question.kind === "coding" ? s.kindCoding : s.kindConcept}
           </span>
           {question.tags.map((tag) => (
-            <span key={tag} className="text-[11px] text-[var(--ink-muted)]">
+            <span key={tag} className="text-[0.6875rem] text-[var(--ink-muted)]">
               #{tag}
             </span>
           ))}
@@ -207,7 +207,7 @@ export function InterviewQuestionView({
       {question.spokenAnswer && (
         <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]">
+            <h2 className="text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--accent)]">
               {s.spokenAnswer}
             </h2>
             <SpeakButton
@@ -219,7 +219,7 @@ export function InterviewQuestionView({
               variant="solid"
             />
           </div>
-          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--ink)]">
+          <p className="whitespace-pre-line text-[0.9375rem] leading-relaxed text-[var(--ink)]">
             {question.spokenAnswer}
           </p>
         </section>
@@ -227,7 +227,7 @@ export function InterviewQuestionView({
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+          <h2 className="text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             {s.fullAnswer}
           </h2>
           <SpeakButton
@@ -247,7 +247,7 @@ export function InterviewQuestionView({
             href={`/interview/${prev.slug}`}
             className="paper-card rounded-xl p-3 text-sm hover:border-[var(--accent)]"
           >
-            <div className="mb-1 inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+            <div className="mb-1 inline-flex items-center gap-1 text-[0.6875rem] text-[var(--ink-muted)]">
               <ArrowLeft className="h-3 w-3" /> {s.prev}
             </div>
             <div className="line-clamp-2 font-semibold text-[var(--ink)]">{prev.title}</div>
@@ -260,7 +260,7 @@ export function InterviewQuestionView({
             href={`/interview/${next.slug}`}
             className="paper-card rounded-xl p-3 text-right text-sm hover:border-[var(--accent)]"
           >
-            <div className="mb-1 inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+            <div className="mb-1 inline-flex items-center gap-1 text-[0.6875rem] text-[var(--ink-muted)]">
               {s.next} <ArrowRight className="h-3 w-3" />
             </div>
             <div className="line-clamp-2 font-semibold text-[var(--ink)]">{next.title}</div>

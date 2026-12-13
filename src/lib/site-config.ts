@@ -13,6 +13,12 @@ export const SITE_CONFIG = {
   },
 } as const;
 
+/**
+ * Site owner(s): the only accounts that see the Topic Radar / Interview Radar
+ * and can edit content. Override with FOLIO_ADMIN_USERNAMES (comma-separated).
+ */
+export const OWNER_USERNAMES = ["hoangngo"];
+
 export const DEFAULT_CATEGORIES: Category[] = [
   {
     slug: "backend",

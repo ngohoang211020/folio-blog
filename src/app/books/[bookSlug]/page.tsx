@@ -194,7 +194,7 @@ export default async function BookOverviewPage({
                             {ch.title}
                           </h4>
                           {ch.status === "draft" && (
-                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[0.625rem] font-semibold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                               Draft
                             </span>
                           )}
