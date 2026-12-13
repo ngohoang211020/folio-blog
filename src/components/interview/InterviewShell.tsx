@@ -18,7 +18,7 @@ export interface ShellActive {
 function Progress({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+    <span className="interview-nav-count flex items-center gap-1.5">
       <span
         className={`w-9 text-right font-mono text-[10px] ${
           pct === 100 ? "font-bold text-emerald-600" : "text-[var(--ink-muted)]"
@@ -79,7 +79,7 @@ function SidebarNav({
           <span className="font-semibold">{s.navQuestions}</span>
           <Progress done={knownOf(concepts, marks)} total={concepts.length} />
         </Link>
-        <div className="mt-2 space-y-3 border-l border-[var(--border)] pl-2.5 ml-[17px]">
+        <div className="interview-nav-sub mt-2 space-y-3">
           {INTERVIEW_GROUPS.map((g) => {
             const topics = QUESTION_TOPICS.filter((t) => t.group === g.slug);
             return (
@@ -121,7 +121,7 @@ function SidebarNav({
           <span className="font-semibold">{s.navLeetcode}</span>
           <Progress done={knownOf(coding, marks)} total={coding.length} />
         </Link>
-        <div className="mt-2 ml-[17px] border-l border-[var(--border)] pl-2.5">
+        <div className="interview-nav-sub mt-2">
           <div className="mb-1 px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             {s.patterns}
           </div>
@@ -133,7 +133,7 @@ function SidebarNav({
               className={item(active.section === "leetcode" && active.pattern === tag)}
             >
               <span className="truncate">#{tag}</span>
-              <span className="ml-auto font-mono text-[10px] text-[var(--ink-muted)]">{count}</span>
+              <span className="interview-nav-count font-mono text-[10px] text-[var(--ink-muted)]">{count}</span>
             </Link>
           ))}
         </div>
@@ -160,7 +160,7 @@ export function InterviewShell({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
       {/* Mobile: section switch + collapsible menu */}
-      <div className="mb-5 lg:hidden">
+      <div className="interview-mobile-nav mb-5">
         <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
           {(["questions", "leetcode"] as const).map((sec) => (
             <Link
@@ -203,9 +203,9 @@ export function InterviewShell({
         )}
       </div>
 
-      <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
-        <aside className="hidden lg:block">
-          <div className="sticky top-[84px] max-h-[calc(100vh-104px)] overflow-y-auto pb-6 pr-1">
+      <div className="interview-layout">
+        <aside className="interview-sidebar">
+          <div>
             <Link
               href="/interview"
               className="mb-4 flex items-center gap-2 px-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]"

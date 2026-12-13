@@ -129,7 +129,7 @@ export function LeetcodeClient({
         </p>
       ) : (
         <div className="paper-card overflow-hidden rounded-xl">
-          <div className="hidden grid-cols-[40px_56px_minmax(0,1fr)_200px_84px_36px] items-center gap-3 border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)] md:grid">
+          <div className="lc-row lc-head border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             <span>{s.status}</span>
             <span>#</span>
             <span>{s.problem}</span>
@@ -144,7 +144,7 @@ export function LeetcodeClient({
               return (
                 <li
                   key={q.slug}
-                  className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-soft)] md:grid-cols-[40px_56px_minmax(0,1fr)_200px_84px_36px]"
+                  className="lc-row px-4 py-3 transition-colors hover:bg-[var(--surface-soft)]"
                 >
                   <button
                     type="button"
