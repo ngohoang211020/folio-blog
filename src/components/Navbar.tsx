@@ -50,6 +50,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
     { href: "/categories", key: "topics", label: t.nav.topics, match: (p: string) => p.startsWith("/categories") },
     { href: "/library", key: "library", label: t.nav.library, match: (p: string) => p.startsWith("/library") },
     { href: "/radar", key: "radar", label: t.nav.radar, match: (p: string) => p.startsWith("/radar") },
+    { href: "/interview", key: "interview", label: t.nav.interview, match: (p: string) => p.startsWith("/interview") },
   ];
 
   return (

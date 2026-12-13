@@ -271,3 +271,73 @@ export interface AccountProfile {
   preferences: ReaderPreferences;
   progress: Record<string, ReadingProgressEntry>;
 }
+
+// ============================================================================
+// Interview Prep
+// ============================================================================
+
+export type InterviewTopic =
+  | "core-java"
+  | "jvm"
+  | "concurrency"
+  | "data-structures"
+  | "spring"
+  | "api"
+  | "backend"
+  | "database"
+  | "design-patterns"
+  | "system-design"
+  | "microservices"
+  | "messaging"
+  | "resilience"
+  | "observability-security"
+  | "devops"
+  | "aws"
+  | "ai-dev"
+  | "behavioral"
+  | "coding";
+
+export type InterviewKind = "concept" | "coding";
+
+export type InterviewDifficulty = "easy" | "medium" | "hard";
+
+export interface InterviewQuestionMeta {
+  slug: string;
+  /** The question as the interviewer would ask it. */
+  title: string;
+  topic: InterviewTopic;
+  kind: InterviewKind;
+  difficulty: InterviewDifficulty;
+  tags: string[];
+  /** Short 30–90 second spoken-style answer, plain text (used for read-aloud). */
+  spokenAnswer: string;
+  /** For coding problems: LeetCode (or similar) link. */
+  leetcodeUrl?: string;
+  /** For coding problems: e.g. "O(n) time · O(1) space". */
+  complexity?: string;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InterviewQuestion extends InterviewQuestionMeta {
+  /** Full written answer in Markdown (code, diagrams, follow-ups). */
+  content: string;
+}
+
+export interface InterviewQuestionInput {
+  slug?: string;
+  previousSlug?: string;
+  title: string;
+  topic?: InterviewTopic;
+  kind?: InterviewKind;
+  difficulty?: InterviewDifficulty;
+  tags?: string[];
+  spokenAnswer?: string;
+  leetcodeUrl?: string;
+  complexity?: string;
+  order?: number;
+  content?: string;
+}
+
+export type InterviewMark = "known" | "review";
