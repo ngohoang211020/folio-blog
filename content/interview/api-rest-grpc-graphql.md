@@ -3,29 +3,197 @@ title: REST vs gRPC vs GraphQL — when would you use each?
 topic: api
 kind: concept
 difficulty: medium
-tags: [grpc, graphql, rest]
+tags: [grpc, graphql, rest, protobuf, http2, api-design, bff]
 order: 30
 spokenAnswer: >-
-  REST over JSON is my default for public and partner APIs: universal tooling, cacheable with HTTP, easy to debug. gRPC
-  uses HTTP 2 and Protobuf, so it's compact and fast with strong contracts and code generation, plus streaming; I use it
-  for internal service-to-service calls with high throughput or low latency, but browsers need a proxy and it's harder to
-  inspect. GraphQL lets clients ask for exactly the fields they need from one endpoint, which is great for frontends that
-  aggregate many backend resources, like a mobile app, but it moves complexity to the server: N plus one in resolvers,
-  which needs data loaders, query cost limits for security, and HTTP caching doesn't work out of the box. A common setup
-  is gRPC inside, REST outside, and a GraphQL or BFF layer for the frontend.
+  I see them as tools for different boundaries rather than competitors. REST with JSON is my default for public and
+  partner APIs: every language and tool speaks it, it works with HTTP caching, CDNs and gateways, and you can debug it
+  with curl. gRPC runs over HTTP 2 with Protobuf, so payloads are smaller, serialization is cheaper, connections are
+  multiplexed, and the proto file gives a strict contract with generated clients plus streaming in both directions. I
+  use it between internal services where latency, throughput and type safety matter. The costs are that browsers need
+  gRPC-Web or a proxy, payloads aren't human-readable, and long-lived HTTP 2 connections need layer seven load
+  balancing. GraphQL fits frontends that aggregate data from many services, like a mobile home screen, because the
+  client asks for exactly the fields it needs in one round trip. But it moves complexity to the server: N plus one
+  queries in resolvers need batching with data loaders, you must limit query depth and cost, authorize per field, and
+  HTTP caching doesn't work out of the box. A setup I like is gRPC inside, REST for external partners, and a GraphQL or
+  BFF layer for our own apps.
 createdAt: 2026-12-13T00:00:00.000Z
+updatedAt: 2026-12-13T17:00:00.000Z
 ---
+
+## TL;DR
+
+- **REST**: resource-oriented, HTTP-native, universal, cacheable. Default for **public/partner APIs** and simple CRUD.
+- **gRPC**: contract-first RPC over **HTTP/2 + Protobuf**, fast, typed, streaming. Default for **internal service-to-service** traffic at scale.
+- **GraphQL**: client-driven queries over a typed graph. Best as an **aggregation layer for UIs** with diverse data needs.
+
+The real senior answer is about **who the consumer is**, **how the contract evolves**, and **what operational cost you accept**.
+
+## How they differ under the hood
+
+### REST
+
+Uses HTTP verbs, URLs and status codes as the protocol. JSON over HTTP/1.1 or HTTP/2. Caching (`Cache-Control`, `ETag`), proxies, CDNs, WAFs and API gateways understand it natively. The contract is optional (OpenAPI), so discipline is needed to keep it accurate.
+
+### gRPC
+
+- **Protobuf** binary encoding: field numbers + varints, typically several times smaller than equivalent JSON and much cheaper to parse.
+- **HTTP/2**: one long-lived TCP connection carries many concurrent streams (multiplexing), header compression (HPACK), flow control.
+- Four call types: unary, server streaming, client streaming, bidirectional streaming.
+- **Deadlines** propagate across hops; cancellation propagates too.
+- Status codes are gRPC's own (`OK`, `NOT_FOUND`, `UNAVAILABLE`, `DEADLINE_EXCEEDED`, …), all carried over HTTP 200 + trailers.
+
+### GraphQL
+
+- One endpoint (`POST /graphql`), a **schema** (SDL) of types, queries, mutations, subscriptions.
+- The client sends a query selecting fields; the server walks the query tree calling **resolvers** per field.
+- No over-fetching (only requested fields) and no under-fetching (nested data in one request).
+- Errors come in an `errors` array, often with HTTP 200, so monitoring must look inside the body.
+
+```mermaid
+flowchart LR
+  WEB[Web app] --> GQL["GraphQL BFF (Spring for GraphQL)"]
+  MOB[Mobile app] --> GQL
+  PARTNER[Partners] --> GW["API gateway: REST + OpenAPI"]
+  GQL -->|gRPC| ORD[Order service]
+  GQL -->|gRPC| CAT[Catalog service]
+  GW -->|gRPC| ORD
+  ORD -->|gRPC| PAY[Payment service]
+  CAT -->|gRPC| INV[Inventory service]
+```
+
+## Comparison
 
 | | REST | gRPC | GraphQL |
 |---|---|---|---|
-| Transport/format | HTTP/1.1+, JSON | HTTP/2, Protobuf | HTTP, JSON |
-| Contract | OpenAPI (optional) | `.proto` (required, codegen) | schema (SDL) |
-| Performance | good | best (binary, multiplexing) | depends on resolvers |
-| Streaming | SSE/WebSocket | bi-directional built-in | subscriptions |
-| Caching | HTTP caching | custom | custom (persisted queries) |
-| Browser | native | needs gRPC-Web proxy | native |
-| Best for | public APIs, CRUD | internal microservices | frontend aggregation / BFF |
+| Transport | HTTP/1.1 or 2 | HTTP/2 (HTTP/3 emerging) | HTTP (usually POST), WebSocket for subscriptions |
+| Payload | JSON (text) | Protobuf (binary) | JSON |
+| Contract | OpenAPI, optional | `.proto`, mandatory, codegen | SDL schema, mandatory, introspection |
+| Typing | weak unless generated | strong | strong |
+| Performance | good | best for service-to-service | depends on resolvers and batching |
+| Streaming | SSE / WebSocket bolted on | native, bidirectional | subscriptions |
+| HTTP caching | native | none | none by default (persisted queries + GET help) |
+| Browser support | native | gRPC-Web via proxy (Envoy) or Connect | native |
+| Debuggability | curl, browser | grpcurl, reflection | GraphiQL, introspection |
+| Evolution | additive fields, versions | field numbers, never reuse; reserved | add fields, `@deprecated`, no versions |
+| Best for | public APIs, CRUD, webhooks | internal RPC, low latency, polyglot | UI aggregation, many client shapes |
 
-**GraphQL pitfalls:** N+1 → `DataLoader` / `@BatchMapping` in Spring for GraphQL; depth & cost limits; authorization per field.
+## Java examples
 
-**gRPC pitfalls:** deadlines must be set on every call; load balancing needs L7 (long-lived HTTP/2 connections defeat L4 LB); backward compatibility via field numbers (never reuse them).
+### gRPC service (grpc-java, Spring Boot)
+
+```protobuf
+syntax = "proto3";
+package orders.v1;
+
+service OrderService {
+  rpc GetOrder (GetOrderRequest) returns (Order);
+  rpc WatchOrders (WatchRequest) returns (stream OrderEvent);   // server streaming
+}
+message GetOrderRequest { string order_id = 1; }
+message Order {
+  string id = 1;
+  string status = 2;
+  int64 total_minor = 3;
+  reserved 4;                       // removed field: number can never be reused
+  string currency = 5;
+}
+```
+
+```java
+@GrpcService   // e.g. Spring gRPC or a community starter
+class OrderGrpcService extends OrderServiceGrpc.OrderServiceImplBase {
+    private final OrderRepository repo;
+    OrderGrpcService(OrderRepository repo) { this.repo = repo; }
+
+    @Override
+    public void getOrder(GetOrderRequest req, StreamObserver<Order> out) {
+        repo.findById(req.getOrderId()).ifPresentOrElse(o -> {
+            out.onNext(Order.newBuilder().setId(o.id()).setStatus(o.status().name())
+                            .setTotalMinor(o.totalMinor()).setCurrency(o.currency()).build());
+            out.onCompleted();
+        }, () -> out.onError(Status.NOT_FOUND.withDescription("order not found").asRuntimeException()));
+    }
+}
+
+// Client: ALWAYS set a deadline, otherwise a hung server blocks forever
+Order o = OrderServiceGrpc.newBlockingStub(channel)
+        .withDeadlineAfter(300, TimeUnit.MILLISECONDS)
+        .getOrder(GetOrderRequest.newBuilder().setOrderId("o_981").build());
+```
+
+### GraphQL with batching (Spring for GraphQL)
+
+```graphql
+type Query { orders(first: Int = 20, after: String): OrderConnection! }
+type Order { id: ID!  status: String!  customer: Customer!  items: [Item!]! }
+```
+
+```java
+@Controller
+class OrderGraphQlController {
+    private final OrderClient orders; private final CustomerClient customers;
+    OrderGraphQlController(OrderClient o, CustomerClient c) { this.orders = o; this.customers = c; }
+
+    @QueryMapping
+    OrderConnection orders(@Argument int first, @Argument String after) {
+        return orders.page(Math.min(first, 100), after);        // cap page size
+    }
+
+    // Without batching: 1 query for 20 orders + 20 calls for customers (N+1).
+    // @BatchMapping collects all parents and resolves them in one call (DataLoader under the hood).
+    @BatchMapping
+    Map<Order, Customer> customer(List<Order> orderList) {
+        var ids = orderList.stream().map(Order::customerId).distinct().toList();
+        var byId = customers.findAllByIds(ids);                 // one round trip
+        return orderList.stream().collect(Collectors.toMap(o -> o, o -> byId.get(o.customerId())));
+    }
+}
+```
+
+## Deep dives
+
+### gRPC load balancing gotcha
+
+HTTP/2 keeps one connection open and multiplexes all calls over it. An L4 load balancer (e.g. a classic Kubernetes `Service` via kube-proxy) balances **connections**, not requests, so one client pod may pin all its traffic to one server pod. Use client-side load balancing (gRPC's `round_robin` with DNS of a headless service), an L7 proxy (Envoy, Linkerd, Istio), or an L7 cloud load balancer that understands HTTP/2.
+
+### GraphQL security and cost
+
+A single query like `{ users { friends { friends { friends { posts } } } } }` can explode. Defences: max depth, query cost analysis (assign cost per field, reject above a budget), timeouts, pagination limits on every list, **persisted queries** (only pre-registered queries allowed in production, also enabling GET caching), disable introspection publicly if your threat model requires, and **field-level authorization** in resolvers (not just at the endpoint).
+
+### Evolution
+
+- REST: additive changes; versioning in path or header for breaking ones.
+- gRPC/Protobuf: add fields with new numbers; never change a field's type or number; mark removed fields `reserved`; unknown fields are preserved by parsers. Package versioning (`orders.v1` → `orders.v2`) for breaking changes. Tools like `buf breaking` catch violations in CI.
+- GraphQL: no versions by convention; add fields, `@deprecated(reason:)` old ones, track usage per field before removing.
+
+## Production story
+
+A team exposed internal microservices to the mobile app via REST, and the home screen needed 11 calls. On 3G-like networks, page load took 4+ seconds. They added a GraphQL BFF: one query, server-side fan-out over gRPC inside the data centre. Payload size dropped by around 70% and home screen p95 latency halved. Then a new screen caused an N+1 explosion (one catalog call per item) that tripled catalog load; `@BatchMapping` plus per-request caching fixed it. The lesson: GraphQL doesn't remove backend cost, it moves it, and you must instrument resolvers.
+
+## Decision guide
+
+| Situation | Pick |
+|---|---|
+| Public API, third-party developers, webhooks | REST + OpenAPI |
+| Internal, high-QPS, latency-sensitive, polyglot services | gRPC |
+| Real-time streams between services | gRPC streaming (or Kafka if decoupled/async) |
+| Many UIs with different data shapes, aggregation over many services | GraphQL BFF |
+| Simple CRUD for one frontend | REST (or a thin BFF) |
+| Need CDN/HTTP caching | REST |
+
+## Common follow-ups
+
+- **"Is gRPC always faster?"** For small payloads at high QPS, usually; for large JSON documents with compression, the gap narrows. Measure.
+- **"Can you use gRPC from browsers?"** Via gRPC-Web with a proxy or the Connect protocol; no bidirectional streaming in browsers that way.
+- **"Do GraphQL and REST coexist?"** Yes, commonly: GraphQL for first-party UIs, REST for partners.
+- **"How do errors map?"** gRPC uses status codes plus rich error details; GraphQL returns partial data plus an `errors` array; REST uses HTTP status + Problem Details.
+
+## Pitfalls
+
+- gRPC calls without deadlines, causing cascading hangs.
+- Relying on L4 load balancing for gRPC and getting one hot pod.
+- Reusing Protobuf field numbers after deleting a field.
+- GraphQL without depth/cost limits or DataLoader batching.
+- Monitoring GraphQL by HTTP status only (everything is 200).
+- Choosing gRPC for a public API that your customers can't easily call.
