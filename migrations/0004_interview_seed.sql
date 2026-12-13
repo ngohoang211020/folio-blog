@@ -1,5 +1,74 @@
 -- Auto-generated Interview Prep seed (idempotent)
 
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ai-security-risks', 'What security risks come with AI-assisted development and LLM features, and how do you mitigate them?', 'ai-dev', 'concept', 'hard', '["ai","security","prompt-injection","supply-chain"]', 'For AI coding tools, the main risks are insecure suggestions, like string-concatenated SQL or missing authorization checks, leaking secrets or proprietary code into prompts, and supply-chain attacks through hallucinated package names that attackers register, sometimes called slopsquatting. I mitigate with an approved enterprise tool that doesn''t train on our data, secret scanning, dependency allow-lists and the same security review and scanners as for human code. If we build LLM features, the big one is prompt injection: untrusted content, like an email or a web page, contains instructions that hijack the model, especially dangerous when the model can call tools. So I treat model output as untrusted input, give tools least privilege, require human confirmation for sensitive actions, validate and constrain outputs, and never put secrets in prompts. OWASP''s Top 10 for LLM applications is a good checklist.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Using AI coding tools
+
+| Risk | Mitigation |
+|---|---|
+| Insecure code patterns | SAST in CI, security-focused review, secure-coding prompts/instructions |
+| Secrets / IP in prompts | enterprise plans with no training on data, secret scanning, redaction |
+| Hallucinated / typosquatted packages | dependency allow-list, verify package & publisher, lockfiles, SCA scanning |
+| License contamination | license scanning, code-reference filters |
+| Over-permissive agents | sandboxed environments, scoped tokens, review before push/deploy |
+
+## Building LLM features (OWASP Top 10 for LLM apps)
+- **Prompt injection** (direct & indirect): separate instructions from data, treat retrieved content as untrusted.
+- **Excessive agency**: least-privilege tools, allow-listed actions, human-in-the-loop for payments/deletes/emails.
+- **Insecure output handling**: never execute/render model output without validation (XSS, SQL, shell).
+- **Sensitive data disclosure**: no secrets in system prompts; filter PII; tenant isolation in RAG retrieval.
+- **Unbounded consumption**: rate limits, token budgets, timeouts.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ai-team-workflow', 'How would you introduce AI tools into a backend team while keeping code quality high?', 'ai-dev', 'concept', 'medium', '["ai","leadership","process","clean-code"]', 'I''d start with clear guidelines rather than a ban or a free-for-all: which tools are approved, what data may never go into prompts, and that the author is fully accountable for AI-assisted code, same review bar, no exceptions. I''d encode our standards where the tools read them, like repository instruction files describing architecture, conventions and testing rules, so generated code fits the codebase. Quality gates stay automated in CI: formatting, static analysis, architecture tests, coverage on changed code and security scans. I''d pilot with a few volunteers on well-suited work, like test coverage, migrations and refactoring, measure outcomes such as lead time, review time, escaped defects and developer satisfaction, and share what works in short demos. I''d also watch for risks: juniors not learning fundamentals, so they still need to explain their code, and larger PRs, so I keep changes small.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Rollout plan
+1. **Policy**: approved tools, data classification (no secrets/PII/customer data), accountability = author.
+2. **Context in repo**: instruction files (architecture, naming, testing, error handling), example code, ADRs.
+3. **Guardrails in CI**: Spotless, Checkstyle/Error Prone, ArchUnit, coverage on diff, SAST/SCA, required human review.
+4. **Pilot**: 3–5 engineers, suitable tasks (tests, refactors, migrations, docs).
+5. **Measure**: DORA metrics, PR size & review time, defect escape rate, survey.
+6. **Scale & coach**: share prompts/patterns, pair sessions, update guidelines.
+
+## Watch-outs
+
+| Risk | Countermeasure |
+|---|---|
+| Bigger, harder-to-review PRs | PR size limits, stacked PRs |
+| Skill atrophy for juniors | explain-your-code in review, pairing, deliberate practice |
+| Inconsistent architecture | repo instructions + ArchUnit |
+| False confidence in tests | mutation testing on critical modules |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ai-use-ai-tools-effectively', 'How do you use AI coding assistants effectively as a senior engineer?', 'ai-dev', 'concept', 'medium', '["ai","copilot","claude","productivity"]', 'I treat the AI like a fast junior pair programmer: great at drafts, boilerplate and exploring options, but I own every line that gets merged. I get the best results by giving rich context: the relevant files, conventions, constraints and what done looks like, and by breaking work into small, verifiable steps instead of asking for a whole feature at once. I often ask it to plan first, then implement, then write tests, and I review the plan before any code. It''s strongest for tests, migrations, refactoring with clear rules, reading unfamiliar code, and writing documentation. I''m careful in areas where it''s confidently wrong: concurrency, security, performance, and recent library APIs. And I keep the team aligned with shared prompt files or agent instructions in the repo, so the output follows our architecture and style.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Workflow that works
+1. **Context first**: point to the relevant modules, conventions (CLAUDE.md / AGENTS.md / repo instructions), constraints, acceptance criteria.
+2. **Plan → review → implement**: ask for a plan, correct it, then let it code in small steps.
+3. **Tests as the contract**: write or generate failing tests first; let the AI make them pass.
+4. **Iterate with feedback**: paste compiler errors, test output, profiler data — not "it doesn''t work".
+5. **Review like a PR from a colleague** (see the verification question).
+
+## Good vs risky uses
+
+| High leverage | Be careful |
+|---|---|
+| tests, fixtures, test data | concurrency & memory model |
+| boilerplate (DTOs, mappers, configs) | security-sensitive code (authz, crypto) |
+| refactors with clear rules | performance-critical paths |
+| explaining legacy code, writing docs | new/rare library APIs (hallucinations) |
+| SQL drafts, regex, scripts | business rules you haven''t specified |
+
+**Senior signal:** measure impact (lead time, defect rate), not "lines generated"; set team guidelines rather than everyone improvising.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ai-verify-generated-code', 'How do you verify AI-generated code before merging it?', 'ai-dev', 'concept', 'medium', '["ai","code-review","testing","verification"]', 'I apply the same bar as any pull request, plus extra skepticism in the places where AI tends to be wrong. First, I must understand every line; if I can''t explain it, it doesn''t get merged. Then tests: I check that tests actually assert behavior and edge cases, not just mirror the implementation, and I run them, ideally with mutation testing or coverage on the changed lines. I verify every API, method and dependency it uses really exists in our versions, since hallucinated methods and packages are common. I review concurrency, transactions, error handling and resource cleanup carefully, run static analysis and security scanners in CI, and for performance-sensitive code I benchmark rather than trust claims. Finally I check it fits our architecture and conventions, because AI happily duplicates code that already exists elsewhere in the codebase.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Verification checklist
+
+| Area | Check |
+|---|---|
+| Understanding | I can explain every line; no "magic" copied in |
+| Correctness | edge cases (null, empty, large, concurrent), off-by-one, time zones, money rounding |
+| Tests | assert behavior, not implementation; negative cases; run locally + CI; mutation testing (PIT) for critical code |
+| APIs & deps | methods exist in *our* versions; new dependencies are real, maintained, licensed |
+| Concurrency/transactions | `@Transactional` boundaries, thread safety, resource closing |
+| Security | input validation, authz checks, no secrets, safe SQL, SSRF/XXE |
+| Performance | N+1, unbounded loads, blocking calls; benchmark if it matters |
+| Fit | follows architecture & conventions; doesn''t duplicate existing utilities |
+
+## Automate the safety net
+Compiler warnings as errors · Error Prone/SpotBugs · Sonar quality gate · OWASP Dependency-Check/Snyk · ArchUnit rules · required review by a human owner.
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('api-idempotency', 'How do you make a POST endpoint (e.g. payment) idempotent?', 'api', 'concept', 'hard', '["idempotency","payments","reliability"]', 'The client generates a unique idempotency key per logical operation and sends it in a header. On the server, before doing work, I atomically insert the key with status in progress, using a unique constraint in the database or SET NX in Redis. If the insert succeeds, I process the request and store the final response with the key. If the key already exists and is completed, I return the stored response without executing again. If it''s still in progress, I return 409 or ask the client to retry later. I also store a hash of the request body, so reusing the same key with a different payload is rejected. Keys expire after something like 24 hours. Downstream, I pass the same idempotency key to the payment provider, so the whole chain is safe under retries.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```sql
 CREATE TABLE idempotency_keys (
   key           TEXT PRIMARY KEY,
@@ -286,6 +355,32 @@ INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty,
 - Listing technologies without impact.
 - Negativity about current employer.
 ');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('conc-cas-atomics', 'What is CAS (compare-and-swap)? How do Atomic classes and LongAdder work, and what is the ABA problem?', 'concurrency', 'concept', 'medium', '["cas","atomic","lock-free"]', 'Compare-and-swap is a CPU instruction that atomically sets a memory location to a new value only if it still holds the expected value. Atomic classes like AtomicInteger build lock-free operations on it: read the value, compute the new one, and CAS in a loop until it succeeds. No thread ever blocks, but under heavy contention many CAS attempts fail and spin, burning CPU. LongAdder solves that for counters by spreading updates across several cells and summing them on read, so it scales much better for write-heavy metrics, at the cost of a slightly stale sum. The ABA problem is when a value changes from A to B and back to A, so CAS succeeds even though the state changed in between; it matters for lock-free data structures, and AtomicStampedReference fixes it by pairing the value with a version.', NULL, NULL, 45, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
+// What incrementAndGet does conceptually
+int prev, next;
+do {
+    prev = value.get();
+    next = prev + 1;
+} while (!value.compareAndSet(prev, next));   // retry on contention
+```
+
+| Class | Use |
+|---|---|
+| `AtomicInteger/Long` | counters, sequence ids (low–medium contention) |
+| `LongAdder` / `LongAccumulator` | hot counters/metrics (high contention) |
+| `AtomicReference` | swap immutable snapshots (config reload) |
+| `AtomicStampedReference` | CAS + version → avoids ABA |
+| `VarHandle` | low-level CAS/fences on fields (JDK 9+) |
+
+## Lock-free ≠ wait-free
+Lock-free: *some* thread always progresses. Under extreme contention individual threads can still retry many times.
+
+```java
+private final AtomicReference<Config> config = new AtomicReference<>(Config.load());
+void reload() { config.set(Config.load()); }          // readers always see a full snapshot
+Config current() { return config.get(); }
+```
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('conc-completablefuture', 'How do you compose async calls with CompletableFuture and handle timeouts and errors?', 'concurrency', 'concept', 'medium', '["completablefuture","async"]', 'CompletableFuture lets me run tasks asynchronously and compose them: thenApply to transform, thenCompose to chain another async call, thenCombine or allOf to run things in parallel and join results. For errors I use exceptionally or handle to provide a fallback, and orTimeout or completeOnTimeout, from Java 9, to bound latency. The common mistakes are using the default common pool for blocking IO, so I always pass my own executor; calling join in the middle of a chain, which blocks; and forgetting that exceptions get wrapped in CompletionException. On Java 21, for a lot of fan-out cases I''d now just use virtual threads with plain blocking code, which is easier to read and debug.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
 Executor io = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -398,6 +493,66 @@ class Singleton {
 | Atomic counter (high contention) | `LongAdder` |
 | CAS on a reference | `AtomicReference.compareAndSet` |
 | Compound invariants | `synchronized` / `ReentrantLock` |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('conc-locking-mechanisms', 'Compare Java locking mechanisms — synchronized, ReentrantLock, ReadWriteLock, StampedLock.', 'concurrency', 'concept', 'hard', '["locks","synchronized","reentrantlock","stampedlock"]', 'Synchronized is the built-in monitor lock: simple, reentrant, released automatically, and the JVM optimizes it with lock elision and coarsening. ReentrantLock gives the same semantics but adds tryLock with timeout, interruptible locking, optional fairness and multiple conditions, at the cost of having to unlock in a finally block. ReentrantReadWriteLock allows many readers or one writer, which helps for read-heavy data, but writers can starve and it has overhead. StampedLock adds optimistic reads: you read without locking, then validate the stamp, and only fall back to a read lock if a write happened; it''s fast but not reentrant and easy to misuse. My default is synchronized or a concurrent collection; I reach for explicit locks only when I need timeouts, conditions or read-heavy optimization, and above all I minimize what happens inside any lock.', NULL, NULL, 35, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Mechanism | Reentrant | tryLock / timeout | Fairness | Read sharing | Notes |
+|---|---|---|---|---|---|
+| `synchronized` | ✓ | ✗ | ✗ | ✗ | simplest; auto-release; `wait/notify` |
+| `ReentrantLock` | ✓ | ✓ | optional | ✗ | `lockInterruptibly`, multiple `Condition`s |
+| `ReentrantReadWriteLock` | ✓ | ✓ | optional | ✓ | read-heavy; writer starvation possible |
+| `StampedLock` | ✗ | ✓ | ✗ | ✓ + **optimistic read** | fastest reads; no conditions |
+| `Semaphore` | n/a | ✓ | optional | permits | limit concurrency (bulkhead) |
+
+```java
+private final StampedLock sl = new StampedLock();
+private double x, y;
+
+double distanceFromOrigin() {
+    long stamp = sl.tryOptimisticRead();
+    double cx = x, cy = y;
+    if (!sl.validate(stamp)) {             // a writer slipped in → take real read lock
+        stamp = sl.readLock();
+        try { cx = x; cy = y; } finally { sl.unlockRead(stamp); }
+    }
+    return Math.hypot(cx, cy);
+}
+```
+
+```java
+if (lock.tryLock(100, TimeUnit.MILLISECONDS)) {
+    try { /* critical section */ } finally { lock.unlock(); }
+} else {
+    throw new BusyException();            // back off instead of blocking forever
+}
+```
+
+**Beyond the JVM:** for multiple instances you need DB locks (`SELECT … FOR UPDATE`, advisory locks) or a distributed lock with fencing tokens — a JVM lock only protects one process.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('conc-platform-vs-virtual-threads', 'Platform threads vs virtual threads — what happens under the hood?', 'concurrency', 'concept', 'hard', '["virtual-threads","loom","os-threads"]', 'A platform thread is a thin wrapper over an operating system thread: about one megabyte of reserved stack, scheduled by the OS kernel, expensive to create and context switch, so we pool them and can only have a few thousand. A virtual thread is a Java object scheduled by the JVM. Its stack lives on the heap as stack chunks and grows as needed, so it costs a few hundred bytes to a few kilobytes. The JVM runs virtual threads on a small ForkJoinPool of carrier platform threads. When a virtual thread blocks on IO, a lock or sleep, the JVM saves its continuation, unmounts it from the carrier, and mounts another one, so blocking becomes cheap. Since JDK 24 even synchronized blocks no longer pin the carrier. The result: thread-per-request code that scales like async code, but it doesn''t make CPU-bound work faster.', NULL, NULL, 25, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | Platform thread | Virtual thread |
+|---|---|---|
+| Backed by | 1:1 OS thread | M:N on carrier threads (ForkJoinPool, ≈ #cores) |
+| Stack | fixed, ~1 MB reserved, native | growable stack chunks on the **heap** |
+| Creation cost | ~µs + syscall | ~ns, just an object |
+| Scheduling | OS kernel, preemptive | JVM, cooperative at blocking points |
+| How many | thousands | millions |
+| Pool them? | yes | **no** — one per task |
+
+## Mount / unmount
+1. Virtual thread runs → **mounted** on a carrier.
+2. Hits a blocking op (socket read, `LockSupport.park`, `Thread.sleep`, `BlockingQueue.take`) → JDK code yields: continuation frames are copied to the heap, carrier is freed.
+3. When IO is ready → continuation is re-scheduled on any carrier.
+
+## Pinning (when unmount can''t happen)
+- Native frames / JNI, and (JDK 21–23) `synchronized` blocks → carrier blocked too.
+- **JDK 24 — JEP 491** makes `synchronized` release the carrier; remaining pinning cases are rarer (native code, class init).
+- Detect with JFR event `jdk.VirtualThreadPinned`.
+
+```java
+Thread.ofPlatform().name("worker").start(task);
+Thread.ofVirtual().name("req-", 0).start(task);
+try (var exec = Executors.newVirtualThreadPerTaskExecutor()) { ... }
+```
+
+**Interview trap:** "Virtual threads are faster" → no; they increase *throughput* for blocking workloads, not per-request speed.
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('conc-thread-pool-sizing', 'How do you size and configure a ThreadPoolExecutor? What happens when it''s saturated?', 'concurrency', 'concept', 'medium', '["executor","thread-pool","backpressure"]', 'For CPU-bound work I size the pool around the number of cores. For IO-bound work the rough formula is cores times one plus wait time over compute time, but I validate with load tests. The important part is how ThreadPoolExecutor behaves: it creates threads up to the core size, then queues tasks, and only when the queue is full does it grow to max size, and after that it applies the rejection policy. So with an unbounded LinkedBlockingQueue, max pool size is never used and the queue can grow until out of memory. In production I use a bounded queue, named threads, a deliberate rejection policy such as CallerRunsPolicy for backpressure or failing fast, and I expose metrics for active threads and queue depth. For blocking IO on Java 21, virtual threads often remove the sizing problem entirely.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Execution order (common trap)
 1. `poolSize < core` → new thread.
@@ -695,6 +850,147 @@ SET lock_timeout = ''3s'';                                                 -- do
 - `lock_timeout` + retry so DDL doesn''t block all traffic behind it.
 - MySQL: `ALGORITHM=INPLACE, LOCK=NONE`, or gh-ost / pt-online-schema-change.
 ');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-clean-architecture-layered', 'Layered vs Clean Architecture vs Hexagonal — what''s the real difference?', 'design-patterns', 'concept', 'medium', '["clean-architecture","layered","ddd"]', 'Classic layered architecture goes controller, service, repository, and dependencies flow downward, so the business layer ends up depending on the persistence layer and the database schema tends to drive the domain. Clean architecture, hexagonal and onion are variations of the same idea: invert that dependency so business rules sit at the center and infrastructure depends on them through interfaces. Clean architecture names the rings, entities, use cases, interface adapters, frameworks, while hexagonal talks about ports and adapters, but the dependency rule is the same. In interviews I''d say: layered is fine and fast for CRUD-heavy services; inverted architectures pay off when domain logic is complex or long-lived. I''d also mention package-by-feature over package-by-layer, which keeps related code together.', NULL, NULL, 60, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | Layered (N-tier) | Clean / Hexagonal / Onion |
+|---|---|---|
+| Dependency direction | UI → service → **DB** | everything → **domain** |
+| Domain depends on | JPA entities, repositories | nothing (pure Java) |
+| Testing business rules | needs DB or mocks of repos | plain unit tests with fakes |
+| Best for | CRUD, admin tools, prototypes | complex rules, long-lived core domains |
+| Cost | low | more interfaces & mapping |
+
+## The dependency rule
+> Source code dependencies point only inward. Nothing in an inner circle knows anything about an outer circle.
+
+## Practical middle ground
+- Package **by feature** (`order/`, `payment/`), not by layer (`controllers/`, `services/`).
+- Keep JPA entities out of the API (DTOs/records at the edge).
+- Extract ports only where infrastructure is likely to change or tests need it.
+- Spring Modulith / ArchUnit to verify module boundaries.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-clean-code', 'What does clean code mean to you as a senior engineer? Give concrete practices.', 'design-patterns', 'concept', 'easy', '["clean-code","code-review","maintainability"]', 'For me clean code means the next person can understand and change it safely. Concretely: intention-revealing names, small functions that do one thing at one level of abstraction, no hidden side effects, and early returns instead of deep nesting. Make illegal states unrepresentable with types, like value objects instead of raw strings, and prefer immutability. Handle errors explicitly at the right layer. Comments explain why, not what. Tests are part of clean code: fast, readable, named after behavior. I also value consistency over personal taste, so formatting and static analysis are automated in CI. And I avoid over-engineering: duplication is cheaper than the wrong abstraction, so I abstract after the third similar case, not the first.', NULL, NULL, 80, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Practices with examples
+
+| Practice | Before → After |
+|---|---|
+| Intention-revealing names | `d` → `daysSinceLastLogin` |
+| Guard clauses | nested `if` pyramid → early `return`/`throw` |
+| Value objects | `String email` → `record Email(String value)` with validation |
+| No boolean flags | `send(msg, true)` → `sendUrgent(msg)` |
+| Small, single-purpose methods | 200-line method → steps named by intent |
+| Explicit errors | returning `null` → `Optional` / domain exception |
+| Immutability | setters everywhere → records, `final`, withers |
+| Comments = why | `// increment i` → `// PSP rejects retries within 2s, so we delay` |
+
+```java
+// Before
+if (user != null) { if (user.isActive()) { if (!order.items().isEmpty()) { ... } } }
+
+// After
+if (user == null || !user.isActive()) throw new InactiveUserException();
+if (order.items().isEmpty()) return OrderResult.empty();
+...
+```
+
+## Automate it
+Spotless/Checkstyle formatting, Error Prone / SpotBugs / SonarQube, ArchUnit for architecture rules — so reviews focus on design, not style.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-ddd-aggregates', 'Explain DDD bounded contexts, aggregates and domain events. How do they help microservice design?', 'design-patterns', 'concept', 'hard', '["ddd","aggregates","bounded-context"]', 'A bounded context is a boundary in which a model and its language are consistent. Customer means something different in billing than in shipping, and that''s fine as long as each context owns its model. Inside a context, an aggregate is a cluster of objects treated as one consistency unit with a root entity, like Order with its order lines. All changes go through the root, which enforces invariants, and one transaction modifies one aggregate. Other aggregates are referenced by id, not object references. When something important happens, the aggregate emits a domain event like OrderPlaced, and other aggregates or contexts react asynchronously, which gives eventual consistency between them. For microservices, bounded contexts are the best candidates for service boundaries, and the one-aggregate-per-transaction rule tells you where strong consistency is really needed.', NULL, NULL, 90, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Building blocks
+- **Bounded context**: model + ubiquitous language + team ownership. Integrate via context mapping (anti-corruption layer, published language, events).
+- **Aggregate**: consistency boundary; root enforces invariants; reference others **by id**; keep it small.
+- **Domain event**: past-tense fact (`OrderPlaced`), published after commit (outbox).
+- **Value object**: immutable, equality by value (`Money`, `Address`).
+
+```java
+public class Order {                                   // aggregate root
+    private final OrderId id;
+    private final List<OrderLine> lines = new ArrayList<>();
+    private OrderStatus status = OrderStatus.DRAFT;
+    private final List<DomainEvent> events = new ArrayList<>();
+
+    public void addLine(ProductId p, int qty, Money price) {
+        if (status != OrderStatus.DRAFT) throw new IllegalStateException("order locked");
+        if (lines.size() >= 50) throw new TooManyLinesException();   // invariant
+        lines.add(new OrderLine(p, qty, price));
+    }
+
+    public void place() {
+        if (lines.isEmpty()) throw new EmptyOrderException();
+        status = OrderStatus.PLACED;
+        events.add(new OrderPlaced(id, total()));
+    }
+}
+```
+
+**Rule of thumb:** one transaction = one aggregate; cross-aggregate rules → domain events + eventual consistency (or a saga across contexts).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-factory-patterns', 'Static factory method vs Factory Method vs Abstract Factory vs Builder — explain with Java examples.', 'design-patterns', 'concept', 'easy', '["factory","builder","creational"]', 'A static factory method is just a named static method that returns an instance, like List.of, Optional.of or Duration.ofSeconds. Compared to constructors it can have a descriptive name, cache instances, and return a subtype. The Factory Method pattern lets subclasses decide which class to create, by overriding a creation method in a base class. Abstract Factory creates families of related objects through one interface, for example a cloud provider factory that returns matching storage and queue clients for AWS or GCP. Builder handles objects with many optional parameters, avoiding telescoping constructors and producing immutable objects, like HttpRequest.newBuilder. In Spring, the container itself is the big factory, and FactoryBean or at Bean methods are the factory hooks I use most.', NULL, NULL, 70, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Pattern | Intent | JDK / Spring example |
+|---|---|---|
+| Static factory | named creation, caching, subtype return | `List.of`, `Integer.valueOf` (caches −128..127), `EnumSet.of` |
+| Factory Method | subclass decides concrete product | `Collection.iterator()`, `AbstractApplicationContext.createBeanFactory` |
+| Abstract Factory | family of related products | `DocumentBuilderFactory`, cloud SDK client factories |
+| Builder | many optional params, immutability | `HttpRequest.newBuilder()`, `StringBuilder`, Lombok `@Builder` |
+
+```java
+public final class Money {
+    private Money(BigDecimal amount, Currency c) { ... }
+    public static Money of(String amount, String currency) {          // static factory
+        return new Money(new BigDecimal(amount), Currency.getInstance(currency));
+    }
+    public static Money zero(Currency c) { return new Money(BigDecimal.ZERO, c); }
+}
+
+interface CloudFactory { BlobStore blobStore(); MessageQueue queue(); }   // abstract factory
+class AwsFactory implements CloudFactory { ... S3BlobStore / SqsQueue ... }
+class GcpFactory implements CloudFactory { ... GcsBlobStore / PubSubQueue ... }
+
+var req = HttpRequest.newBuilder(URI.create(url))                      // builder
+        .timeout(Duration.ofSeconds(2)).header("Accept", "application/json").GET().build();
+```
+
+**When not to:** a factory with a single implementation and no variation is just indirection.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-hexagonal-architecture', 'What is Hexagonal Architecture (Ports & Adapters) and how would you structure a Spring Boot service with it?', 'design-patterns', 'concept', 'medium', '["hexagonal","ports-and-adapters","architecture"]', 'Hexagonal architecture puts the domain and use cases in the center, with no dependency on frameworks, databases or HTTP. The core defines ports, which are interfaces: inbound ports like a PlaceOrder use case, and outbound ports like an OrderRepository or PaymentGateway. Adapters on the outside implement them: a REST controller or Kafka listener drives the inbound port, and a JPA repository or HTTP client implements the outbound port. Dependencies always point inward. The benefits are testability, since I can test use cases with in-memory fakes, and the freedom to swap infrastructure, for example moving from REST to Kafka without touching business logic. The cost is more interfaces and mapping between domain objects and JPA entities, so I use it for services with real business rules, not thin CRUD.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart LR
+  REST[REST controller] --> IN((Inbound port<br/>PlaceOrderUseCase))
+  KAFKA[Kafka listener] --> IN
+  IN --> CORE[Domain + application services]
+  CORE --> OUT1((OrderRepository port))
+  CORE --> OUT2((PaymentGateway port))
+  OUT1 --> JPA[JPA adapter]
+  OUT2 --> HTTP[Stripe HTTP adapter]
+```
+
+## Package layout
+
+```text
+order/
+  domain/            Order, OrderLine, Money  (no Spring, no JPA annotations)
+  application/
+    port/in/         PlaceOrderUseCase
+    port/out/        OrderRepository, PaymentGateway
+    service/         PlaceOrderService implements PlaceOrderUseCase
+  adapter/
+    in/web/          OrderController
+    in/messaging/    OrderCommandListener
+    out/persistence/ OrderJpaEntity, OrderPersistenceAdapter
+    out/payment/     StripePaymentAdapter
+```
+
+```java
+public interface PaymentGateway { PaymentResult charge(OrderId id, Money amount); }   // port (core)
+
+@Component
+class StripePaymentAdapter implements PaymentGateway { ... }                          // adapter (outside)
+```
+
+## Enforce it
+ArchUnit test: `noClasses().that().resideInAPackage("..domain..").should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.persistence..")`.
+
+| Pros | Cons |
+|---|---|
+| framework-free domain, fast unit tests | more types & mapping |
+| swap adapters (REST↔Kafka, Postgres↔Mongo) | overkill for simple CRUD |
+| clear boundaries for teams | needs discipline/enforcement |
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('dp-proxy-decorator-aop', 'Proxy vs Decorator — and how does Spring AOP use proxies?', 'design-patterns', 'concept', 'medium', '["proxy","decorator","aop"]', 'Both wrap an object with the same interface. A decorator adds behavior and is usually composed explicitly, like wrapping an InputStream in a BufferedInputStream. A proxy controls access to the target: lazy loading, security, remote calls, or transactions. Spring AOP is proxy-based: for beans that need advice, like Transactional, Cacheable or Async, Spring creates a JDK dynamic proxy if the bean implements an interface, or a CGLIB subclass otherwise, and callers get the proxy instead of the real bean. That explains the classic pitfalls: self-invocation skips the proxy, final or private methods can''t be advised, and Hibernate lazy loading uses proxies too, which is why you get LazyInitializationException outside a session.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | Decorator | Proxy |
 |---|---|---|
 | Intent | add responsibilities | control access |
@@ -802,6 +1098,113 @@ class ShippingStrategyFactory {
 - Alternatives: `Map<String, ShippingStrategy>` (bean name → bean) injected directly; Java `enum` with abstract methods for tiny cases; sealed interfaces + `switch` pattern matching (Java 21) when the set is closed.
 
 **Related patterns:** Template Method (`JdbcTemplate`, `RestTemplate` callbacks), Chain of Responsibility (servlet filters, `HandlerInterceptor`), Observer (`ApplicationEventPublisher`).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ds-arraylist-vs-linkedlist', 'ArrayList vs LinkedList vs ArrayDeque — which do you use and why?', 'data-structures', 'concept', 'easy', '["arraylist","linkedlist","arraydeque","cpu-cache"]', 'ArrayList is backed by a resizable array: O of one random access, amortized O of one append, and inserting or removing in the middle shifts elements, O of n. LinkedList is a doubly linked list: O of one insert or remove only if you already hold the node through an iterator; finding a position is O of n, and every element is a separate node object with two pointers, so it uses several times more memory and is cache-unfriendly. In practice ArrayList beats LinkedList almost everywhere, even for many middle inserts, because copying contiguous memory is very fast. For queues and stacks I use ArrayDeque, which is a circular array, faster than LinkedList and the legacy Stack class. I''d only pick LinkedList when I need its iterator-based removal semantics, which is rare.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Operation | ArrayList | LinkedList | ArrayDeque |
+|---|---|---|---|
+| `get(i)` | **O(1)** | O(n) | — |
+| add at end | O(1) amortized | O(1) | O(1) amortized |
+| add/remove at front | O(n) | O(1) | **O(1)** |
+| insert in middle | O(n) shift | O(n) to find + O(1) link | — |
+| Memory per element | ~4–8 B ref | ~24–40 B node + ref | ~4–8 B ref |
+| CPU cache locality | excellent | poor (pointer chasing) | excellent |
+
+## Growth
+ArrayList grows by **1.5×** (`newCap = old + old >> 1`) → pre-size with `new ArrayList<>(n)` when known.
+
+## Rules of thumb
+- List → `ArrayList`.
+- Queue/Deque/Stack → `ArrayDeque` (no `null`s).
+- Concurrent queue → `ConcurrentLinkedQueue` / `ArrayBlockingQueue` / `LinkedBlockingQueue`.
+- Immutable → `List.of(...)` / `List.copyOf(...)`.
+
+**Trap:** `list.remove(int)` vs `remove(Object)` overload with `List<Integer>`; and `ConcurrentModificationException` when removing in a for-each loop → use `removeIf` or an `Iterator`.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ds-concurrent-collections', 'Which concurrent collections do you know, and how do BlockingQueue and CopyOnWriteArrayList work?', 'data-structures', 'concept', 'medium', '["concurrent-collections","blockingqueue","copyonwrite"]', 'The main ones are ConcurrentHashMap for maps, ConcurrentSkipListMap and Set when I need sorted concurrent access, CopyOnWriteArrayList for read-mostly lists, ConcurrentLinkedQueue as a lock-free unbounded queue, and the BlockingQueue family for producer-consumer. CopyOnWriteArrayList copies the whole array on every write, so reads are lock-free and iterators never throw ConcurrentModificationException, perfect for listener lists, but terrible for frequent writes. BlockingQueues make producers wait when full and consumers wait when empty: ArrayBlockingQueue is bounded with one lock, LinkedBlockingQueue has separate put and take locks and is unbounded by default, which is a memory risk, SynchronousQueue hands off directly with zero capacity, and DelayQueue releases elements after a delay. I always prefer bounded queues to get backpressure.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Collection | Mechanism | Use case |
+|---|---|---|
+| `ConcurrentHashMap` | CAS + per-bin locks | shared caches, counters |
+| `ConcurrentSkipListMap/Set` | lock-free skip list | sorted concurrent index, time windows |
+| `CopyOnWriteArrayList` | copy array on write | listeners, config lists (read ≫ write) |
+| `ConcurrentLinkedQueue/Deque` | lock-free (Michael–Scott) | non-blocking work queues |
+| `ArrayBlockingQueue` | bounded, single lock | backpressure between stages |
+| `LinkedBlockingQueue` | two locks; **unbounded by default** | executor queues (set a capacity!) |
+| `SynchronousQueue` | direct hand-off | `newCachedThreadPool` |
+| `DelayQueue` / `PriorityBlockingQueue` | heap | scheduling, retries with delay |
+| `LinkedTransferQueue` | hand-off or enqueue | high-throughput pipelines |
+
+```java
+BlockingQueue<Event> q = new ArrayBlockingQueue<>(10_000);
+// producer
+if (!q.offer(event, 50, TimeUnit.MILLISECONDS)) metrics.dropped.increment();   // explicit backpressure
+// consumer
+Event e = q.take();
+```
+
+**Avoid:** `Collections.synchronizedList` for compound operations without external locking; legacy `Vector`/`Hashtable`.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ds-hashset-hashmap-relationship', 'How is HashSet implemented, and how do HashMap, LinkedHashMap and TreeMap differ?', 'data-structures', 'concept', 'medium', '["hashset","hashmap","treemap","linkedhashmap"]', 'HashSet is just a wrapper around a HashMap: each element is stored as a key with a shared dummy value, so add, remove and contains are average O of one and depend on good hashCode and equals. LinkedHashMap extends HashMap with a doubly linked list through the entries, so iteration follows insertion order, or access order, which makes it a natural LRU cache. TreeMap is a red-black tree ordered by the keys'' compareTo or a Comparator, so operations are O of log n, but you get sorted iteration and navigation methods like floorKey, ceilingKey and subMap, which are great for time ranges or leaderboards. TreeMap uses compareTo instead of equals for key identity, so the two must be consistent. Same split for sets: HashSet, LinkedHashSet and TreeSet.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```java
+// java.util.HashSet (simplified)
+private transient HashMap<E, Object> map;
+private static final Object PRESENT = new Object();
+public boolean add(E e) { return map.put(e, PRESENT) == null; }
+```
+
+| | HashMap | LinkedHashMap | TreeMap |
+|---|---|---|---|
+| Structure | array of buckets (+ tree bins) | HashMap + doubly linked list | red-black tree |
+| get/put | O(1) avg | O(1) avg | O(log n) |
+| Order | none | insertion or access | sorted by key |
+| `null` key | 1 allowed | 1 allowed | ✗ (with natural ordering) |
+| Extras | — | `removeEldestEntry` (LRU) | `floorKey`, `ceilingEntry`, `headMap`, `subMap` |
+| Key contract | `hashCode`/`equals` | same | `compareTo` / `Comparator` |
+
+```java
+// Find the price tier for a quantity
+TreeMap<Integer, BigDecimal> tiers = new TreeMap<>(Map.of(1, p1, 100, p2, 1000, p3));
+BigDecimal unitPrice = tiers.floorEntry(quantity).getValue();
+```
+
+**Thread-safe counterparts:** `ConcurrentHashMap`, `ConcurrentSkipListMap` (sorted), `ConcurrentHashMap.newKeySet()`.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ds-java-collections-complexity', 'Give the time complexity of common Java collections and when you''d choose each.', 'data-structures', 'concept', 'easy', '["big-o","collections","cheat-sheet"]', 'For lookups by key, HashMap and HashSet are O of one on average. When I need ordering, TreeMap and TreeSet are O of log n with range queries. ArrayList gives O of one index access and append. ArrayDeque gives O of one at both ends, so it''s my queue and stack. PriorityQueue is a binary heap: O of log n offer and poll, O of one peek, but contains is O of n. For concurrent code: ConcurrentHashMap, ConcurrentSkipListMap for sorted, CopyOnWriteArrayList for read-mostly lists like listeners, and BlockingQueues for producer-consumer. I always mention that Big O hides constants: memory layout and boxing often matter more, which is why primitive arrays or specialized libraries win in hot paths.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Collection | Add | Remove | Get / contains | Notes |
+|---|---|---|---|---|
+| `ArrayList` | O(1)* | O(n) | O(1) index / O(n) contains | default list |
+| `LinkedList` | O(1) | O(1) via iterator | O(n) | rarely the right choice |
+| `ArrayDeque` | O(1)* ends | O(1) ends | — | queue/stack |
+| `HashMap`/`HashSet` | O(1) avg | O(1) avg | O(1) avg (O(log n) worst, tree bins) | |
+| `LinkedHashMap` | O(1) | O(1) | O(1) | ordered; LRU |
+| `TreeMap`/`TreeSet` | O(log n) | O(log n) | O(log n) | sorted, range ops |
+| `PriorityQueue` | O(log n) | O(log n) poll, O(n) arbitrary | O(1) peek, O(n) contains | binary heap |
+| `ConcurrentHashMap` | O(1) | O(1) | O(1) | lock-free reads |
+| `ConcurrentSkipListMap` | O(log n) | O(log n) | O(log n) | concurrent + sorted |
+| `CopyOnWriteArrayList` | **O(n)** (copy) | O(n) | O(1) | read-mostly |
+
+\* amortized
+
+**Senior nuance:** boxing (`List<Integer>`: 16 B object per element) and cache misses can dominate; for millions of primitives use `int[]`, `IntStream`, or primitive collections (fastutil, Eclipse Collections).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ds-priorityqueue-heap', 'How does PriorityQueue work internally, and where would you use a heap in backend code?', 'data-structures', 'concept', 'medium', '["heap","priorityqueue","scheduling"]', 'PriorityQueue is a binary min-heap stored in an array: for an element at index i, its children are at two i plus one and two i plus two. Offer appends to the end and sifts up, poll moves the last element to the root and sifts down, both O of log n, and peek is O of one. Building a heap from a collection is O of n. It''s not sorted, iteration order is arbitrary, and it''s not thread-safe; PriorityBlockingQueue is the concurrent version. In backend systems heaps show up in top-K problems, merging sorted streams, scheduling the next timer or delayed job, like DelayQueue or ScheduledThreadPoolExecutor, and in algorithms like Dijkstra. For top K largest I keep a min-heap of size K so memory stays bounded.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```text
+index:   0   1   2   3   4   5
+heap:   [2,  5,  3,  9,  6,  8]      parent(i) = (i-1)/2, children = 2i+1, 2i+2
+```
+
+| Operation | Cost |
+|---|---|
+| `offer` | O(log n) — sift up |
+| `poll` | O(log n) — sift down |
+| `peek` | O(1) |
+| `remove(Object)` / `contains` | O(n) |
+| heapify (`new PriorityQueue<>(collection)`) | O(n) |
+
+```java
+// Next job to run: earliest deadline first
+PriorityQueue<Job> jobs = new PriorityQueue<>(Comparator.comparing(Job::runAt));
+
+// Top K largest with bounded memory
+PriorityQueue<Long> minHeap = new PriorityQueue<>();
+for (long v : stream) { minHeap.offer(v); if (minHeap.size() > k) minHeap.poll(); }
+```
+
+**Where the JDK uses heaps:** `ScheduledThreadPoolExecutor` (delayed work queue), `DelayQueue`, `Timer`.
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('java-checked-vs-unchecked-exceptions', 'Checked vs unchecked exceptions — how do you design error handling in a service?', 'core-java', 'concept', 'easy', '["exceptions","api-design"]', 'Checked exceptions extend Exception and must be declared or handled, unchecked ones extend RuntimeException. In service code I mostly use unchecked, domain-specific exceptions, like OrderNotFoundException, because checked exceptions leak through every layer and don''t compose with lambdas and streams. I wrap low-level checked exceptions at the boundary, keeping the cause. Then a single global handler, ControllerAdvice in Spring, maps them to HTTP status codes and a consistent error body like Problem Details. I never swallow exceptions, I log once at the boundary rather than at every layer, and I use try-with-resources for anything closeable.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Hierarchy
 
@@ -1063,6 +1466,34 @@ jcmd <pid> JFR.start duration=60s filename=/tmp/rec.jfr
 
 Mitigate first (scale out, roll back, rate-limit), diagnose second, then postmortem.
 ');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-binary-tree-level-order', 'LeetCode 102 — Binary Tree Level Order Traversal', 'coding', 'coding', 'medium', '["tree","bfs","queue"]', 'This is a breadth-first search with a queue. I push the root, then loop while the queue isn''t empty: I record the queue size, which is the number of nodes in the current level, poll exactly that many nodes, add their values to a level list, and push their non-null children. After the inner loop I add the level list to the result. Every node is enqueued and dequeued once, so O of n time, and the queue holds at most one level, O of the tree width. The level-size snapshot is the key trick, and the same template solves right side view, zigzag order and minimum depth.', 'https://leetcode.com/problems/binary-tree-level-order-traversal/', 'O(n) time · O(width) space', 150, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+Return the values of a binary tree level by level, left to right.
+
+```java
+class Solution {
+    public List<List<Integer>> levelOrder(TreeNode root) {
+        List<List<Integer>> result = new ArrayList<>();
+        if (root == null) return result;
+        ArrayDeque<TreeNode> queue = new ArrayDeque<>();
+        queue.add(root);
+        while (!queue.isEmpty()) {
+            int size = queue.size();                      // nodes in this level
+            List<Integer> level = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                TreeNode node = queue.poll();
+                level.add(node.val);
+                if (node.left != null) queue.add(node.left);
+                if (node.right != null) queue.add(node.right);
+            }
+            result.add(level);
+        }
+        return result;
+    }
+}
+```
+
+**Same template:** Right Side View (199), Zigzag (103), Minimum Depth (111), Average of Levels (637).
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-coin-change', 'LeetCode 322 — Coin Change (dynamic programming)', 'coding', 'coding', 'medium', '["dynamic-programming"]', 'Greedy doesn''t work for arbitrary coin systems, so I use dynamic programming. Let dp of a be the minimum number of coins to make amount a. dp of zero is zero, and for every amount from one to the target, dp of a is one plus the minimum of dp of a minus coin, over all coins that fit. I initialize everything to amount plus one as infinity, and at the end if dp of amount is still larger than amount, it''s impossible, so return minus one. It''s O of amount times number of coins time and O of amount space. I''d explain the recurrence first, maybe show the top-down memoized version, then convert to the bottom-up table.', 'https://leetcode.com/problems/coin-change/', 'O(amount × coins) time · O(amount) space', 90, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
 Given coin denominations and an `amount`, return the fewest coins needed to make that amount, or `-1` if impossible (unlimited coins of each kind).
 
@@ -1168,6 +1599,28 @@ class Solution {
 ```
 
 **Follow-up:** kth largest in a stream (703) → keep the size-k heap as state; p99 latency in monitoring → histograms/t-digest instead of exact selection.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-longest-consecutive-sequence', 'LeetCode 128 — Longest Consecutive Sequence', 'coding', 'coding', 'medium', '["hash-set","array"]', 'Sorting gives O of n log n, but the problem asks for linear time. I put all numbers into a HashSet. Then for each number, I only start counting if number minus one is not in the set, meaning it''s the start of a sequence. From there I count upward while number plus one exists. Each number is visited at most twice, once in the outer loop and once while extending a sequence, so the total is O of n. The trick is the start-of-sequence check, without it the solution becomes quadratic. I iterate over the set rather than the array to skip duplicates.', 'https://leetcode.com/problems/longest-consecutive-sequence/', 'O(n) time · O(n) space', 130, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+Given an unsorted integer array, return the length of the longest run of consecutive integers (e.g. `[100,4,200,1,3,2]` → 4 for `1,2,3,4`). Must run in O(n).
+
+```java
+class Solution {
+    public int longestConsecutive(int[] nums) {
+        Set<Integer> set = new HashSet<>();
+        for (int n : nums) set.add(n);
+        int best = 0;
+        for (int n : set) {
+            if (set.contains(n - 1)) continue;          // not a sequence start
+            int len = 1;
+            while (set.contains(n + len)) len++;
+            best = Math.max(best, len);
+        }
+        return best;
+    }
+}
+```
+
+**Follow-up:** Union-Find alternative; streaming input → union-find with interval merging.
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-longest-substring', 'LeetCode 3 — Longest Substring Without Repeating Characters', 'coding', 'coding', 'medium', '["sliding-window","hash-map","string"]', 'This is a sliding window problem. I keep a left pointer and move a right pointer across the string, with a map from character to its last seen index. When the character at right was already seen inside the current window, I jump left to one past its last index, never moving left backwards. At each step the window from left to right has no repeats, so I update the max length. Each character is processed once, so it''s O of n time, and space is bounded by the alphabet size. For ASCII I can use an int array of size 128 instead of a map, which is faster.', 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'O(n) time · O(min(n, alphabet)) space', 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
 Given a string `s`, return the length of the longest substring that contains no repeated characters.
@@ -1376,6 +1829,75 @@ public synchronized void foo(Runnable p) throws InterruptedException {
 
 **Related:** Print in Order (1114 — `CountDownLatch`), H2O (1117), Dining Philosophers (1226).
 ');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-product-except-self', 'LeetCode 238 — Product of Array Except Self', 'coding', 'coding', 'medium', '["prefix-sum","array"]', 'Division is not allowed, and it would break with zeros anyway. The idea is prefix and suffix products: the answer at i is the product of everything to the left times everything to the right. I do one pass left to right writing the running prefix product into the output array, then a second pass right to left, keeping a running suffix product in a single variable and multiplying it in. That''s O of n time and O of one extra space besides the output. It''s the same prefix technique used for prefix sums and range queries.', 'https://leetcode.com/problems/product-of-array-except-self/', 'O(n) time · O(1) extra space', 140, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+Return an array where `answer[i]` equals the product of all elements except `nums[i]`, in O(n) without division.
+
+```java
+class Solution {
+    public int[] productExceptSelf(int[] nums) {
+        int n = nums.length;
+        int[] ans = new int[n];
+        ans[0] = 1;
+        for (int i = 1; i < n; i++) ans[i] = ans[i - 1] * nums[i - 1];   // prefix
+        int suffix = 1;
+        for (int i = n - 1; i >= 0; i--) {
+            ans[i] *= suffix;                                            // × suffix
+            suffix *= nums[i];
+        }
+        return ans;
+    }
+}
+```
+
+**Pattern:** prefix/suffix accumulation — also Trapping Rain Water (42), Range Sum Query (303), Subarray Sum Equals K (560, prefix sums + hash map).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-search-rotated-sorted-array', 'LeetCode 33 — Search in Rotated Sorted Array', 'coding', 'coding', 'medium', '["binary-search","array"]', 'The array was sorted and then rotated, so at any midpoint at least one half is still sorted. I run binary search: compare the middle with the left end. If the left half is sorted and the target lies within its range, I search left, otherwise right. If instead the right half is sorted, I check whether the target lies in that range and move accordingly. Each step discards half, so it''s O of log n. The edge cases are equal elements at boundaries, which is why I use less-than-or-equal when checking whether the left half is sorted, and computing mid as left plus right minus left over two to avoid overflow.', 'https://leetcode.com/problems/search-in-rotated-sorted-array/', 'O(log n) time · O(1) space', 120, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+A sorted array of distinct integers has been rotated at an unknown pivot. Return the index of `target`, or `-1`, in O(log n).
+
+```java
+class Solution {
+    public int search(int[] nums, int target) {
+        int lo = 0, hi = nums.length - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[lo] <= nums[mid]) {                       // left half sorted
+                if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            } else {                                           // right half sorted
+                if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            }
+        }
+        return -1;
+    }
+}
+```
+
+**Binary search template tips:** `lo + (hi - lo) / 2`; decide inclusive/exclusive bounds once; related: Find Minimum in Rotated Sorted Array (153), search on answer space (Koko Eating Bananas 875).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-sliding-window-maximum', 'LeetCode 239 — Sliding Window Maximum', 'coding', 'coding', 'hard', '["sliding-window","monotonic-deque","deque"]', 'A heap gives O of n log k, but the optimal solution uses a monotonic deque of indices whose values are decreasing from front to back. For each new element, I pop from the back every index whose value is smaller or equal, because those can never be the maximum while the new element is in the window. I push the new index, and pop from the front if that index has slid out of the window. The front is always the maximum of the current window, so once the first window is full I record it. Each index is pushed and popped at most once, giving O of n. This monotonic queue idea is also used in rate-limiting style sliding window computations and stock span problems.', 'https://leetcode.com/problems/sliding-window-maximum/', 'O(n) time · O(k) space', 170, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+Given an array and window size `k`, return the maximum of each window as it slides from left to right.
+
+```java
+class Solution {
+    public int[] maxSlidingWindow(int[] nums, int k) {
+        int n = nums.length;
+        int[] result = new int[n - k + 1];
+        ArrayDeque<Integer> dq = new ArrayDeque<>();      // indices, values decreasing
+        for (int i = 0; i < n; i++) {
+            while (!dq.isEmpty() && dq.peekFirst() <= i - k) dq.pollFirst();   // out of window
+            while (!dq.isEmpty() && nums[dq.peekLast()] <= nums[i]) dq.pollLast(); // useless smaller ones
+            dq.offerLast(i);
+            if (i >= k - 1) result[i - k + 1] = nums[dq.peekFirst()];
+        }
+        return result;
+    }
+}
+```
+
+**Pattern:** monotonic stack/deque — Daily Temperatures (739), Next Greater Element (496), Largest Rectangle in Histogram (84).
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-top-k-frequent', 'LeetCode 347 — Top K Frequent Elements', 'coding', 'coding', 'medium', '["heap","hash-map","bucket-sort"]', 'First I count frequencies with a hash map. Then there are two options. A min-heap of size k ordered by frequency: for each entry I push it and pop when the heap grows beyond k, so the heap keeps the k most frequent, O of n log k. Or bucket sort: frequencies are at most n, so I make an array of lists indexed by frequency, and walk it from the highest bucket down collecting k elements, which is O of n. In an interview I''d mention both and implement the heap since it also generalizes to streaming data. For a huge stream at scale, like trending hashtags, I''d use an approximate structure such as Count-Min Sketch with a heap.', 'https://leetcode.com/problems/top-k-frequent-elements/', 'O(n log k) with heap · O(n) with buckets', 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
 Given an integer array `nums` and `k`, return the `k` most frequent elements (any order).
 
@@ -1459,7 +1981,88 @@ class Solution {
 
 **Java note:** prefer `ArrayDeque` over `java.util.Stack` (synchronized, legacy `Vector`).
 ');
-INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-kafka-delivery-semantics', 'Explain Kafka delivery semantics, consumer groups and how you avoid duplicate processing.', 'microservices', 'concept', 'hard', '["kafka","messaging","idempotency"]', 'A topic is split into partitions; ordering is guaranteed only within a partition, so I choose the key, like order id, to keep related events ordered. In a consumer group each partition is assigned to one consumer, so parallelism is bounded by the partition count. Delivery is at least once by default: if a consumer processes a message and crashes before committing the offset, it gets reprocessed. At most once happens if you commit before processing. Exactly once exists within Kafka using idempotent producers and transactions for read-process-write between topics, but once you touch an external database it''s back to at least once, so consumers must be idempotent, using a processed-events table or upserts. On the producer I set acks all, idempotence enabled, and handle poison messages with a retry topic and a dead letter topic so one bad message doesn''t block the partition.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Core concepts
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('lc-validate-bst', 'LeetCode 98 — Validate Binary Search Tree', 'coding', 'coding', 'medium', '["tree","dfs","recursion"]', 'The common mistake is only comparing each node with its direct children; a node deep in the left subtree must still be smaller than every ancestor where we went left. So I pass down a valid range: each node must be strictly between a lower and an upper bound. Going left, the upper bound becomes the current value; going right, the lower bound becomes the current value. I use long or nullable bounds so values equal to Integer min or max work. That''s O of n time and O of h stack for the recursion. An alternative is an in-order traversal, which must produce strictly increasing values.', 'https://leetcode.com/problems/validate-binary-search-tree/', 'O(n) time · O(h) space', 160, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Problem
+Determine whether a binary tree is a valid BST: left subtree < node < right subtree, recursively, strictly.
+
+```java
+class Solution {
+    public boolean isValidBST(TreeNode root) {
+        return valid(root, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    private boolean valid(TreeNode node, long low, long high) {
+        if (node == null) return true;
+        if (node.val <= low || node.val >= high) return false;
+        return valid(node.left, low, node.val) && valid(node.right, node.val, high);
+    }
+}
+```
+
+**Alternative:** iterative in-order traversal tracking the previous value (must strictly increase). **Deep trees:** iterative version avoids `StackOverflowError`.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-2pc-vs-saga', 'Distributed transactions — why not two-phase commit (2PC), and what do you use instead?', 'microservices', 'concept', 'medium', '["2pc","xa","saga","distributed-transactions"]', 'Two-phase commit has a coordinator ask every participant to prepare, which means locking resources and promising to commit, and then tells them all to commit or abort. It gives atomicity, but it''s a blocking protocol: participants hold locks for the whole round trip, throughput drops, and if the coordinator dies after prepare, participants stay blocked until it recovers. Many modern components, like Kafka, most NoSQL stores and third-party APIs, don''t support XA at all, and it couples services'' availability together. So in microservices I use sagas: a sequence of local transactions with compensating actions, plus the outbox for reliable messaging and idempotent steps. Other tools are reservations with try-confirm-cancel, which looks like 2PC at the business level with timeouts, and simply redesigning boundaries so the data that must change atomically lives in one service.', NULL, NULL, 130, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | 2PC / XA | Saga | TCC (Try-Confirm-Cancel) |
+|---|---|---|---|
+| Atomicity | yes (all or nothing) | eventual, via compensations | business-level reservation |
+| Isolation | locks held during protocol | none (intermediate states visible) | reserved state |
+| Availability | blocked if coordinator fails | high | high (timeouts release) |
+| Latency | high | low per step | medium |
+| Support | RDBMS, JMS; not Kafka/HTTP APIs | any | needs Try/Confirm/Cancel APIs |
+
+## When 2PC is still OK
+Two XA resources in one service on a reliable network (e.g. DB + JMS in a legacy app server), low throughput.
+
+## Better first move
+Redesign so the atomic unit lives in **one** service — the cheapest distributed transaction is the one you don''t need.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-consistency-models', 'Strong vs eventual consistency — how do you ensure data consistency across microservices?', 'microservices', 'concept', 'hard', '["consistency","cap","eventual-consistency"]', 'Inside one service and one database I get strong consistency with ACID transactions, and I keep invariants that must never break inside one aggregate and one transaction. Across services there''s no shared transaction, so I accept eventual consistency and make it safe: changes are published reliably with the outbox, consumers are idempotent and handle out-of-order events using versions or timestamps, and multi-step business processes use sagas with compensation. The user experience has to reflect it, for example showing an order as pending until payment confirms. Where the business truly needs strong guarantees, like not overselling the last item or double-spending, I keep that decision in a single owner service, use conditional updates or reservations, or route the check synchronously to the owner. And I run reconciliation jobs to detect and repair drift, because eventually consistent systems need a safety net.', NULL, NULL, 120, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Toolkit
+
+| Need | Technique |
+|---|---|
+| Invariant must always hold | keep it in **one aggregate / one service / one tx** |
+| Propagate changes reliably | transactional outbox + CDC |
+| Duplicates & retries | idempotent consumers (event id, upserts) |
+| Out-of-order events | version numbers, `updated_at` comparisons, per-key partitioning |
+| Multi-service business process | saga (orchestration) + compensations |
+| Concurrency on shared resource | reservations, conditional updates, optimistic locking |
+| Drift detection | reconciliation jobs, audits, dashboards |
+| UX | explicit states: `PENDING → CONFIRMED`, "processing" screens |
+
+## Consistency spectrum
+Linearizable → sequential → causal → read-your-writes → monotonic reads → eventual. Mention that many UIs only need **read-your-writes** (route the user''s reads to the primary or wait for a projection version).
+
+**CAP/PACELC in one line:** during a network partition choose availability or consistency; otherwise trade latency vs consistency.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-distributed-locks', 'How do you implement a distributed lock, and why are Redis locks risky without fencing tokens?', 'microservices', 'concept', 'hard', '["distributed-lock","redis","fencing-token","zookeeper"]', 'The simple version is Redis SET with NX and an expiry, plus a unique value so only the owner can release it with a compare-and-delete Lua script. The danger is that a lock with a timeout isn''t safe on its own: if the holder pauses, for a long GC or a network stall, the lock expires, another process acquires it, and now two processes think they own it. The fix is fencing tokens: the lock service hands out a monotonically increasing number with each lock, and the protected resource, like the database, rejects writes with an older token. Redis Redlock improves availability but still doesn''t give fencing, so for correctness-critical cases I prefer ZooKeeper or etcd, or better, avoid the distributed lock entirely by using the database: a unique constraint, a conditional update, or SELECT FOR UPDATE SKIP LOCKED.', NULL, NULL, 140, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```text
+SET lock:order:42 <uuid> NX PX 30000          # acquire with TTL
+-- release only if we still own it
+if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end
+```
+
+## Why TTL locks break
+
+```mermaid
+sequenceDiagram
+  participant C1 as Client 1
+  participant L as Lock (TTL 30s)
+  participant C2 as Client 2
+  participant DB as Storage
+  C1->>L: acquire (token 33)
+  Note over C1: GC pause 40s…
+  L-->>L: TTL expires
+  C2->>L: acquire (token 34)
+  C2->>DB: write (token 34) ✓
+  C1->>DB: write (token 33) ✗ rejected by fencing
+```
+
+| Option | Use when |
+|---|---|
+| DB constraint / conditional `UPDATE` | the protected resource is the DB — usually best |
+| `SELECT … FOR UPDATE SKIP LOCKED` | job queues in DB |
+| Redis `SET NX PX` (Redisson) | efficiency locks (avoid duplicate work), not correctness |
+| ZooKeeper / etcd (+ fencing) | correctness-critical coordination, leader election |
+| ShedLock | scheduled jobs across replicas |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-kafka-delivery-semantics', 'Explain Kafka delivery semantics, consumer groups and how you avoid duplicate processing.', 'messaging', 'concept', 'hard', '["kafka","messaging","idempotency"]', 'A topic is split into partitions; ordering is guaranteed only within a partition, so I choose the key, like order id, to keep related events ordered. In a consumer group each partition is assigned to one consumer, so parallelism is bounded by the partition count. Delivery is at least once by default: if a consumer processes a message and crashes before committing the offset, it gets reprocessed. At most once happens if you commit before processing. Exactly once exists within Kafka using idempotent producers and transactions for read-process-write between topics, but once you touch an external database it''s back to at least once, so consumers must be idempotent, using a processed-events table or upserts. On the producer I set acks all, idempotence enabled, and handle poison messages with a retry topic and a dead letter topic so one bad message doesn''t block the partition.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Core concepts
 - **Partition** = unit of ordering and parallelism. Key → partition (murmur2 hash).
 - **Consumer group**: each partition → exactly one consumer in the group. Consumers > partitions → idle.
 - **Offsets** committed per partition; rebalancing on join/leave (cooperative sticky assignor reduces stop-the-world).
@@ -1486,7 +2089,7 @@ min.insync.replicas=2   # topic/broker, with replication.factor=3
 - Lag monitoring (Burrow / consumer lag metrics), scale by partitions.
 - Long processing → tune `max.poll.interval.ms` / `max.poll.records` to avoid rebalance loops.
 ');
-INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-observability', 'How do you make a distributed system observable? Logs, metrics, traces in practice.', 'microservices', 'concept', 'medium', '["observability","opentelemetry","sre"]', 'I use the three signals together. Metrics for alerting and dashboards, especially the RED metrics, rate, errors and duration percentiles per endpoint, plus saturation like pool usage and consumer lag, exposed with Micrometer to Prometheus. Distributed traces with OpenTelemetry, propagating the trace context over HTTP and Kafka headers, so I can see where latency comes from across services. Structured JSON logs that include the trace id, so I can jump from a trace to its logs. Alerts are based on SLOs and error budgets, burn-rate alerts on user-facing symptoms, not on CPU, to avoid alert fatigue. Every alert links to a runbook. And I watch cardinality: user ids in metric labels will blow up Prometheus.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Signal | Tooling | Use |
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-observability', 'How do you make a distributed system observable? Logs, metrics, traces in practice.', 'observability-security', 'concept', 'medium', '["observability","opentelemetry","sre"]', 'I use the three signals together. Metrics for alerting and dashboards, especially the RED metrics, rate, errors and duration percentiles per endpoint, plus saturation like pool usage and consumer lag, exposed with Micrometer to Prometheus. Distributed traces with OpenTelemetry, propagating the trace context over HTTP and Kafka headers, so I can see where latency comes from across services. Structured JSON logs that include the trace id, so I can jump from a trace to its logs. Alerts are based on SLOs and error budgets, burn-rate alerts on user-facing symptoms, not on CPU, to avoid alert fatigue. Every alert links to a runbook. And I watch cardinality: user ids in metric labels will blow up Prometheus.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Signal | Tooling | Use |
 |---|---|---|
 | Metrics | Micrometer → Prometheus/Grafana | RED/USE dashboards, SLO alerts |
 | Traces | OpenTelemetry (agent or Micrometer Tracing) → Tempo/Jaeger | cross-service latency, dependencies |
@@ -1536,7 +2139,7 @@ public void place(Order o) {
 - `processed_events(event_id PK)` inserted in the same tx as the side effect → duplicates ignored.
 - Partition key = aggregate id → per-aggregate ordering.
 ');
-INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-resilience-patterns', 'How do you keep a microservice resilient when a downstream dependency is slow or failing?', 'microservices', 'concept', 'medium', '["resilience4j","circuit-breaker","timeouts"]', 'The first rule is timeouts on every remote call, both connect and read, because a slow dependency is worse than a dead one: it ties up threads and cascades. Then retries, but only for idempotent operations, with exponential backoff and jitter and a small max, plus a retry budget so we don''t amplify an outage. A circuit breaker opens after a failure rate threshold and fails fast, then lets a few test calls through in half-open state. Bulkheads, separate thread pools or semaphores per dependency, contain the damage. And fallbacks: cached data, default values, or graceful degradation of that feature. In Spring I use Resilience4j for this, and I monitor breaker state and latency percentiles, and test it with fault injection or chaos experiments.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Pattern | Purpose | Typical config |
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-resilience-patterns', 'How do you keep a microservice resilient when a downstream dependency is slow or failing?', 'resilience', 'concept', 'medium', '["resilience4j","circuit-breaker","timeouts"]', 'The first rule is timeouts on every remote call, both connect and read, because a slow dependency is worse than a dead one: it ties up threads and cascades. Then retries, but only for idempotent operations, with exponential backoff and jitter and a small max, plus a retry budget so we don''t amplify an outage. A circuit breaker opens after a failure rate threshold and fails fast, then lets a few test calls through in half-open state. Bulkheads, separate thread pools or semaphores per dependency, contain the damage. And fallbacks: cached data, default values, or graceful degradation of that feature. In Spring I use Resilience4j for this, and I monitor breaker state and latency percentiles, and test it with fault injection or chaos experiments.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Pattern | Purpose | Typical config |
 |---|---|---|
 | **Timeout** | bound waiting | connect 1s, read = p99 of dependency × ~1.5 |
 | **Retry** | transient failures | 2–3 attempts, exp. backoff + jitter, idempotent only |
@@ -1587,6 +2190,26 @@ public void checkout(Order o) {
 }
 ```
 ');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-scaling-tradeoffs', 'How do you scale a microservice system? Discuss the trade-offs.', 'microservices', 'concept', 'medium', '["scaling","stateless","partitioning","trade-offs"]', 'First I find the actual bottleneck with metrics, because scaling the wrong tier just moves the problem. Stateless services scale horizontally behind a load balancer with autoscaling, so I keep session and state out of the instances, in Redis or the database. Then the data tier, which is usually the real limit: caching, read replicas, connection pooling, and eventually partitioning or sharding by a key. Asynchronous processing with queues smooths spikes and lets workers scale on queue depth. Each step has trade-offs: caches and replicas bring staleness, sharding makes cross-shard queries and transactions hard, async adds eventual consistency and operational complexity, and more instances mean more connections hitting the database. I also consider cost and vertical scaling, which is underrated: a bigger database instance is often cheaper than a sharding project.', NULL, NULL, 150, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Scaling levers & trade-offs
+
+| Lever | Gain | Trade-off |
+|---|---|---|
+| Horizontal scale of stateless services | linear-ish throughput | needs externalized state; more DB connections |
+| Vertical scale | zero code change | ceiling, cost, single point |
+| Caching (CDN, Redis, local) | huge read offload | staleness, invalidation |
+| Read replicas | read scaling | replication lag |
+| Queues / async workers | absorb spikes, decouple | eventual consistency, ops |
+| Partitioning / sharding | write scaling | cross-shard queries, rebalancing |
+| CQRS read models | fast queries | duplication, lag |
+| Bulkheads / rate limits | protect under overload | rejected requests |
+
+## Scale cube
+- **X-axis**: clone instances.
+- **Y-axis**: split by function (services).
+- **Z-axis**: split by data (shards, tenants, regions).
+
+**Senior signal:** quote numbers (RPS per pod, p99 budget, DB connections × replicas) and load-test before and after.
+');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('ms-service-boundaries', 'How do you decide service boundaries? When is a monolith the better choice?', 'microservices', 'concept', 'medium', '["ddd","architecture","modular-monolith"]', 'I draw boundaries around business capabilities and bounded contexts from domain-driven design, where a team can own the data and change it independently. Signals of a good boundary: high cohesion inside, few synchronous calls across, and its own database. Signs of a bad split are chatty calls, shared databases, and features that always need coordinated deploys across services, which is a distributed monolith. For a new product or a small team I''d start with a modular monolith: clear modules with enforced boundaries, for example with Spring Modulith or ArchUnit, one deployable, simple transactions. Then extract a service when there''s a real reason: independent scaling, a different release cadence, team autonomy, or fault isolation. Microservices trade code complexity for operational complexity, so the organization needs the platform maturity to support them.', NULL, NULL, 60, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Heuristics for boundaries
 - Bounded contexts (ubiquitous language changes → boundary), business capabilities.
 - **Data ownership**: one service owns writes; others get events / read models.
@@ -1605,6 +2228,390 @@ Shared DB schema · lock-step deployments · long synchronous call chains · sha
 | needs discipline (ArchUnit, Spring Modulith) | needs platform: CI/CD, observability, service mesh, on-call |
 
 **Strangler fig** to migrate: route traffic via gateway, extract one capability at a time, sync data with CDC until cut-over.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('msg-cdc-debezium', 'What is Change Data Capture (CDC)? How does Debezium work and what are its pitfalls?', 'messaging', 'concept', 'hard', '["cdc","debezium","kafka-connect","outbox"]', 'Change data capture streams every committed insert, update and delete from a database as events, by reading the database''s transaction log, the Postgres WAL or MySQL binlog, rather than polling tables. Debezium is a set of Kafka Connect source connectors that do this: they take an initial snapshot, then tail the log and publish change events with before and after images to Kafka topics, tracking their position so they resume after restarts. Uses: the outbox pattern without polling, feeding search indexes, caches and data warehouses, and migrating from a monolith. Pitfalls: you couple consumers to your table schema unless you use the outbox event router, schema changes need care, replication slots can fill the disk if the connector is down, delivery is at least once so consumers must be idempotent, and ordering is only guaranteed per key.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart LR
+  APP[Service] -->|tx: business row + outbox row| PG[(Postgres)]
+  PG -->|WAL / logical replication slot| DBZ[Debezium connector · Kafka Connect]
+  DBZ --> K[[Kafka topics]]
+  K --> ES[Search indexer] & CACHE[Cache updater] & DWH[Data warehouse] & SVC[Other services]
+```
+
+## Change event (simplified)
+```json
+{ "op": "u", "before": {"id": 42, "status": "PENDING"}, "after": {"id": 42, "status": "PAID"},
+  "source": {"lsn": 2370384, "table": "orders"}, "ts_ms": 1765600000000 }
+```
+
+## Pitfalls & mitigations
+| Pitfall | Mitigation |
+|---|---|
+| Leaking internal schema to consumers | Outbox + `EventRouter` SMT → publish domain events, not rows |
+| Replication slot growth when connector is down (Postgres) | monitor slot lag; heartbeat; alert |
+| Duplicates after restart | idempotent consumers (event id / LSN) |
+| Big initial snapshot | incremental snapshots |
+| Schema evolution | Avro/Protobuf + schema registry |
+| Deletes | tombstones for compacted topics |
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('msg-event-sourcing-cqrs', 'Event Sourcing and CQRS — what are they, and when are they worth the complexity?', 'messaging', 'concept', 'hard', '["event-sourcing","cqrs","read-models"]', 'CQRS separates the write model, which enforces business rules, from one or more read models optimized for queries, like a denormalized table or a search index updated from events. Event sourcing goes further: instead of storing current state, you store the sequence of events, like AccountOpened, MoneyDeposited, and rebuild state by replaying them, often with snapshots for speed. You get a full audit log, temporal queries, and the ability to build new read models from history. The costs are real: eventual consistency between write and read sides, event schema versioning forever, harder queries, and a learning curve. I''d use CQRS alone quite often, for example for reporting across services. Full event sourcing I''d reserve for domains where history is the business, like ledgers, payments or compliance-heavy workflows.', NULL, NULL, 50, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart LR
+  CMD[Command: Withdraw] --> AGG[Account aggregate]
+  AGG -->|append| ES[(Event store)]
+  ES -->|MoneyWithdrawn| PROJ[Projections]
+  PROJ --> RM1[(Balance view)]
+  PROJ --> RM2[(Statement / search index)]
+  Q[Queries] --> RM1 & RM2
+```
+
+| | CQRS only | CQRS + Event Sourcing |
+|---|---|---|
+| Source of truth | current-state tables | event log |
+| Audit/history | extra work | built in |
+| Rebuild read models | from DB/CDC | replay events |
+| Complexity | moderate | high (versioning, snapshots, upcasters) |
+| Good fit | reporting, cross-service views, heavy reads | ledgers, payments, compliance, collaborative domains |
+
+## Pitfalls
+- Read-your-own-writes: return the new state from the command or wait for projection version.
+- Event versioning: never edit past events; upcast old versions.
+- Don''t use the event store as a message bus for other services; publish integration events separately.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('msg-in-memory-events', 'In-memory events (Spring ApplicationEvent) vs a message broker — when is each appropriate?', 'messaging', 'concept', 'medium', '["spring-events","transactional-event-listener","modular-monolith"]', 'Spring application events are in-process: publishing calls the listeners in the same JVM, synchronously by default, or asynchronously with Async. They''re great for decoupling modules inside one service or a modular monolith, like sending a welcome email after registration without the user module knowing about the email module. The key detail is TransactionalEventListener with phase after commit, so listeners only run if the transaction actually committed. But in-memory events are lost if the process crashes after commit and before the listener runs, and other services can''t see them. When I need durability, cross-service delivery or replay, I persist the event, either with Spring Modulith''s event publication registry or an outbox table, and then forward it to Kafka or RabbitMQ.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | In-memory (Spring events) | Broker (Kafka/RabbitMQ) |
+|---|---|---|
+| Scope | same JVM | across services |
+| Durability | lost on crash | persisted |
+| Latency | µs | ms |
+| Ops cost | none | cluster to run |
+| Replay | no | Kafka: yes |
+| Good for | module decoupling, side effects inside a service | integration between services |
+
+```java
+@Transactional
+public void register(SignUp cmd) {
+    var user = users.save(User.from(cmd));
+    events.publishEvent(new UserRegistered(user.id(), user.email()));
+}
+
+@Component
+class WelcomeEmail {
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)   // only if the tx committed
+    void on(UserRegistered e) { mailer.sendWelcome(e.email()); }
+}
+```
+
+**Make it durable:** Spring Modulith `@ApplicationModuleListener` + event publication registry (stores incomplete publications, resubmits on restart) or an outbox → externalize to Kafka.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('msg-rabbitmq-internals', 'Explain RabbitMQ exchanges, acknowledgements, prefetch and dead-letter exchanges.', 'messaging', 'concept', 'medium', '["rabbitmq","amqp","dlq"]', 'Producers never write to queues directly; they publish to an exchange with a routing key. A direct exchange routes on exact key, topic on patterns like order dot star, fanout to all bound queues, and headers on message headers. Consumers should use manual acknowledgements: ack after successful processing, nack or reject on failure. Unacked messages are redelivered if the consumer dies, so processing must be idempotent. Prefetch, the basic QoS setting, limits how many unacked messages a consumer holds, which balances load across consumers and protects memory. Messages that are rejected without requeue, expire by TTL, or overflow a queue go to a dead-letter exchange, which I use for retries with delay and for parking poison messages. For durability: durable quorum queues, persistent messages and publisher confirms.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart LR
+  P[Producer] -->|routing key order.created| X{{topic exchange}}
+  X -->|order.*| Q1[(order-service queue)]
+  X -->|#| Q2[(audit queue)]
+  Q1 --> C[Consumer · manual ack · prefetch 20]
+  Q1 -. reject / TTL / overflow .-> DLX{{dead-letter exchange}} --> DLQ[(order.dlq)]
+```
+
+| Concept | Guidance |
+|---|---|
+| Acks | manual ack after processing; `requeue=false` on permanent errors |
+| Prefetch (`basic.qos`) | 10–50 typical; 1 for long, uneven jobs |
+| Durability | quorum queues + persistent messages + **publisher confirms** |
+| Retry | DLX + TTL "wait queue" → back to main queue (exponential delays) |
+| Poison message | max retries via `x-death` header → parking lot queue |
+| Ordering | single active consumer if strict ordering matters |
+
+```java
+@RabbitListener(queues = "order.created", ackMode = "MANUAL")
+void onMessage(OrderCreated evt, Channel ch, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
+    try { handler.handle(evt); ch.basicAck(tag, false); }
+    catch (PermanentFailure e) { ch.basicReject(tag, false); }      // → DLX
+}
+```
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('msg-rabbitmq-vs-kafka', 'RabbitMQ vs Kafka — how do they differ and when would you choose each?', 'messaging', 'concept', 'medium', '["rabbitmq","kafka","amqp","messaging"]', 'RabbitMQ is a message broker with smart routing: producers publish to exchanges, which route to queues by binding rules, and once a consumer acknowledges a message it''s gone. It''s great for task queues, request-reply, per-message routing, priorities, and delayed or dead-lettered messages, with low latency at moderate throughput. Kafka is a distributed append-only log: messages are retained for a configured time regardless of consumption, consumers track their own offsets, and ordering is per partition. That makes it ideal for event streaming, very high throughput, replaying history, event sourcing and feeding many independent consumers like analytics or search indexing. My rule: if I need a work queue with flexible routing, RabbitMQ; if events are a shared source of truth that many teams consume and replay, Kafka.', NULL, NULL, 10, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| | RabbitMQ | Kafka |
+|---|---|---|
+| Model | broker: exchanges → queues | distributed commit log: topics → partitions |
+| Message after consume | removed (acked) | retained (time/size), re-readable |
+| Consumer state | broker tracks acks | consumer tracks offsets |
+| Ordering | per queue (with 1 consumer) | per partition (by key) |
+| Routing | direct, topic, fanout, headers exchanges | by key → partition; consumers filter |
+| Throughput | 10k–100k msg/s per node | millions msg/s (batching, sequential IO) |
+| Replay | no (streams plugin: yes) | yes, reset offsets |
+| Extras | priorities, TTL, DLX, delayed msgs, RPC | compaction, Kafka Streams, Connect, exactly-once (Kafka-to-Kafka) |
+| Typical use | job queues, commands, RPC, routing | event streaming, CDC, analytics, event sourcing |
+
+**Answering well:** both deliver at-least-once in practice → idempotent consumers either way. Mention operational cost: Kafka (KRaft, partitions, rebalancing) vs RabbitMQ (queue mirroring → quorum queues).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-cache-invalidation-race', 'Distributed cache invalidation: you update the DB and delete the Redis key, yet stale data ends up cached under high concurrency. Why, and how do you prevent it?', 'system-design', 'concept', 'hard', '["scenario","caching","redis","race-condition"]', 'It''s a race in cache-aside. Thread A has a cache miss and reads the old value from the database. Before A writes it to Redis, thread B updates the database and deletes the cache key. Then A finally writes the stale value into the cache, and it stays there until the TTL expires. Replication lag makes it worse if A read from a replica. Fixes, from simple to strong: always set a TTL so staleness is bounded; delayed double delete, where B deletes the key again a short time after the commit, longer than a typical read; versioned writes, where the cache only accepts a value with a newer version, for example using a Lua script comparing versions; or drive invalidation from CDC on the database log, so deletes happen after the commit in order. For hot keys I also add single-flight loading so only one thread repopulates.', NULL, NULL, 60, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## The race (cache-aside)
+
+```mermaid
+sequenceDiagram
+  participant A as Thread A (reader)
+  participant B as Thread B (writer)
+  participant DB
+  participant R as Redis
+  A->>R: GET user:1 (miss)
+  A->>DB: SELECT → v1 (old)
+  B->>DB: UPDATE → v2, commit
+  B->>R: DEL user:1
+  A->>R: SET user:1 = v1   ⚠ stale until TTL
+```
+
+## Mitigations
+
+| Technique | How | Trade-off |
+|---|---|---|
+| TTL (+ jitter) | bounds staleness | still stale for TTL |
+| Delayed double delete | `DEL` after commit, then again after ~500 ms | heuristic; extra ops |
+| Versioned values | store `version`; Lua: only `SET` if newer | needs version column |
+| CDC-driven invalidation | Debezium → consumer deletes/updates key in commit order | infra, small lag |
+| Read from primary on miss | avoids replica-lag variant | more primary load |
+| Lease / single-flight | only the lease holder may populate | complexity (Facebook "leases" idea) |
+
+```lua
+-- SET only if incoming version is newer
+local cur = redis.call(''HGET'', KEYS[1], ''v'')
+if (not cur) or tonumber(ARGV[1]) > tonumber(cur) then
+  redis.call(''HSET'', KEYS[1], ''v'', ARGV[1], ''data'', ARGV[2])
+  redis.call(''PEXPIRE'', KEYS[1], ARGV[3])
+  return 1
+end
+return 0
+```
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-circuit-breaker-half-open', 'Circuit Breaker Half-Open Trap: the breaker goes HALF-OPEN and 100 concurrent threads hit it in the same millisecond. What happens?', 'resilience', 'concept', 'hard', '["scenario","circuit-breaker","resilience4j"]', 'If the implementation doesn''t strictly limit half-open traffic, all hundred threads see the state change and send their requests together, so a downstream service that just started recovering gets a burst, falls over again, and the breaker trips back to open. That can flap forever. A correct half-open state admits only a single probe, or a small fixed number of trial calls, using an atomic permit counter, while every other caller is rejected immediately or served a fallback. Only when the probes succeed above the threshold does the breaker close, and ideally traffic then ramps up gradually rather than all at once. In Resilience4j that''s permittedNumberOfCallsInHalfOpenState, set to a small value. I''d also combine it with a bulkhead and jittered wait durations across instances, so a whole fleet of clients doesn''t probe at the same instant.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## States
+`CLOSED` (normal) → failure rate ≥ threshold → `OPEN` (fail fast) → wait duration → `HALF_OPEN` (limited trial calls) → success → `CLOSED` / failure → `OPEN`.
+
+## The trap
+Naive half-open = "let calls through" → thundering herd on a fragile service → immediate re-trip → flapping.
+
+## Correct behavior
+- **Fixed permits** in half-open (1–10), acquired atomically (CAS); others get `CallNotPermittedException` → fallback.
+- Close only after the trial calls meet the success threshold.
+- **Gradual ramp-up** after closing (client-side slow start, or a rate limiter in front).
+- Randomize `waitDurationInOpenState` per instance so 50 pods don''t probe simultaneously.
+
+```yaml
+resilience4j.circuitbreaker.instances.payment:
+  slidingWindowType: COUNT_BASED
+  slidingWindowSize: 50
+  failureRateThreshold: 50
+  slowCallDurationThreshold: 2s
+  slowCallRateThreshold: 60
+  waitDurationInOpenState: 20s
+  permittedNumberOfCallsInHalfOpenState: 3        # ← the key setting
+  automaticTransitionFromOpenToHalfOpenEnabled: true
+```
+
+**Bonus:** count *slow calls* as failures — a hanging dependency is more dangerous than one returning errors.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-distributed-monolith', 'The Distributed Monolith: 40 microservices with separate repos and pipelines, yet 12 must deploy together for every feature. What went wrong and how do you untangle it?', 'microservices', 'concept', 'hard', '["scenario","distributed-monolith","ddd","coupling"]', 'The services were probably sliced by technical layer or by database table, like a customer service, an address service and a validation service, rather than by business capability. So every feature cuts across many of them, they call each other synchronously in long chains, share data models or libraries with business logic, and maybe even share a database. That''s all the costs of distribution with none of the independence. To untangle it, I''d first measure the coupling: which services change together in commits and releases, and the synchronous call graph from tracing. Then redraw boundaries around bounded contexts and merge overly granular services that always change together. Replace chatty synchronous calls with asynchronous events and local read models, make contracts backward compatible with consumer-driven contract tests so services can deploy independently, and give each team ownership of a whole capability.', NULL, NULL, 90, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Symptoms → root causes
+
+| Symptom | Likely cause |
+|---|---|
+| lock-step deployments | breaking API changes, shared DTO libraries, no versioning |
+| long sync call chains (A→B→C→D) | entity/CRUD services instead of capabilities |
+| one feature = 6 teams | boundaries by layer/table, not by domain |
+| shared database | hidden coupling via schema |
+| cascading outages | sync coupling, no bulkheads |
+
+## Untangling plan
+1. **Measure**: change coupling from Git (files/services that change together), call graph & fan-out from traces.
+2. **Redraw boundaries** with event storming → bounded contexts; **merge** nano-services that always change together.
+3. **Async integration**: domain events + local read models instead of runtime lookups.
+4. **Independent deployability**: backward-compatible contracts, Pact contract tests in CI, versioning policy.
+5. **Remove shared business libraries** (keep only technical ones: logging, tracing).
+6. **Team topology**: one team owns one capability end-to-end.
+
+**Mature answer:** fewer, well-bounded services (or a modular monolith) often beat 40 tiny ones.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-dual-write-problem', 'The Dual-Write Problem: a service commits to its DB, then crashes before publishing to Kafka. How do you fix it without 2PC?', 'microservices', 'concept', 'hard', '["scenario","outbox","cdc","idempotency","consistency"]', 'The root problem is two writes to two systems with no shared transaction: the database and Kafka. If I commit and crash before publishing, the event is lost; if I publish first and the transaction rolls back, I''ve announced something that never happened. Two-phase commit would fix it but is slow, blocks on the coordinator, and Kafka doesn''t really participate in XA anyway. The standard answer is the transactional outbox: in the same local transaction I write the business change and an event row into an outbox table, so they''re atomic. A separate relay publishes the outbox rows, ideally Debezium reading the write-ahead log, or a polling publisher with skip locked. That gives at-least-once delivery, so consumers must be idempotent, using an inbox table of processed event ids or natural upserts, and I key events by aggregate id to keep per-entity ordering.', NULL, NULL, 70, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Why naive approaches fail
+
+| Approach | Failure |
+|---|---|
+| commit DB → send Kafka | crash in between → **lost event** |
+| send Kafka → commit DB | rollback → **phantom event** |
+| send inside `@Transactional` | Kafka send isn''t rolled back with the DB |
+| 2PC / XA | slow, coordinator SPOF, poor broker support |
+
+## Solution: Outbox + relay + idempotent consumer
+
+```java
+@Transactional
+public void pay(PayCommand cmd) {
+    var payment = payments.save(Payment.from(cmd));
+    outbox.save(new OutboxEvent(UUID.randomUUID(), "Payment", payment.id(),
+                                "PaymentCompleted", json(payment)));   // same tx = atomic
+}
+```
+
+- **Relay**: Debezium outbox event router (reads WAL, low latency) or a poller:
+  `SELECT … FROM outbox ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED`.
+- **Kafka key** = aggregate id → ordering per payment.
+- **Consumer**: insert `event_id` into `processed_events` in the same tx as the side effect; duplicate key → skip.
+- **Housekeeping**: delete/partition old outbox rows; monitor relay lag.
+
+**Follow-up they may ask:** "Can Kafka transactions solve it?" Only for Kafka→Kafka (read-process-write). With an external DB you''re back to outbox/inbox.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-phantom-latency', 'Debugging Phantom Latency: tracing shows A''s call to B took 500 ms, but B''s own span is only 15 ms. Where did 485 ms go?', 'observability-security', 'concept', 'hard', '["scenario","tracing","latency","gc"]', 'The gap is everything that happens outside B''s instrumented code. On the client side: waiting for a free connection in A''s HTTP pool, DNS resolution, a new TCP and TLS handshake when keep-alive or pooling isn''t working, and request serialization. On the network: queueing in load balancers, sidecars or the service mesh, retries hidden inside the client library, and cross-zone hops. On B''s side before the span starts: the request waiting in the server''s accept queue or for a worker thread, or a stop-the-world GC pause on either JVM. To find it, I add finer spans or metrics for connection pool acquire time, DNS and TLS timing, compare the client span with the load balancer and sidecar access logs, check GC logs and thread pool queue metrics at that timestamp, and look at whether only some pods or the first request after idle are slow.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Where the time hides
+
+| Location | Cause | How to confirm |
+|---|---|---|
+| A: HTTP client | waiting for pooled connection | pool `pending`/acquire-time metrics |
+| A: connection setup | DNS lookup, TCP + **TLS handshake** (no keep-alive) | client timing events, `ssl handshake` spans |
+| A: hidden retries | client-level retry on timeout | client logs/metrics, retry spans |
+| Network / mesh | LB queueing, Envoy sidecar, cross-AZ | Envoy access logs (`upstream_service_time`) |
+| B: before span | accept backlog, Tomcat/worker queue, thread starvation | server queue metrics, `server.tomcat.threads.busy` |
+| Either JVM | **GC pause** / safepoint | GC logs at that timestamp |
+| Either | CPU throttling (k8s CPU limit) | `container_cpu_cfs_throttled_seconds` |
+| Clock | span clock skew | compare durations, not timestamps |
+
+## Fixes
+Connection pooling + keep-alive, warm pools, DNS caching, larger/right-sized pools, remove CPU limits causing throttling, GC tuning, retry at one layer, and instrument pool-acquire & queue time as their own spans.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-retry-storm', 'The Retry Storm: A retries B 3×, B retries C 3×, and B is CPU-exhausted. Why can this take down the whole cluster, and how do you stop it?', 'resilience', 'concept', 'hard', '["scenario","retries","backoff","retry-budget"]', 'Retries multiply across layers. If A retries three times and B also retries three times to C, one user request becomes up to nine calls to C, and with more layers it grows exponentially. When B is already slow because its CPU is exhausted, every timeout triggers more retries, adding load exactly when the system can least handle it, so B never recovers and the failure spreads to everything that shares resources. To stop it: retry at one layer only, usually the edge or the caller closest to the user; use exponential backoff with jitter so retries don''t synchronize; cap retries with a retry budget, for example retries may not exceed ten percent of normal traffic; only retry idempotent, transient failures; respect Retry-After and 429 or 503 signals; and pair it with circuit breakers and load shedding on B so it rejects excess work fast instead of queueing it.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Amplification
+
+```text
+1 request → A (3 tries) → B (3 tries each) → C
+calls to C per user request = 3 × 3 = 9      (4 layers × 3 = 81)
+```
+
+## Countermeasures
+
+| Measure | Effect |
+|---|---|
+| Retry at **one** layer | removes multiplication |
+| Exponential backoff + **full jitter** | spreads retries over time |
+| **Retry budget** (e.g. ≤ 10 % of requests) | caps extra load globally |
+| Retry only idempotent + transient errors | no retries on 4xx/validation |
+| Honor `429`/`503` + `Retry-After` | cooperative backoff |
+| Circuit breaker | stops calls to a failing dependency |
+| Load shedding / admission control on B | fast `503` instead of slow timeouts |
+| Deadline propagation (gRPC deadlines, timeout headers) | don''t work on requests the caller abandoned |
+
+```java
+RetryConfig cfg = RetryConfig.custom()
+    .maxAttempts(3)
+    .intervalFunction(IntervalFunction.ofExponentialRandomBackoff(100, 2.0, 0.5))   // jitter
+    .retryOnException(e -> e instanceof ConnectException || e instanceof Http503Exception)
+    .build();
+```
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-saga-compensation-failure', 'Saga Rollback Failures: what happens if a compensating transaction itself fails or times out?', 'microservices', 'concept', 'hard', '["scenario","saga","compensation","dlq"]', 'You can''t roll back a compensation, so compensations must be designed to eventually succeed. That means they''re idempotent, so retrying is safe, and retriable with exponential backoff, because most failures are transient, like a timeout. The saga state is persisted by the orchestrator, so a crash resumes where it left off. Timeouts are tricky: a timed-out call may have actually succeeded, so I query the status or rely on idempotency keys before retrying. If retries are exhausted, the saga moves to a failed-compensation state, the message goes to a dead letter queue, and an alert triggers manual intervention with a runbook or an ops tool. I also design to reduce the need for compensation: put risky steps that can fail before the pivot transaction, use semantic locks like a pending status, and after the pivot only allow forward recovery with steps that are retried until they succeed.', NULL, NULL, 80, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Principles
+1. **Compensations are idempotent** (`refund(paymentId)` twice = one refund) — use idempotency keys downstream.
+2. **Retry with backoff + jitter**; persist saga state (orchestrator / workflow engine like Temporal) so retries survive restarts.
+3. **Timeout ≠ failure**: check the real outcome (status query) before compensating again.
+4. **Exhausted retries → DLQ + `COMPENSATION_FAILED` state + alert** → human resolves via runbook/back-office tool.
+5. **Order steps around a pivot**: compensatable steps → pivot (point of no return) → retriable-only steps (forward recovery).
+6. **Semantic locks**: mark records `PENDING`/`RESERVED` so others don''t act on half-finished state.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Running
+  Running --> Compensating: step failed
+  Compensating --> Compensating: retry w/ backoff
+  Compensating --> Cancelled: all compensations done
+  Compensating --> CompensationFailed: retries exhausted
+  CompensationFailed --> ManualReview: DLQ + alert
+  Running --> Completed
+```
+
+**Example:** payment authorized, inventory reservation failed → compensation `voidAuthorization`. PSP times out → query PSP by idempotency key → if still authorized, retry void; after N attempts, ticket to finance ops (auth will also auto-expire — a natural safety net worth mentioning).
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-shared-database-joins', 'Shared Database vs Joins: after splitting the monolith, developers can''t JOIN across domains for reports and complex API responses. How do you aggregate cross-service data?', 'microservices', 'concept', 'hard', '["scenario","cqrs","api-composition","shared-database"]', 'Going back to a shared database would recouple the services, because any schema change breaks someone else, so I''d avoid it. There are two main patterns. For lightweight lookups, API composition: a BFF, gateway or aggregator calls the owning services in parallel and joins in memory, which is simple but adds latency and partial-failure handling. For complex queries, reporting or anything that needs filtering and sorting across domains, CQRS with a read model: each service publishes domain events, or I use CDC, and a dedicated query service builds a denormalized materialized view, in Postgres, Elasticsearch or a warehouse, optimized for exactly those queries. It''s eventually consistent, so I''d agree on acceptable staleness with the business. For analytics, a data platform fed by CDC into a warehouse is the cleanest separation from operational services.', NULL, NULL, 100, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Options
+
+| Approach | How | Good for | Cost |
+|---|---|---|---|
+| ~~Shared DB~~ | services read others'' tables | — | schema coupling, no autonomy |
+| **API composition** | aggregator/BFF calls services in parallel, joins in memory | detail pages, small result sets | latency, partial failures, N+1 calls |
+| **CQRS read model** | events/CDC → denormalized view | search, lists with filters, dashboards | eventual consistency, extra storage |
+| Data warehouse / lake | CDC → BigQuery/Snowflake/ClickHouse | BI & reporting | not real-time |
+| Data duplication (local copies) | service keeps a projection of what it needs | frequent lookups | sync logic |
+
+```mermaid
+flowchart LR
+  O[Order svc] -- OrderPlaced --> K[[Kafka]]
+  C[Customer svc] -- CustomerUpdated --> K
+  P[Payment svc] -- PaymentCaptured --> K
+  K --> Q[Order-view projector] --> V[(order_view: denormalized)]
+  API[Reporting API] --> V
+```
+
+**Talking point:** make staleness explicit ("dashboard is up to 5 s behind") and expose projection lag as a metric.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-thread-pool-exhaustion-bulkhead', 'Cascading latency: Service A calls B (healthy) and C (hanging). Endpoints that only use B start timing out. Why?', 'resilience', 'concept', 'hard', '["scenario","bulkhead","thread-pool","timeouts"]', 'Because the resources are shared. A''s request threads, or its HTTP client connection pool, are a single pool. Calls to C hang, each one holding a thread or a connection until a long timeout, or forever if there is none. Under traffic, all threads end up waiting on C, so requests that only need B can''t even get a thread, and they time out too. The failure of one dependency has spread to unrelated endpoints. The fix is the bulkhead pattern: isolate resources per dependency, separate thread pools or semaphores and separate connection pools for C and for B, so C can only exhaust its own compartment. Add strict timeouts based on C''s normal latency, a circuit breaker so calls to C fail fast once it''s clearly broken, and load shedding at the edge. With virtual threads, threads are cheap, but connection pools and downstream capacity still need bulkheads.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '```mermaid
+flowchart LR
+  subgraph Before[Shared pool: 200 threads]
+    direction LR
+    R1[/orders/b-only] --> P1((pool))
+    R2[/reports/c/] --> P1
+    P1 -->|all 200 stuck| C1[C hanging]
+  end
+```
+
+## Fix: compartments
+
+| Resource | Bulkhead |
+|---|---|
+| Threads | separate executor or `Semaphore` per dependency (Resilience4j `Bulkhead` / `ThreadPoolBulkhead`) |
+| HTTP connections | separate `HttpClient`/connection pool per downstream, `maxConnPerRoute` |
+| DB | separate pools for OLTP vs reporting queries |
+| Infra | separate deployments for critical vs batch traffic |
+
+```yaml
+resilience4j.bulkhead.instances.serviceC:
+  maxConcurrentCalls: 20         # C can never take more than 20 concurrent slots
+  maxWaitDuration: 0             # reject immediately when full
+resilience4j.timelimiter.instances.serviceC:
+  timeoutDuration: 800ms         # ~ p99 of C × 1.5
+```
+
+**Also:** timeouts on *every* client (connect, read, pool-acquire), circuit breaker counting slow calls, and dashboards for pool saturation per dependency.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-zero-downtime-api-evolution', 'Zero-Downtime Schema & API Evolution: rename a required field in an event/REST payload used by 15 downstream services you don''t control.', 'microservices', 'concept', 'hard', '["scenario","expand-contract","versioning","schema-registry"]', 'You never rename in place. I use expand and contract, also called parallel change. First expand: add the new field and keep populating the old one with the same value, so every existing consumer keeps working and new consumers can switch. The schema change is backward compatible and validated by the schema registry or contract tests. Then migrate: announce the deprecation with a deadline, mark the field deprecated in the OpenAPI or Avro schema, and track who still reads the old field, through telemetry, consumer-driven contracts or by asking teams to register. Only when usage is zero, I contract: stop writing the old field and remove it, which for events may mean a new topic version since old events in the log still contain it. If I can''t track consumers, I keep both fields much longer or publish a v2 alongside v1.', NULL, NULL, 110, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Expand → Migrate → Contract
+
+| Phase | Producer | Consumers |
+|---|---|---|
+| 1. Expand | writes **both** `customerId` and `buyerId` | unchanged |
+| 2. Migrate | still both; field marked `deprecated` | move to `buyerId` at their pace |
+| 3. Verify | telemetry/contract tests show 0 readers of old field | — |
+| 4. Contract | stop writing `customerId`; remove from schema | — |
+
+```json
+{ "orderId": "o-1", "customerId": "c-9", "buyerId": "c-9" }
+```
+
+## Tooling
+- **Events**: Avro/Protobuf + Schema Registry with `BACKWARD`/`FULL` compatibility; new fields with defaults; never reuse Protobuf field numbers.
+- **REST**: OpenAPI `deprecated: true`, `Deprecation`/`Sunset` headers, `oasdiff` breaking-change check in CI.
+- **Consumers you don''t control**: long deprecation windows, changelog, or a `v2` endpoint/topic run in parallel.
+- **Consumer side**: tolerant reader — ignore unknown fields.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('scn-zero-trust-east-west', 'Zero-Trust East-West Traffic: an attacker compromises a low-privilege service inside Kubernetes. How do you stop it calling admin endpoints on the Payment Service?', 'observability-security', 'concept', 'hard', '["scenario","mtls","service-mesh","authorization","zero-trust"]', 'Perimeter security assumes everything inside the cluster is trusted, which is exactly what fails here. I''d give every workload a cryptographic identity with mutual TLS, usually through a service mesh like Istio or Linkerd using SPIFFE identities tied to Kubernetes service accounts. Then authorization policies at the payment service: only the checkout and refund services may call these paths, and admin endpoints are only reachable from the admin backend, everything else is denied by default. Network policies add a second layer at L3 and L4. On top of service identity, I propagate the end user''s identity, a signed token with scopes, so the payment service checks both who is calling and on whose behalf, using OPA or Spring Security. Admin endpoints should be on a separate port or deployment, not exposed through the mesh at all, and least-privilege service accounts plus audit logs complete it.', NULL, NULL, 30, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Layers of defense
+
+| Layer | Control |
+|---|---|
+| Identity | mTLS everywhere (mesh, SPIFFE IDs bound to service accounts) |
+| Network (L3/4) | Kubernetes `NetworkPolicy` default-deny; allow only known callers |
+| Service authz (L7) | mesh `AuthorizationPolicy` per path/method/caller identity |
+| User authz | propagate end-user JWT (token exchange); check scopes/ownership in the service (OPA, `@PreAuthorize`) |
+| Surface reduction | admin API on separate port/deployment, not routable from app namespace |
+| Secrets | short-lived credentials (Vault, workload identity), no shared static keys |
+| Detection | audit logs, anomaly alerts on unexpected caller→callee edges |
+
+```yaml
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: payment-admin, namespace: payments }
+spec:
+  selector: { matchLabels: { app: payment } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/backoffice/sa/admin-api"] } }]
+      to:   [{ operation: { paths: ["/admin/*"] } }]
+    - from: [{ source: { principals: ["cluster.local/ns/shop/sa/checkout"] } }]
+      to:   [{ operation: { methods: ["POST"], paths: ["/payments"] } }]
+```
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('sd-caching-strategy', 'How do you design a caching layer? Discuss strategies, invalidation and failure modes.', 'system-design', 'concept', 'medium', '["caching","redis","consistency"]', 'The default pattern is cache-aside: read from Redis, on a miss read the database and populate the cache with a TTL. On writes I update the database and then delete the cache key rather than updating it, which avoids races that leave stale values. Write-through and write-behind exist, but write-behind risks data loss. The hard parts are failure modes. Cache stampede, when a hot key expires and thousands of requests hit the database at once: I use request coalescing or a lock per key, and early probabilistic refresh. Cache penetration, requests for keys that don''t exist: cache the null result briefly or use a bloom filter. Avalanche, many keys expiring together: add jitter to TTLs. And I always decide explicitly how stale data is allowed to be, since a cache trades consistency for latency.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Patterns
 
@@ -1743,6 +2750,28 @@ flowchart LR
 - **301 vs 302**: 301 is cached by browsers (less load, lose analytics); 302 keeps analytics.
 - Abuse: rate limit creation, malware URL scanning.
 - Expiry: TTL attribute in store + lazy check on read.
+');
+INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('sec-owasp-api-security', 'What are the most important API security risks (OWASP API Top 10) and how do you prevent them in Spring?', 'observability-security', 'concept', 'medium', '["security","owasp","authorization","api"]', 'The number one risk is broken object-level authorization: an endpoint like get order by id that only checks the user is logged in, not that the order belongs to them, so changing the id leaks other people''s data. I prevent it by checking ownership in every query, for example find by id and owner id, or method security. Next are broken authentication, weak token handling; broken property-level authorization, like mass assignment where a client sets isAdmin in a JSON body, so I use explicit request DTOs; unrestricted resource consumption, solved with rate limits, pagination caps and payload limits; and server-side request forgery when the server fetches user-supplied URLs. Plus the basics: parameterized queries, validated input, secrets in a vault, dependency scanning, security headers, and not leaking stack traces in error responses.', NULL, NULL, 40, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '| Risk (OWASP API 2023) | Prevention in a Spring service |
+|---|---|
+| **BOLA** (object-level authz) | `findByIdAndOwnerId(id, currentUser)`; `@PostAuthorize`; tests for cross-tenant access |
+| Broken authentication | OAuth2 resource server, short-lived JWT, validate `iss/aud/exp`, MFA for admins |
+| Property-level authz / mass assignment | separate request DTOs; never bind directly to entities; response DTOs hide fields |
+| Unrestricted resource consumption | rate limiting, max page size, request size limits, timeouts |
+| Function-level authz | deny by default; admin endpoints separate; role checks |
+| Sensitive business flows | anti-automation, velocity limits (e.g. checkout, OTP) |
+| SSRF | allow-list outbound hosts; block internal IP ranges/metadata endpoint |
+| Misconfiguration | no stack traces, CORS allow-list, security headers, actuator locked down |
+| Improper inventory | API catalog, retire old versions |
+| Unsafe consumption of 3rd-party APIs | validate & time-out upstream responses |
+
+```java
+@GetMapping("/orders/{id}")
+OrderView get(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    return orders.findByIdAndCustomerId(id, jwt.getSubject())       // ownership in the query
+                 .map(OrderView::from)
+                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND)); // 404, not 403: don''t reveal existence
+}
+```
 ');
 INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES ('spring-bean-lifecycle-scopes', 'Describe the Spring bean lifecycle and scopes. How do you inject a prototype into a singleton?', 'spring', 'concept', 'medium', '["ioc","beans","lifecycle"]', 'Spring reads bean definitions, instantiates the bean, injects dependencies, calls aware callbacks, then BeanPostProcessors run before and after initialization, and that''s where proxies for transactions and AOP are created. Then init methods like PostConstruct run, and on shutdown PreDestroy. Scopes: singleton is the default, one per context; prototype is a new instance per lookup; and web scopes like request and session. If I inject a prototype into a singleton directly, I get only one instance at creation time. To get a fresh one each time I inject an ObjectProvider and call getObject, or use a lookup method or a scoped proxy. I prefer constructor injection: it makes dependencies explicit, final, and easy to test, and circular dependencies fail fast, which is a design smell anyway.', NULL, NULL, 20, '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z', '## Lifecycle
 1. Bean definition (component scan / `@Bean` / auto-configuration conditions)

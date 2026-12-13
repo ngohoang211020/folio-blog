@@ -7,29 +7,42 @@ export interface InterviewTopicInfo {
   group: InterviewTopicGroup;
 }
 
-export type InterviewTopicGroup = "java" | "backend" | "architecture" | "cloud" | "soft" | "coding";
+export type InterviewTopicGroup =
+  | "java"
+  | "backend"
+  | "architecture"
+  | "distributed"
+  | "cloud"
+  | "soft"
+  | "coding";
 
 export const INTERVIEW_GROUPS: { slug: InterviewTopicGroup; label: { en: string; vi: string } }[] = [
   { slug: "java", label: { en: "Java", vi: "Java" } },
   { slug: "backend", label: { en: "Backend & Data", vi: "Backend & Dữ liệu" } },
   { slug: "architecture", label: { en: "Architecture", vi: "Kiến trúc" } },
+  { slug: "distributed", label: { en: "Distributed systems", vi: "Hệ phân tán" } },
   { slug: "cloud", label: { en: "Cloud & DevOps", vi: "Cloud & DevOps" } },
-  { slug: "soft", label: { en: "Soft skills", vi: "Kỹ năng mềm" } },
+  { slug: "soft", label: { en: "Soft skills & AI", vi: "Kỹ năng mềm & AI" } },
 ];
 
 export const INTERVIEW_TOPICS: InterviewTopicInfo[] = [
   { slug: "core-java", group: "java", label: { en: "Java Core", vi: "Java Core" }, color: "#C2410C" },
   { slug: "jvm", group: "java", label: { en: "JVM & GC", vi: "JVM & GC" }, color: "#B45309" },
   { slug: "concurrency", group: "java", label: { en: "Concurrency", vi: "Concurrency" }, color: "#7C3AED" },
+  { slug: "data-structures", group: "java", label: { en: "Data Structures", vi: "Cấu trúc dữ liệu" }, color: "#A16207" },
   { slug: "spring", group: "backend", label: { en: "Spring Framework", vi: "Spring Framework" }, color: "#16A34A" },
   { slug: "api", group: "backend", label: { en: "API Design", vi: "Thiết kế API" }, color: "#0D9488" },
   { slug: "backend", group: "backend", label: { en: "Backend Fundamentals", vi: "Backend cơ bản" }, color: "#2563EB" },
   { slug: "database", group: "backend", label: { en: "Database", vi: "Database" }, color: "#0891B2" },
   { slug: "design-patterns", group: "architecture", label: { en: "Design Patterns", vi: "Design Patterns" }, color: "#9333EA" },
   { slug: "system-design", group: "architecture", label: { en: "System Design & Architecture", vi: "System Design & Kiến trúc" }, color: "#4F46E5" },
-  { slug: "microservices", group: "architecture", label: { en: "Microservices", vi: "Microservices" }, color: "#DB2777" },
+  { slug: "microservices", group: "distributed", label: { en: "Microservices", vi: "Microservices" }, color: "#DB2777" },
+  { slug: "messaging", group: "distributed", label: { en: "Messaging & Events", vi: "Messaging & Event" }, color: "#BE185D" },
+  { slug: "resilience", group: "distributed", label: { en: "Resilience & Networking", vi: "Resilience & Mạng" }, color: "#DC2626" },
+  { slug: "observability-security", group: "distributed", label: { en: "Observability & Security", vi: "Observability & Bảo mật" }, color: "#0F766E" },
   { slug: "devops", group: "cloud", label: { en: "DevOps & Kubernetes", vi: "DevOps & Kubernetes" }, color: "#EA580C" },
   { slug: "aws", group: "cloud", label: { en: "AWS", vi: "AWS" }, color: "#D97706" },
+  { slug: "ai-dev", group: "soft", label: { en: "AI-assisted Development", vi: "Làm việc với AI" }, color: "#8B5CF6" },
   { slug: "behavioral", group: "soft", label: { en: "Behavioral", vi: "Behavioral" }, color: "#64748B" },
   { slug: "coding", group: "coding", label: { en: "LeetCode", vi: "LeetCode" }, color: "#059669" },
 ];

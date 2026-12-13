@@ -280,6 +280,7 @@ export type InterviewTopic =
   | "core-java"
   | "jvm"
   | "concurrency"
+  | "data-structures"
   | "spring"
   | "api"
   | "backend"
@@ -287,8 +288,12 @@ export type InterviewTopic =
   | "design-patterns"
   | "system-design"
   | "microservices"
+  | "messaging"
+  | "resilience"
+  | "observability-security"
   | "devops"
   | "aws"
+  | "ai-dev"
   | "behavioral"
   | "coding";
 

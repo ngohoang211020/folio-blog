@@ -1,6 +1,6 @@
 ---
 title: How do you make a distributed system observable? Logs, metrics, traces in practice.
-topic: microservices
+topic: observability-security
 kind: concept
 difficulty: medium
 tags: [observability, opentelemetry, sre]

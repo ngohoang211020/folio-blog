@@ -1,6 +1,6 @@
 ---
 title: How do you keep a microservice resilient when a downstream dependency is slow or failing?
-topic: microservices
+topic: resilience
 kind: concept
 difficulty: medium
 tags: [resilience4j, circuit-breaker, timeouts]

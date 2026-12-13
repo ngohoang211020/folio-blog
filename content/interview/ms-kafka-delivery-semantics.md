@@ -1,6 +1,6 @@
 ---
 title: Explain Kafka delivery semantics, consumer groups and how you avoid duplicate processing.
-topic: microservices
+topic: messaging
 kind: concept
 difficulty: hard
 tags: [kafka, messaging, idempotency]
