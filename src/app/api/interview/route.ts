@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listInterviewQuestions, saveInterviewQuestion } from "@/lib/interview-store";
 import type { InterviewQuestionInput } from "@/lib/types";
 
@@ -18,6 +19,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const body = (await request.json()) as InterviewQuestionInput;
     const question = await saveInterviewQuestion({ ...body, previousSlug: undefined });
     return NextResponse.json({ question }, { status: 201 });

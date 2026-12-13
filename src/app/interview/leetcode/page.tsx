@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { loadInterviewBank } from "@/lib/interview-store";
 import { LeetcodeClient } from "@/components/interview/LeetcodeClient";
@@ -25,7 +26,7 @@ export default async function LeetcodePage({
       key={valid ?? "all"}
       questions={questions}
       pattern={valid}
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
       draftCount={draftCount}
     />
   );

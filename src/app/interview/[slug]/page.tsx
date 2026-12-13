@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewQuestion, loadInterviewBank } from "@/lib/interview-store";
 import { InterviewQuestionView } from "@/components/interview/InterviewQuestionView";
@@ -44,7 +45,7 @@ export default async function InterviewQuestionPage({ params }: Props) {
       questions={all}
       prev={prev}
       next={next}
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
       draftCount={draftCount}
     />
   );

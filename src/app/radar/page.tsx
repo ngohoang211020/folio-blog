@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { getCategories, isReadOnlyMode } from "@/lib/content-fs";
 import { getRadarConfig } from "@/lib/radar-engine";
 import { RadarClient } from "@/components/RadarClient";
@@ -19,7 +20,7 @@ export default async function RadarPage() {
     <RadarClient
       initialConfig={config}
       categories={categories}
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
     />
   );
 }

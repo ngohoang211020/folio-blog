@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { requireAdmin } from "@/lib/admin-auth";
 import {
   getInterviewRadarConfig,
   getInterviewAiProvider,
@@ -31,6 +32,8 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const body = (await request.json()) as Partial<
       Pick<InterviewRadarConfig, "enabled" | "intervalMinutes" | "maxPerRun" | "useAi" | "sources">
     >;

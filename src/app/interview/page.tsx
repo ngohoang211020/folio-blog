@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewTopic } from "@/lib/interview-topics";
 import { loadInterviewBank } from "@/lib/interview-store";
@@ -23,7 +24,7 @@ export default async function InterviewPage({
       key={valid ?? "all"}
       questions={questions}
       topic={valid}
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
       draftCount={draftCount}
     />
   );

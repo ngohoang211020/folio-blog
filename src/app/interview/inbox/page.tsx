@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewRadarConfig, getInterviewAiProvider } from "@/lib/interview-radar";
 import { listInterviewQuestions } from "@/lib/interview-store";
@@ -25,7 +26,7 @@ export default async function InterviewInboxPage() {
       drafts={drafts}
       radar={{ ...radar, seenCount: seenUrls.length }}
       aiProvider={aiProvider}
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
     />
   );
 }

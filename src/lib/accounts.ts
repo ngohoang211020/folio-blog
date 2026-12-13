@@ -537,3 +537,29 @@ export function buildSessionCookieOptions(request: NextRequest, clear = false) {
     secure: isHttps,
   };
 }
+
+/**
+ * Site owner check for admin-only actions (Interview bank edits, Radar runs).
+ * Registration is open, so "logged in" is not enough. Owners are the usernames
+ * in FOLIO_ADMIN_USERNAMES (comma-separated); when that is unset, the oldest
+ * account (the one who set the site up) is the owner.
+ */
+export async function isAdminAccount(account: AccountProfile | null): Promise<boolean> {
+  if (!account) return false;
+  const configured = (await getCfEnvVar("FOLIO_ADMIN_USERNAMES")) ?? "";
+  const admins = configured
+    .split(",")
+    .map((u) => u.trim().toLowerCase())
+    .filter(Boolean);
+  if (admins.length > 0) return admins.includes(account.username.toLowerCase());
+
+  const store = await readUsersStore();
+  const oldest = [...store.users].sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
+  )[0];
+  return Boolean(oldest && oldest.id === account.id);
+}
+
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  return isAdminAccount(await getCurrentAccount());
+}
