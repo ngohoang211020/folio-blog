@@ -5,9 +5,11 @@ import type { InterviewQuestionInput } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const questions = await listInterviewQuestions();
+    const raw = request.nextUrl.searchParams.get("status");
+    const status = raw === "draft" || raw === "all" ? raw : "published";
+    const questions = await listInterviewQuestions({ status });
     return NextResponse.json({ questions });
   } catch (error) {
     return handleApiError(error);

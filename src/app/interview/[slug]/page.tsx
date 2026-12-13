@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isReadOnlyMode } from "@/lib/content-fs";
-import { getInterviewQuestion, listInterviewQuestions } from "@/lib/interview-store";
+import { getInterviewQuestion, loadInterviewBank } from "@/lib/interview-store";
 import { InterviewQuestionView } from "@/components/interview/InterviewQuestionView";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function InterviewQuestionPage({ params }: Props) {
   const { slug } = await params;
-  const [question, all] = await Promise.all([load(slug), listInterviewQuestions()]);
+  const [question, { questions: all, draftCount }] = await Promise.all([
+    load(slug),
+    loadInterviewBank(),
+  ]);
   if (!question) notFound();
 
   // prev/next within the same section (same topic for questions, all LeetCode problems)
@@ -42,6 +45,7 @@ export default async function InterviewQuestionPage({ params }: Props) {
       prev={prev}
       next={next}
       readOnly={isReadOnlyMode()}
+      draftCount={draftCount}
     />
   );
 }

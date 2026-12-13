@@ -1,4 +1,5 @@
 import handler from "vinext/server/fetch-handler";
+import { runInterviewRadarIfDue } from "../src/lib/interview-radar";
 import { runRadarFetch } from "../src/lib/radar-engine";
 
 interface VinextHandler {
@@ -17,6 +18,11 @@ export default {
     ctx.waitUntil(
       runRadarFetch("cron").catch((err) => {
         console.error("[Folio Radar Cron] failed:", err);
+      })
+    );
+    ctx.waitUntil(
+      runInterviewRadarIfDue("cron").catch((err) => {
+        console.error("[Interview Radar Cron] failed:", err);
       })
     );
   },

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, Gauge, PenSquare, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Gauge, PenSquare, Radar, Trash2 } from "lucide-react";
 import type { InterviewQuestion, InterviewQuestionMeta } from "@/lib/types";
 import { getInterviewTopic } from "@/lib/interview-topics";
 import { InterviewShell } from "./InterviewShell";
@@ -19,6 +19,7 @@ export function InterviewQuestionView({
   prev,
   next,
   readOnly,
+  draftCount,
   questions,
 }: {
   questions: InterviewQuestionMeta[];
@@ -26,6 +27,7 @@ export function InterviewQuestionView({
   prev: InterviewQuestionMeta | null;
   next: InterviewQuestionMeta | null;
   readOnly: boolean;
+  draftCount?: number;
 }) {
   const { locale } = useLocale();
   const s = interviewStrings(locale);
@@ -35,7 +37,24 @@ export function InterviewQuestionView({
   const [deleting, setDeleting] = useState(false);
   const isCoding = question.kind === "coding";
   const topicInfo = getInterviewTopic(question.topic);
-  const backHref = isCoding ? "/interview/leetcode" : `/interview?topic=${question.topic}`;
+  const isDraft = question.status === "draft";
+  const backHref = isDraft
+    ? "/interview/inbox"
+    : isCoding
+      ? "/interview/leetcode"
+      : `/interview?topic=${question.topic}`;
+  const [publishing, setPublishing] = useState(false);
+
+  const onPublish = async () => {
+    setPublishing(true);
+    const res = await fetch(`/api/interview/${question.slug}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "published" }),
+    });
+    setPublishing(false);
+    if (res.ok) router.refresh();
+  };
 
   const onDelete = async () => {
     if (!window.confirm(s.deleteConfirm)) return;
@@ -51,19 +70,22 @@ export function InterviewQuestionView({
 
   return (
     <InterviewShell
+      draftCount={draftCount}
       questions={questions}
       active={
-        isCoding
-          ? { section: "leetcode" }
-          : { section: "questions", topic: question.topic }
+        isDraft
+          ? { section: "inbox" }
+          : isCoding
+            ? { section: "leetcode" }
+            : { section: "questions", topic: question.topic }
       }
-      activeLabel={isCoding ? s.navLeetcode : topicInfo?.label[locale]}
+      activeLabel={isDraft ? s.navInbox : isCoding ? s.navLeetcode : topicInfo?.label[locale]}
     >
     <article className="max-w-4xl">
       <div className="mb-6 flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
         <Link href={backHref} className="inline-flex items-center gap-1 hover:text-[var(--ink)]">
           <ArrowLeft className="h-3.5 w-3.5" />
-          {isCoding ? s.navLeetcode : topicInfo?.label[locale] ?? s.back}
+          {isDraft ? s.navInbox : isCoding ? s.navLeetcode : topicInfo?.label[locale] ?? s.back}
         </Link>
         {!readOnly && (
           <div className="flex items-center gap-2">
@@ -86,6 +108,45 @@ export function InterviewQuestionView({
           </div>
         )}
       </div>
+
+      {(isDraft || question.sourceUrl) && (
+        <div
+          className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+            isDraft
+              ? "border-amber-400/60 bg-amber-50/60 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+              : "border-[var(--border)] text-[var(--ink-muted)]"
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <Radar className="h-4 w-4 shrink-0" />
+            <span className="min-w-0">
+              {isDraft && <strong className="mr-1">{s.draftBanner}</strong>}
+              {question.sourceUrl && (
+                <a
+                  href={question.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                >
+                  {s.source}: {question.sourceName ?? new URL(question.sourceUrl).hostname}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </span>
+          </div>
+          {isDraft && !readOnly && (
+            <button
+              type="button"
+              onClick={onPublish}
+              disabled={publishing}
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {s.publish}
+            </button>
+          )}
+        </div>
+      )}
 
       <header className="mb-6 border-b border-dashed border-[var(--border)] pb-6">
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
