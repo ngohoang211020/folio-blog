@@ -201,7 +201,7 @@ export function InterviewInboxClient({
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {(aiActive ? s.aiOn : aiConfigured ? s.aiDisabled : s.aiOff).replace("{provider}", providerName)}
         </p>
-        <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+        <p className="mt-1 font-mono text-[0.6875rem] text-[var(--ink-muted)]">
           {s.lastRun}: {fmt(radar.lastRunAt, locale, s.never)} · {s.nextRun}:{" "}
           {radar.enabled ? fmt(radar.nextRunAt, locale, "—") : "—"}
         </p>
@@ -220,9 +220,9 @@ export function InterviewInboxClient({
                 <TopicBadge topic={q.topic} locale={locale} />
                 <DifficultyBadge level={q.difficulty} s={s} />
                 {q.sourceName && (
-                  <span className="text-[11px] text-[var(--ink-muted)]">· {q.sourceName}</span>
+                  <span className="text-[0.6875rem] text-[var(--ink-muted)]">· {q.sourceName}</span>
                 )}
-                <span className="ml-auto font-mono text-[10px] text-[var(--ink-muted)]">
+                <span className="ml-auto font-mono text-[0.625rem] text-[var(--ink-muted)]">
                   {fmt(q.createdAt, locale, "")}
                 </span>
               </div>
@@ -284,7 +284,7 @@ export function InterviewInboxClient({
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Sources */}
         <section>
-          <h2 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+          <h2 className="mb-2 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             {s.sourcesTitle}
           </h2>
           <ul className="paper-card divide-y divide-[var(--border)] rounded-xl text-sm">
@@ -307,7 +307,7 @@ export function InterviewInboxClient({
               </li>
             ))}
           </ul>
-          <h2 className="mb-2 mt-5 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+          <h2 className="mb-2 mt-5 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             {s.references}
           </h2>
           <ul className="space-y-1 text-sm">
@@ -329,7 +329,7 @@ export function InterviewInboxClient({
 
         {/* History */}
         <section>
-          <h2 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+          <h2 className="mb-2 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             {s.historyTitle}
           </h2>
           {radar.history.length === 0 ? (
@@ -340,7 +340,7 @@ export function InterviewInboxClient({
                 <li key={run.id} className="px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono">{fmt(run.finishedAt, locale, "")}</span>
-                    <span className="rounded bg-[var(--surface-soft)] px-1.5 font-mono text-[10px] uppercase">
+                    <span className="rounded bg-[var(--surface-soft)] px-1.5 font-mono text-[0.625rem] uppercase">
                       {run.trigger}
                       {run.usedAi ? ` · ${run.aiProvider === "gemini" ? "Gemini" : run.aiProvider === "claude" ? "Claude" : "AI"}` : ""}
                     </span>

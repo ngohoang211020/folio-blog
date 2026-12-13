@@ -191,7 +191,7 @@ export function InterviewEditor({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={18}
-              className={`${field} font-mono text-[13px]`}
+              className={`${field} font-mono text-[0.8125rem]`}
             />
           )}
         </div>

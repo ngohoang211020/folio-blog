@@ -16,7 +16,7 @@ const DIFF_STYLES: Record<InterviewDifficulty, string> = {
 export function DifficultyBadge({ level, s }: { level: InterviewDifficulty; s: InterviewStrings }) {
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${DIFF_STYLES[level]}`}
+      className={`rounded border px-1.5 py-0.5 font-mono text-[0.625rem] font-bold uppercase ${DIFF_STYLES[level]}`}
     >
       {s[level]}
     </span>
@@ -26,7 +26,7 @@ export function DifficultyBadge({ level, s }: { level: InterviewDifficulty; s: I
 export function TopicBadge({ topic, locale }: { topic: InterviewTopic; locale: "en" | "vi" }) {
   const info = getInterviewTopic(topic);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[0.6875rem] font-semibold text-[var(--ink)]">
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: info?.color ?? "#999" }} />
       {info?.label[locale] ?? topic}
     </span>
@@ -36,11 +36,11 @@ export function TopicBadge({ topic, locale }: { topic: InterviewTopic; locale: "
 export function MarkBadge({ mark, s }: { mark?: InterviewMark; s: InterviewStrings }) {
   if (!mark) return null;
   return mark === "known" ? (
-    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[0.625rem] font-bold uppercase text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
       {s.known}
     </span>
   ) : (
-    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-bold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
       {s.review}
     </span>
   );

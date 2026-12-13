@@ -746,7 +746,7 @@ export function StudioEditor({
           {metaExpanded && (
             <div className="mt-4 grid grid-cols-1 gap-3 border-t border-dashed border-[var(--border)] pt-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Subtitle / Excerpt
                 </label>
                 <input
@@ -759,7 +759,7 @@ export function StudioEditor({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   URL Slug
                 </label>
                 <input
@@ -778,14 +778,14 @@ export function StudioEditor({
                 <>
                   <div>
                     <div className="flex items-center justify-between">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                      <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                         Category
                       </label>
                       {!readOnly && (
                         <button
                           type="button"
                           onClick={() => setNewCategoryOpen((v) => !v)}
-                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[0.6875rem] font-semibold text-[var(--accent)] hover:underline"
                         >
                           <Plus className="h-3 w-3" /> New
                         </button>
@@ -805,7 +805,7 @@ export function StudioEditor({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Tags (comma separated)
                     </label>
                     <input
@@ -818,7 +818,7 @@ export function StudioEditor({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Cover Image URL (optional)
                     </label>
                     <div className="mt-1 flex gap-2">
@@ -855,7 +855,7 @@ export function StudioEditor({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Series Name (optional)
                     </label>
                     <input
@@ -868,7 +868,7 @@ export function StudioEditor({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Series Part #
                     </label>
                     <input
@@ -882,7 +882,7 @@ export function StudioEditor({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Language (EN / VI)
                     </label>
                     <select
@@ -896,7 +896,7 @@ export function StudioEditor({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Linked Translation (Slug)
                     </label>
                     <input
@@ -911,7 +911,7 @@ export function StudioEditor({
               ) : (
                 <>
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Part / Section
                     </label>
                     <input
@@ -930,7 +930,7 @@ export function StudioEditor({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <label className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       Chapter Order
                     </label>
                     <input
@@ -1165,7 +1165,7 @@ export function StudioEditor({
                     <div className="text-xs font-semibold text-[var(--ink)]">
                       {tpl.label}
                     </div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">
+                    <div className="text-[0.6875rem] text-[var(--ink-muted)]">
                       {tpl.description}
                     </div>
                   </button>
@@ -1263,7 +1263,7 @@ export function StudioEditor({
         >
           {viewMode !== "preview" && (
             <div className="paper-card flex flex-col overflow-hidden rounded-2xl">
-              <div className="flex items-center justify-between border-b border-dashed border-[var(--border)] px-4 py-2 text-[11px] font-medium text-[var(--ink-muted)]">
+              <div className="flex items-center justify-between border-b border-dashed border-[var(--border)] px-4 py-2 text-[0.6875rem] font-medium text-[var(--ink-muted)]">
                 <span>Markdown Editor · Drag &amp; drop or paste images, videos, or PDFs</span>
                 <span>⌘S to save</span>
               </div>
@@ -1281,7 +1281,7 @@ export function StudioEditor({
 
           {viewMode !== "write" && (
             <div className="paper-card flex flex-col overflow-hidden rounded-2xl">
-              <div className="border-b border-dashed border-[var(--border)] px-4 py-2 text-[11px] font-medium text-[var(--ink-muted)]">
+              <div className="border-b border-dashed border-[var(--border)] px-4 py-2 text-[0.6875rem] font-medium text-[var(--ink-muted)]">
                 {t.editor.livePreview}
               </div>
               <div className="max-h-[75vh] flex-1 overflow-y-auto p-6 sm:p-8">

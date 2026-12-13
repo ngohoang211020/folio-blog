@@ -136,6 +136,19 @@ export function InterviewPractice({
     setIndex((i) => i + 1);
   };
 
+  // Count a practiced card on the dashboard the first time its answer is revealed.
+  const loggedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!revealed || !current || loggedRef.current.has(current.slug)) return;
+    loggedRef.current.add(current.slug);
+    fetch("/api/activity", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "interview_practice", ref: current.slug }),
+    }).catch(() => undefined);
+  }, [revealed, current]);
+
   const grade = (mark: InterviewMark | null) => {
     if (!current) return;
     setMark(current.slug, mark);
@@ -147,7 +160,7 @@ export function InterviewPractice({
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
           <div>
             <div className="font-serif text-lg font-bold text-[var(--ink)]">{s.practiceTitle}</div>
-            <div className="text-[11px] text-[var(--ink-muted)]">{s.practiceScope}</div>
+            <div className="text-[0.6875rem] text-[var(--ink-muted)]">{s.practiceScope}</div>
           </div>
           <div className="flex items-center gap-3 text-xs text-[var(--ink-muted)]">
             <label className="inline-flex items-center gap-1">
@@ -234,7 +247,7 @@ export function InterviewPractice({
                     {recording ? s.stopRecording : s.record}
                   </button>
                 ) : (
-                  <span className="self-center text-[11px] text-[var(--ink-muted)]">
+                  <span className="self-center text-[0.6875rem] text-[var(--ink-muted)]">
                     {s.recordUnsupported}
                   </span>
                 )}
@@ -250,7 +263,7 @@ export function InterviewPractice({
 
               {transcript && (
                 <div className="mt-4 rounded-xl border border-dashed border-[var(--border)] p-3">
-                  <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
+                  <div className="mb-1 text-[0.6875rem] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
                     {s.yourAnswer}
                   </div>
                   <p className="text-sm leading-relaxed text-[var(--ink)]">{transcript}</p>
@@ -260,7 +273,7 @@ export function InterviewPractice({
               {revealed && (
                 <div className="mt-4 rounded-xl bg-[var(--surface-soft)] p-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent)]">
+                    <span className="text-[0.6875rem] font-bold uppercase tracking-wide text-[var(--accent)]">
                       {s.spokenAnswer}
                     </span>
                     <SpeakButton

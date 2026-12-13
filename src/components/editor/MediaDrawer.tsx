@@ -169,7 +169,7 @@ export function MediaDrawer({
                     <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                       {item.title || item.filename}
                     </p>
-                    <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <p className="truncate text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
                       <span className="inline-flex items-center gap-1">
                         {item.type === "image" && <ImageIcon className="h-3 w-3" />}
                         {item.type.toUpperCase()}

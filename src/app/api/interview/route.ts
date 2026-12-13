@@ -10,6 +10,10 @@ export async function GET(request: NextRequest) {
   try {
     const raw = request.nextUrl.searchParams.get("status");
     const status = raw === "draft" || raw === "all" ? raw : "published";
+    if (status !== "published") {
+      const denied = await requireAdmin(request);
+      if (denied) return denied;
+    }
     const questions = await listInterviewQuestions({ status });
     return NextResponse.json({ questions });
   } catch (error) {

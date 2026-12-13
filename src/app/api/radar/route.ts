@@ -7,8 +7,10 @@ import type { RadarConfig } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const [config, categories] = await Promise.all([
       getRadarConfig(),
       getCategories(),

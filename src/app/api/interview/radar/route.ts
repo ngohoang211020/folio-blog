@@ -16,8 +16,10 @@ function publicConfig(config: InterviewRadarConfig) {
   return { ...rest, seenCount: seenUrls.length };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const [config, aiProvider] = await Promise.all([getInterviewRadarConfig(), getInterviewAiProvider()]);
     return NextResponse.json({
       config: publicConfig(config),

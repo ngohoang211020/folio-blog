@@ -68,7 +68,7 @@ export function LeetcodeClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             {pattern && (
-              <div className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+              <div className="mb-1 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
                 {s.leetcodeTitle} · {s.patterns}
               </div>
             )}
@@ -104,7 +104,7 @@ export function LeetcodeClient({
               {solved}
               <span className="text-sm font-normal text-[var(--ink-muted)]">/{coding.length}</span>
             </div>
-            <div className="text-[11px] text-[var(--ink-muted)]">{s.solved}</div>
+            <div className="text-[0.6875rem] text-[var(--ink-muted)]">{s.solved}</div>
           </div>
           {stats.map((st) => (
             <div
@@ -115,7 +115,7 @@ export function LeetcodeClient({
                 {st.done}
                 <span className="text-sm font-normal text-[var(--ink-muted)]">/{st.total}</span>
               </div>
-              <div className="text-[11px] text-[var(--ink-muted)]">{s[st.d]}</div>
+              <div className="text-[0.6875rem] text-[var(--ink-muted)]">{s[st.d]}</div>
             </div>
           ))}
         </div>
@@ -132,7 +132,7 @@ export function LeetcodeClient({
         </p>
       ) : (
         <div className="paper-card overflow-hidden rounded-xl">
-          <div className="lc-row lc-head border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+          <div className="lc-row lc-head border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2 font-mono text-[0.625rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
             <span>{s.status}</span>
             <span>#</span>
             <span>{s.problem}</span>
@@ -177,14 +177,14 @@ export function LeetcodeClient({
                       {name}
                     </Link>
                     {q.complexity && (
-                      <div className="mt-0.5 truncate font-mono text-[11px] text-[var(--ink-muted)]">
+                      <div className="mt-0.5 truncate font-mono text-[0.6875rem] text-[var(--ink-muted)]">
                         {q.complexity}
                       </div>
                     )}
                     <div className="mt-1 flex flex-wrap gap-1 md:hidden">
                       <DifficultyBadge level={q.difficulty} s={s} />
                       {q.tags.slice(0, 2).map((t) => (
-                        <span key={t} className="text-[11px] text-[var(--ink-muted)]">
+                        <span key={t} className="text-[0.6875rem] text-[var(--ink-muted)]">
                           #{t}
                         </span>
                       ))}
@@ -195,7 +195,7 @@ export function LeetcodeClient({
                       <Link
                         key={t}
                         href={`/interview/leetcode?pattern=${encodeURIComponent(t)}`}
-                        className={`rounded-md border px-1.5 py-0.5 text-[11px] ${
+                        className={`rounded-md border px-1.5 py-0.5 text-[0.6875rem] ${
                           t === pattern
                             ? "border-[var(--accent)] text-[var(--accent)]"
                             : "border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]"

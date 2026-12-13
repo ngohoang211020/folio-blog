@@ -211,6 +211,7 @@ export interface Messages {
     markUnread: string;
     completedBadge: string;
     signInToTrack: string;
+    dashboard: string;
   };
 }
 
@@ -413,6 +414,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     },
     account: {
       signIn: "Sign In",
+      dashboard: "My dashboard",
       createAccount: "Create Account",
       signOut: "Sign Out",
       username: "Username",
@@ -634,6 +636,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       syncedTo: "Đã đồng bộ:",
     },
     account: {
+      dashboard: "Bảng tiến độ",
       signIn: "Đăng nhập",
       createAccount: "Tạo tài khoản",
       signOut: "Đăng xuất",

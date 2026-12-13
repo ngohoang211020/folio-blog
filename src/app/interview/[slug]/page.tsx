@@ -29,7 +29,9 @@ export default async function InterviewQuestionPage({ params }: Props) {
     load(slug),
     loadInterviewBank(),
   ]);
-  if (!question) notFound();
+  const isAdmin = await isCurrentUserAdmin();
+  // Unreviewed Radar drafts are only visible to the owner.
+  if (!question || (question.status === "draft" && !isAdmin)) notFound();
 
   // prev/next within the same section (same topic for questions, all LeetCode problems)
   const siblings = all.filter((q) =>
@@ -45,7 +47,7 @@ export default async function InterviewQuestionPage({ params }: Props) {
       questions={all}
       prev={prev}
       next={next}
-      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
+      readOnly={isReadOnlyMode() || !isAdmin}
       draftCount={draftCount}
     />
   );

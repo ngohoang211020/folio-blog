@@ -13,10 +13,13 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-export async function GET(_request: NextRequest, { params }: Ctx) {
+export async function GET(request: NextRequest, { params }: Ctx) {
   try {
     const { slug } = await params;
     const question = await getInterviewQuestion(slug);
+    if (question?.status === "draft" && (await requireAdmin(request))) {
+      return NextResponse.json({ error: "Question not found" }, { status: 404 });
+    }
     if (!question) {
       return NextResponse.json({ error: "Question not found" }, { status: 404 });
     }

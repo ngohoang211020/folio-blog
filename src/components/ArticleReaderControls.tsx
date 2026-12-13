@@ -160,7 +160,7 @@ export function ArticleReaderControls({
             >
               <Minus className="h-3 w-3" />
             </button>
-            <span className="font-mono text-[11px] font-semibold text-[var(--ink)]">
+            <span className="font-mono text-[0.6875rem] font-semibold text-[var(--ink)]">
               {preferences.fontSize}%
             </span>
             <button

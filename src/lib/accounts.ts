@@ -5,6 +5,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { getCfEnvVar, getD1 } from "./cf-env";
+import { OWNER_USERNAMES } from "./site-config";
 import { CONTENT_DIR, ReadOnlyModeError, ValidationError, isReadOnlyMode } from "./content-fs";
 import {
   DEFAULT_READER_PREFERENCES,
@@ -539,27 +540,29 @@ export function buildSessionCookieOptions(request: NextRequest, clear = false) {
 }
 
 /**
- * Site owner check for admin-only actions (Interview bank edits, Radar runs).
+ * Site owner check for admin-only actions and owner-only features (Radar).
  * Registration is open, so "logged in" is not enough. Owners are the usernames
- * in FOLIO_ADMIN_USERNAMES (comma-separated); when that is unset, the oldest
- * account (the one who set the site up) is the owner.
+ * in FOLIO_ADMIN_USERNAMES (comma-separated) or, when unset, OWNER_USERNAMES
+ * from site-config ("hoangngo").
  */
 export async function isAdminAccount(account: AccountProfile | null): Promise<boolean> {
   if (!account) return false;
   const configured = (await getCfEnvVar("FOLIO_ADMIN_USERNAMES")) ?? "";
-  const admins = configured
+  const fromEnv = configured
     .split(",")
     .map((u) => u.trim().toLowerCase())
     .filter(Boolean);
-  if (admins.length > 0) return admins.includes(account.username.toLowerCase());
-
-  const store = await readUsersStore();
-  const oldest = [...store.users].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
-  )[0];
-  return Boolean(oldest && oldest.id === account.id);
+  const admins = fromEnv.length > 0 ? fromEnv : OWNER_USERNAMES;
+  return admins.includes(account.username.toLowerCase());
 }
 
 export async function isCurrentUserAdmin(): Promise<boolean> {
   return isAdminAccount(await getCurrentAccount());
+}
+
+/** Public profile plus the owner flag, for /api/auth responses. */
+export async function withAdminFlag(
+  account: AccountProfile
+): Promise<AccountProfile & { isAdmin: boolean }> {
+  return { ...account, isAdmin: await isAdminAccount(account) };
 }

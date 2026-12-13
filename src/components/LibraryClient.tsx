@@ -319,7 +319,7 @@ export function LibraryClient({
                       </span>
                     </div>
 
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase text-white">
                       <FileText className="h-3 w-3" />
                       pdf
                     </span>
@@ -344,7 +344,7 @@ export function LibraryClient({
                       </div>
                     )}
 
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase text-white">
                       {item.type === "image" && <ImageIcon className="h-3 w-3" />}
                       {item.type === "video" && <Film className="h-3 w-3" />}
                       {item.type}
@@ -375,7 +375,7 @@ export function LibraryClient({
                           <select
                             value={editCategory}
                             onChange={(e) => setEditCategory(e.target.value)}
-                            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[0.6875rem] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
                           >
                             {categories.map((c) => (
                               <option key={c.slug} value={c.slug}>
@@ -386,14 +386,14 @@ export function LibraryClient({
                           <button
                             type="submit"
                             disabled={savingEdit || !editTitle.trim()}
-                            className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                            className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[0.6875rem] font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
                           >
                             {savingEdit ? "…" : "Save"}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingPath(null)}
-                            className="rounded-lg border border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                            className="rounded-lg border border-[var(--border)] px-2 py-1 text-[0.6875rem] text-[var(--ink-muted)] hover:text-[var(--ink)]"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -518,7 +518,7 @@ export function LibraryClient({
                 <h3 className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {previewItem.title || previewItem.filename}
                 </h3>
-                <p className="truncate font-mono text-[11px] text-zinc-400">
+                <p className="truncate font-mono text-[0.6875rem] text-zinc-400">
                   {previewItem.markdownSnippet}
                 </p>
               </div>

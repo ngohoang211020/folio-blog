@@ -484,7 +484,7 @@ export function PdfBookReader({
                   type="button"
                   onClick={() => setZoomScale(1)}
                   title="Reset Fit Width"
-                  className="px-1.5 font-mono text-[11px] font-medium text-[var(--ink)]"
+                  className="px-1.5 font-mono text-[0.6875rem] font-medium text-[var(--ink)]"
                 >
                   {Math.round(zoomScale * 100)}%
                 </button>
@@ -622,7 +622,7 @@ export function PdfBookReader({
                       >
                         <span className="truncate font-medium">{item.title}</span>
                         {item.pageNumber && (
-                          <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
+                          <span className="shrink-0 font-mono text-[0.6875rem] text-[var(--ink-muted)]">
                             {item.pageNumber}
                           </span>
                         )}
@@ -861,7 +861,7 @@ export function PdfBookReader({
       {!zenMode && numPages > 0 && (
         <footer className="sticky bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 py-2 backdrop-blur-md">
           <div className="mx-auto flex max-w-4xl items-center gap-4">
-            <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+            <span className="shrink-0 font-mono text-[0.6875rem] font-medium text-[var(--ink-muted)]">
               {t.pdfReader.pageLabel} {currentPage} / {numPages}
             </span>
             <input
@@ -873,7 +873,7 @@ export function PdfBookReader({
               aria-label="Reading progress scrubber"
               className="h-1.5 w-full cursor-pointer accent-[var(--accent)]"
             />
-            <span className="w-10 shrink-0 text-right font-mono text-[11px] font-semibold text-[var(--accent)]">
+            <span className="w-10 shrink-0 text-right font-mono text-[0.6875rem] font-semibold text-[var(--accent)]">
               {progressPct}%
             </span>
           </div>

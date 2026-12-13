@@ -77,12 +77,12 @@ export function BookSidebar({
             <h2 className="font-serif text-base font-bold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
               {book.title}
             </h2>
-            <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
               {book.chapters.length} chapters · {book.totalReadingTime} min
             </p>
             {user && book.chapters.length > 0 && (
               <div className="mt-2">
-                <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-[var(--ink-muted)]">
+                <div className="mb-1 flex items-center justify-between font-mono text-[0.625rem] text-[var(--ink-muted)]">
                   <span>
                     {completedChapters}/{book.chapters.length} read
                   </span>
@@ -105,7 +105,7 @@ export function BookSidebar({
       <div className="flex-1 space-y-5 overflow-y-auto py-4">
         {groupedParts.map((group) => (
           <div key={group.part}>
-            <h3 className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <h3 className="mb-2 px-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
               {group.part}
             </h3>
             <ul className="space-y-1">
@@ -123,7 +123,7 @@ export function BookSidebar({
                       }`}
                     >
                       <span
-                        className={`mt-0.5 font-mono text-[11px] ${
+                        className={`mt-0.5 font-mono text-[0.6875rem] ${
                           isActive
                             ? "text-[var(--accent)]"
                             : "text-[var(--ink-muted)]"
@@ -137,7 +137,7 @@ export function BookSidebar({
                           <CheckCircle2 className="ml-1.5 inline h-3 w-3 text-[var(--accent)]" />
                         )}
                         {ch.status === "draft" && (
-                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                             Draft
                           </span>
                         )}

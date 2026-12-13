@@ -15,10 +15,12 @@ import { useLocale } from "./LocaleProvider";
 import { CommandSearch } from "./CommandSearch";
 import { AppearanceMenu } from "./AppearanceMenu";
 import { AccountMenu } from "./AccountMenu";
+import { useAccount } from "./AccountProvider";
 
 export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
   const pathname = usePathname();
   const { t } = useLocale();
+  const { user } = useAccount();
   const [searchOpen, setSearchOpen] = useState(false);
   const [writeMenuOpen, setWriteMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -49,7 +51,9 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
     { href: "/books", key: "books", label: t.nav.books, match: (p: string) => p.startsWith("/books") },
     { href: "/categories", key: "topics", label: t.nav.topics, match: (p: string) => p.startsWith("/categories") },
     { href: "/library", key: "library", label: t.nav.library, match: (p: string) => p.startsWith("/library") },
-    { href: "/radar", key: "radar", label: t.nav.radar, match: (p: string) => p.startsWith("/radar") },
+    ...(user?.isAdmin
+      ? [{ href: "/radar", key: "radar", label: t.nav.radar, match: (p: string) => p.startsWith("/radar") }]
+      : []),
     { href: "/interview", key: "interview", label: t.nav.interview, match: (p: string) => p.startsWith("/interview") },
   ];
 
@@ -59,10 +63,10 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
         <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-4 lg:gap-6">
             <Link href="/" className="flex shrink-0 items-center gap-2.5 group">
-              <span className="flex h-[32px] w-[32px] -rotate-2 items-center justify-center rounded-md border border-black/15 bg-[var(--accent)] font-serif text-[16px] font-bold text-white shadow-[2px_2px_0_0_var(--shadow-color)] transition-transform group-hover:rotate-0">
+              <span className="flex h-[32px] w-[32px] -rotate-2 items-center justify-center rounded-md border border-black/15 bg-[var(--accent)] font-serif text-[1rem] font-bold text-white shadow-[2px_2px_0_0_var(--shadow-color)] transition-transform group-hover:rotate-0">
                 {siteName.charAt(0).toUpperCase()}
               </span>
-              <span className="font-serif text-[20px] font-bold tracking-tight text-[var(--ink)]">
+              <span className="font-serif text-[1.25rem] font-bold tracking-tight text-[var(--ink)]">
                 {siteName}
               </span>
             </Link>
@@ -74,7 +78,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`shrink-0 whitespace-nowrap border-b-2 px-2.5 py-1.5 text-[14px] transition-colors ${
+                    className={`shrink-0 whitespace-nowrap border-b-2 px-2.5 py-1.5 text-[0.875rem] transition-colors ${
                       active
                         ? "border-[var(--accent)] font-semibold text-[var(--ink)]"
                         : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -92,11 +96,11 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={t.nav.search}
-              className="flex h-[32px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px] text-[var(--ink-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="flex h-[32px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[0.75rem] text-[var(--ink-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden xl:inline">{t.nav.search}</span>
-              <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-medium xl:inline-block">
+              <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[0.625rem] font-medium xl:inline-block">
                 ⌘K
               </kbd>
             </button>
@@ -105,7 +109,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
               <div className="inline-flex h-[32px] shrink-0 overflow-hidden whitespace-nowrap rounded-lg border border-black/15 bg-[var(--accent)] text-white shadow-[2px_2px_0_0_var(--shadow-color)] transition-colors hover:bg-[var(--accent-hover)]">
                 <Link
                   href="/write"
-                  className="inline-flex items-center gap-1.5 px-2.5 text-[12px] font-semibold"
+                  className="inline-flex items-center gap-1.5 px-2.5 text-[0.75rem] font-semibold"
                 >
                   <PenSquare className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{t.nav.write}</span>
@@ -130,7 +134,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
                     <FilePlus2 className="h-4 w-4 text-[var(--accent)]" />
                     <div>
                       <div className="font-medium">{t.nav.newPost}</div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">
+                      <div className="text-[0.6875rem] text-[var(--ink-muted)]">
                         {t.nav.newPostDesc}
                       </div>
                     </div>
@@ -143,7 +147,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
                     <BookOpen className="h-4 w-4 text-amber-700 dark:text-amber-400" />
                     <div>
                       <div className="font-medium">{t.nav.newBook}</div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">
+                      <div className="text-[0.6875rem] text-[var(--ink-muted)]">
                         {t.nav.newBookDesc}
                       </div>
                     </div>
@@ -156,7 +160,7 @@ export function Navbar({ siteName = "Folio" }: { siteName?: string }) {
                     <Upload className="h-4 w-4 text-teal-700 dark:text-teal-400" />
                     <div>
                       <div className="font-medium">{t.nav.uploadMedia}</div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">
+                      <div className="text-[0.6875rem] text-[var(--ink-muted)]">
                         {t.nav.uploadMediaDesc}
                       </div>
                     </div>
