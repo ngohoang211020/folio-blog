@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, FolderOpen, Home, PenSquare, Radio } from "lucide-react";
+import { BookOpen, FolderOpen, GraduationCap, Home, PenSquare, Radio } from "lucide-react";
 import { useLocale } from "./LocaleProvider";
 
 export function MobileBottomNav() {
@@ -14,7 +14,9 @@ export function MobileBottomNav() {
   if (
     pathname.startsWith("/library/read/") ||
     pathname.startsWith("/write") ||
-    pathname.startsWith("/edit/")
+    pathname.startsWith("/edit/") ||
+    pathname.startsWith("/interview/new") ||
+    pathname.startsWith("/interview/edit/")
   ) {
     return null;
   }
@@ -39,6 +41,12 @@ export function MobileBottomNav() {
       active: pathname.startsWith("/radar"),
     },
     {
+      href: "/interview",
+      label: t.nav.interview,
+      icon: GraduationCap,
+      active: pathname.startsWith("/interview"),
+    },
+    {
       href: "/library",
       label: t.nav.library,
       icon: FolderOpen,
@@ -57,7 +65,7 @@ export function MobileBottomNav() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-6">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -71,7 +79,7 @@ export function MobileBottomNav() {
               }`}
             >
               <Icon className={`h-4 w-4 ${tab.active ? "stroke-[2.25]" : ""}`} />
-              <span className="truncate max-w-[68px]">{tab.label}</span>
+              <span className="truncate max-w-[60px]">{tab.label}</span>
             </Link>
           );
         })}

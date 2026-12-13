@@ -235,6 +235,43 @@ if (fs.existsSync(radarFile)) {
   );
 }
 
+// 6. Interview Prep questions -> separate seed file (0004) so the content
+//    seed (0002) stays untouched once applied.
+const interviewDir = path.join(CONTENT_DIR, "interview");
+const INTERVIEW_OUT_FILE = path.join(ROOT, "migrations", "0004_interview_seed.sql");
+let interviewCount = 0;
+if (fs.existsSync(interviewDir)) {
+  const iLines = ["-- Auto-generated Interview Prep seed (idempotent)", ""];
+  const files = fs.readdirSync(interviewDir).filter((f) => f.endsWith(".md")).sort();
+  for (const file of files) {
+    const full = path.join(interviewDir, file);
+    const parsed = matter(fs.readFileSync(full, "utf8"));
+    const stat = fs.statSync(full);
+    const d = parsed.data || {};
+    const slug = path.basename(file, ".md");
+    const topic = d.topic || "core-java";
+    const kind = d.kind || (topic === "coding" ? "coding" : "concept");
+    const tags = Array.isArray(d.tags) ? d.tags.map((t) => String(t).trim()).filter(Boolean) : [];
+    const order = Number.isFinite(Number(d.order)) ? Number(d.order) : 0;
+    const createdAt = d.createdAt ? new Date(d.createdAt).toISOString() : stat.mtime.toISOString();
+    const updatedAt = d.updatedAt ? new Date(d.updatedAt).toISOString() : createdAt;
+    iLines.push(
+      `INSERT OR IGNORE INTO interview_questions (slug, title, topic, kind, difficulty, tags_json, spoken_answer, leetcode_url, complexity, sort_order, created_at, updated_at, content) VALUES (${sqlStr(
+        slug
+      )}, ${sqlStr(d.title || slug)}, ${sqlStr(topic)}, ${sqlStr(kind)}, ${sqlStr(
+        d.difficulty || "medium"
+      )}, ${sqlStr(JSON.stringify(tags))}, ${sqlStr(String(d.spokenAnswer || "").trim())}, ${sqlStr(
+        d.leetcodeUrl || null
+      )}, ${sqlStr(d.complexity || null)}, ${order}, ${sqlStr(createdAt)}, ${sqlStr(
+        updatedAt
+      )}, ${sqlStr(parsed.content.trimStart())});`
+    );
+    interviewCount += 1;
+  }
+  fs.writeFileSync(INTERVIEW_OUT_FILE, iLines.join("\n") + "\n", "utf8");
+  console.log(`Generated ${INTERVIEW_OUT_FILE}: ${interviewCount} interview questions.`);
+}
+
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
 fs.writeFileSync(OUT_FILE, lines.join("\n") + "\n", "utf8");
 console.log(

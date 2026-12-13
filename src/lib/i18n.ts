@@ -7,6 +7,7 @@ export interface Messages {
     topics: string;
     library: string;
     radar: string;
+    interview: string;
     search: string;
     write: string;
     newPost: string;
@@ -221,6 +222,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       topics: "Topics",
       library: "Library",
       radar: "Radar",
+      interview: "Interview",
       search: "Search…",
       write: "Write",
       newPost: "New Technical Post",
@@ -442,6 +444,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       topics: "Chủ đề",
       library: "Thư viện",
       radar: "Tự động",
+      interview: "Phỏng vấn",
       search: "Tìm bài…",
       write: "Viết bài",
       newPost: "Bài viết kỹ thuật mới",

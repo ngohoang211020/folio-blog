@@ -1,0 +1,50 @@
+import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/api-utils";
+import {
+  deleteInterviewQuestion,
+  getInterviewQuestion,
+  saveInterviewQuestion,
+} from "@/lib/interview-store";
+import type { InterviewQuestionInput } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ slug: string }> };
+
+export async function GET(_request: NextRequest, { params }: Ctx) {
+  try {
+    const { slug } = await params;
+    const question = await getInterviewQuestion(slug);
+    if (!question) {
+      return NextResponse.json({ error: "Question not found" }, { status: 404 });
+    }
+    return NextResponse.json({ question });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PUT(request: NextRequest, { params }: Ctx) {
+  try {
+    const { slug } = await params;
+    const body = (await request.json()) as InterviewQuestionInput;
+    const question = await saveInterviewQuestion({
+      ...body,
+      previousSlug: slug,
+      slug: body.slug ?? slug,
+    });
+    return NextResponse.json({ question });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(_request: NextRequest, { params }: Ctx) {
+  try {
+    const { slug } = await params;
+    await deleteInterviewQuestion(slug);
+    return NextResponse.json({ deleted: true, slug });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

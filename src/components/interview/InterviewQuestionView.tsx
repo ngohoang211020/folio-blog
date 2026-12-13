@@ -1,0 +1,197 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, ExternalLink, Gauge, PenSquare, Trash2 } from "lucide-react";
+import type { InterviewQuestion, InterviewQuestionMeta } from "@/lib/types";
+import { MarkdownRenderer } from "../markdown/MarkdownRenderer";
+import { useLocale } from "../LocaleProvider";
+import { interviewStrings } from "./interview-i18n";
+import { DifficultyBadge, MarkButtons, SpeakButton, SpeechSettings, TopicBadge } from "./InterviewBits";
+import { useInterviewMarks } from "./useInterviewMarks";
+import { toSpeakableText, useSpeech } from "./useSpeech";
+
+export function InterviewQuestionView({
+  question,
+  prev,
+  next,
+  readOnly,
+}: {
+  question: InterviewQuestion;
+  prev: InterviewQuestionMeta | null;
+  next: InterviewQuestionMeta | null;
+  readOnly: boolean;
+}) {
+  const { locale } = useLocale();
+  const s = interviewStrings(locale);
+  const speech = useSpeech();
+  const router = useRouter();
+  const { marks, setMark } = useInterviewMarks();
+  const [deleting, setDeleting] = useState(false);
+
+  const onDelete = async () => {
+    if (!window.confirm(s.deleteConfirm)) return;
+    setDeleting(true);
+    const res = await fetch(`/api/interview/${question.slug}`, { method: "DELETE" });
+    if (res.ok) {
+      router.push("/interview");
+      router.refresh();
+    } else {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8 pb-24 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+        <Link href="/interview" className="inline-flex items-center gap-1 hover:text-[var(--ink)]">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {s.back}
+        </Link>
+        {!readOnly && (
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/interview/edit/${question.slug}`}
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 hover:text-[var(--ink)]"
+            >
+              <PenSquare className="h-3.5 w-3.5" />
+              {s.edit}
+            </Link>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={onDelete}
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 hover:border-rose-500 hover:text-rose-600 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {s.delete}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <header className="mb-6 border-b border-dashed border-[var(--border)] pb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <TopicBadge topic={question.topic} locale={locale} />
+          <DifficultyBadge level={question.difficulty} s={s} />
+          <span className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--ink-muted)]">
+            {question.kind === "coding" ? s.kindCoding : s.kindConcept}
+          </span>
+          {question.tags.map((tag) => (
+            <span key={tag} className="text-[11px] text-[var(--ink-muted)]">
+              #{tag}
+            </span>
+          ))}
+        </div>
+        <h1 className="font-serif text-2xl font-bold leading-tight tracking-tight text-[var(--ink)] sm:text-4xl">
+          {question.title}
+        </h1>
+        {(question.leetcodeUrl || question.complexity) && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--ink-muted)]">
+            {question.leetcodeUrl && (
+              <a
+                href={question.leetcodeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {s.leetcode}
+              </a>
+            )}
+            {question.complexity && (
+              <span className="inline-flex items-center gap-1">
+                <Gauge className="h-3.5 w-3.5" />
+                {s.complexity}: <code className="font-mono">{question.complexity}</code>
+              </span>
+            )}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <SpeakButton
+            id="question"
+            text={question.title}
+            label={s.listenQuestion}
+            speech={speech}
+            s={s}
+          />
+          <MarkButtons
+            mark={marks[question.slug]}
+            onChange={(m) => setMark(question.slug, m)}
+            s={s}
+          />
+        </div>
+        <div className="mt-3">
+          <SpeechSettings speech={speech} s={s} />
+        </div>
+      </header>
+
+      {question.spokenAnswer && (
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]">
+              {s.spokenAnswer}
+            </h2>
+            <SpeakButton
+              id="spoken"
+              text={question.spokenAnswer}
+              label={s.listenAnswer}
+              speech={speech}
+              s={s}
+              variant="solid"
+            />
+          </div>
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--ink)]">
+            {question.spokenAnswer}
+          </p>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+            {s.fullAnswer}
+          </h2>
+          <SpeakButton
+            id="full"
+            text={toSpeakableText(question.content)}
+            label={s.listenFull}
+            speech={speech}
+            s={s}
+          />
+        </div>
+        <MarkdownRenderer content={question.content} textSize="base" />
+      </section>
+
+      <nav className="mt-12 grid grid-cols-2 gap-3 border-t border-dashed border-[var(--border)] pt-6">
+        {prev ? (
+          <Link
+            href={`/interview/${prev.slug}`}
+            className="paper-card rounded-xl p-3 text-sm hover:border-[var(--accent)]"
+          >
+            <div className="mb-1 inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+              <ArrowLeft className="h-3 w-3" /> {s.prev}
+            </div>
+            <div className="line-clamp-2 font-semibold text-[var(--ink)]">{prev.title}</div>
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <Link
+            href={`/interview/${next.slug}`}
+            className="paper-card rounded-xl p-3 text-right text-sm hover:border-[var(--accent)]"
+          >
+            <div className="mb-1 inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+              {s.next} <ArrowRight className="h-3 w-3" />
+            </div>
+            <div className="line-clamp-2 font-semibold text-[var(--ink)]">{next.title}</div>
+          </Link>
+        ) : (
+          <span />
+        )}
+      </nav>
+    </main>
+  );
+}
