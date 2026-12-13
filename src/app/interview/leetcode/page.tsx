@@ -3,6 +3,7 @@ import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { loadInterviewBank } from "@/lib/interview-store";
 import { LeetcodeClient } from "@/components/interview/LeetcodeClient";
+import { PLAYGROUND_SLUGS } from "@/lib/leetcode-playground";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function LeetcodePage({
       pattern={valid}
       readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
       draftCount={draftCount}
+      playgroundSlugs={PLAYGROUND_SLUGS}
     />
   );
 }

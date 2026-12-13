@@ -4,6 +4,7 @@ import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewQuestion, loadInterviewBank } from "@/lib/interview-store";
 import { InterviewQuestionView } from "@/components/interview/InterviewQuestionView";
+import { getPlaygroundSpec } from "@/lib/leetcode-playground";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export default async function InterviewQuestionPage({ params }: Props) {
       next={next}
       readOnly={isReadOnlyMode() || !isAdmin}
       draftCount={draftCount}
+      hasPlayground={getPlaygroundSpec(question.slug) !== null}
     />
   );
 }

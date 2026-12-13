@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, ExternalLink, Mic, Plus, RotateCcw } from "lucide-react";
+import { CheckCircle2, Circle, Code2, ExternalLink, Mic, Plus, RotateCcw } from "lucide-react";
 import { parseLeetcodeTitle } from "@/lib/interview-topics";
 import type { InterviewDifficulty, InterviewQuestionMeta } from "@/lib/types";
 import { useLocale } from "../LocaleProvider";
@@ -25,11 +25,14 @@ export function LeetcodeClient({
   pattern,
   readOnly,
   draftCount,
+  playgroundSlugs = [],
 }: {
   questions: InterviewQuestionMeta[];
   pattern?: string;
   readOnly: boolean;
   draftCount?: number;
+  /** Problems with a runnable Java playground (/interview/leetcode/<slug>). */
+  playgroundSlugs?: string[];
 }) {
   const { locale } = useLocale();
   const s = interviewStrings(locale);
@@ -208,19 +211,28 @@ export function LeetcodeClient({
                   <span className={`hidden text-sm font-semibold md:block ${DIFF_COLORS[q.difficulty]}`}>
                     {s[q.difficulty]}
                   </span>
-                  {q.leetcodeUrl ? (
-                    <a
-                      href={q.leetcodeUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={s.leetcode}
-                      className="justify-self-end text-[var(--ink-muted)] hover:text-[var(--accent)]"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  ) : (
-                    <span />
-                  )}
+                  <div className="flex items-center gap-2 justify-self-end">
+                    {playgroundSlugs.includes(q.slug) && (
+                      <Link
+                        href={`/interview/leetcode/${q.slug}`}
+                        title="Playground"
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-1.5 py-1 text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      >
+                        <Code2 className="h-4 w-4" />
+                      </Link>
+                    )}
+                    {q.leetcodeUrl && (
+                      <a
+                        href={q.leetcodeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={s.leetcode}
+                        className="text-[var(--ink-muted)] hover:text-[var(--accent)]"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
                 </li>
               );
             })}

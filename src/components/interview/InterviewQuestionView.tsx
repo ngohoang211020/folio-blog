@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Gauge, PenSquare, Radar, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Code2, ExternalLink, Gauge, PenSquare, Radar, Trash2 } from "lucide-react";
 import type { InterviewQuestion, InterviewQuestionMeta } from "@/lib/types";
 import { getInterviewTopic } from "@/lib/interview-topics";
 import { InterviewShell } from "./InterviewShell";
@@ -21,8 +21,11 @@ export function InterviewQuestionView({
   readOnly,
   draftCount,
   questions,
+  hasPlayground = false,
 }: {
   questions: InterviewQuestionMeta[];
+  /** A runnable Java playground exists at /interview/leetcode/<slug>. */
+  hasPlayground?: boolean;
   question: InterviewQuestion;
   prev: InterviewQuestionMeta | null;
   next: InterviewQuestionMeta | null;
@@ -186,6 +189,15 @@ export function InterviewQuestionView({
           </div>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          {hasPlayground && (
+            <Link
+              href={`/interview/leetcode/${question.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-black/15 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-[2px_2px_0_0_var(--shadow-color)] hover:bg-emerald-700"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              {locale === "vi" ? "Mở playground (code & chạy test)" : "Open playground (code & run tests)"}
+            </Link>
+          )}
           <SpeakButton
             id="question"
             text={question.title}

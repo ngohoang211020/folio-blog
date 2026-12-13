@@ -559,7 +559,7 @@ html.dark .shiki span {
 }
 @media (min-width: 48rem) {
   .lc-row {
-    grid-template-columns: 40px 56px minmax(0, 1fr) 200px 84px 36px;
+    grid-template-columns: 40px 56px minmax(0, 1fr) 200px 84px 64px;
   }
 }
 .lc-row.lc-head {
@@ -568,5 +568,33 @@ html.dark .shiki span {
 @media (min-width: 48rem) {
   .lc-row.lc-head {
     display: grid;
+  }
+}
+
+/* LeetCode playground: problem/walkthrough pane + editor/results, side by side on wide screens */
+.playground-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.playground-pane {
+  max-height: 60vh;
+}
+.playground-editor {
+  height: 420px;
+}
+.playground-editor .cm-editor {
+  height: 100%;
+}
+@media (min-width: 80rem) {
+  .playground-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .playground-pane {
+    max-height: calc(100vh - 12rem);
+  }
+  .playground-editor {
+    height: 480px;
   }
 }
