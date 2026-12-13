@@ -78,3 +78,46 @@ export function parseLeetcodeTitle(title: string): { number?: number; name: stri
   const m = title.match(/^LeetCode\s+(\d+)\s*[—–-]\s*(.+)$/i);
   return m ? { number: Number(m[1]), name: m[2].trim() } : { name: title };
 }
+
+/**
+ * Hand-picked study sites. Link-only: these are commercial / copyrighted
+ * question banks without feeds, so the Interview Radar does not scrape them.
+ */
+export interface InterviewReference {
+  name: string;
+  url: string;
+  note: { en: string; vi: string };
+  topics: InterviewTopic[];
+}
+
+export const INTERVIEW_REFERENCES: InterviewReference[] = [
+  {
+    name: "Refactoring.Guru — Design Patterns",
+    url: "https://refactoring.guru/design-patterns",
+    note: { en: "Illustrated GoF patterns with Java examples", vi: "GoF patterns có hình minh hoạ + ví dụ Java" },
+    topics: ["design-patterns"],
+  },
+  {
+    name: "roadmap.sh — System Design",
+    url: "https://roadmap.sh/system-design",
+    note: { en: "Topic map to check coverage", vi: "Roadmap để check độ phủ kiến thức" },
+    topics: ["system-design", "microservices", "messaging", "resilience", "backend"],
+  },
+  {
+    name: "Hello Interview",
+    url: "https://www.hellointerview.com/",
+    note: { en: "System design breakdowns + mock interviews", vi: "Phân tích system design + mock interview" },
+    topics: ["system-design", "microservices", "behavioral"],
+  },
+  {
+    name: "Aced — Interview questions",
+    url: "https://www.aced.io/questions",
+    note: { en: "Question bank to self-test", vi: "Bộ câu hỏi để tự kiểm tra" },
+    topics: ["core-java", "spring", "database", "system-design", "behavioral"],
+  },
+];
+
+export function referencesForTopic(topic?: string): InterviewReference[] {
+  if (!topic) return INTERVIEW_REFERENCES;
+  return INTERVIEW_REFERENCES.filter((r) => (r.topics as string[]).includes(topic));
+}

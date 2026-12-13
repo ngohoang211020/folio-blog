@@ -481,15 +481,45 @@ html.dark .shiki span {
 .interview-layout {
   display: block;
 }
-.interview-sidebar {
+.interview-sidebar,
+.interview-resizer {
   display: none;
 }
 @media (min-width: 64rem) {
   .interview-layout {
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr);
-    column-gap: 2.5rem;
+    grid-template-columns: var(--interview-sidebar-w, 272px) 1.25rem minmax(0, 1fr);
+    column-gap: 0.75rem;
     align-items: start;
+  }
+  .interview-resizer {
+    display: flex;
+    justify-content: center;
+    position: sticky;
+    top: 84px;
+    height: calc(100vh - 104px);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .interview-resizer::before {
+    content: "";
+    width: 1px;
+    height: 100%;
+    background: var(--border);
+    transition: background 0.15s, width 0.15s;
+  }
+  .interview-resizer:hover::before,
+  .interview-resizer:focus-visible::before,
+  .interview-resizer[data-dragging="true"]::before {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .interview-layout[data-resizing="true"] {
+    cursor: col-resize;
+    user-select: none;
   }
   .interview-sidebar {
     display: block;

@@ -24,10 +24,12 @@ export function LeetcodeClient({
   questions,
   pattern,
   readOnly,
+  draftCount,
 }: {
   questions: InterviewQuestionMeta[];
   pattern?: string;
   readOnly: boolean;
+  draftCount?: number;
 }) {
   const { locale } = useLocale();
   const s = interviewStrings(locale);
@@ -57,6 +59,7 @@ export function LeetcodeClient({
 
   return (
     <InterviewShell
+      draftCount={draftCount}
       questions={questions}
       active={{ section: "leetcode", pattern }}
       activeLabel={pattern ? `#${pattern}` : s.allProblems}

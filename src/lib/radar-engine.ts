@@ -575,7 +575,7 @@ function decodeEntities(text: string): string {
     .replace(/&#39;|&apos;/gi, "'");
 }
 
-function stripHtmlToPlainText(raw: string): string {
+export function stripHtmlToPlainText(raw: string): string {
   const decoded = decodeEntities(raw);
   const noScripts = decoded
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -613,7 +613,7 @@ function extractAtomLink(block: string): string {
   return decodeEntities(extractTagValue(block, ["link", "id"])).trim();
 }
 
-interface ParsedFeedItem {
+export interface ParsedFeedItem {
   title: string;
   url: string;
   summary: string;
@@ -672,7 +672,7 @@ function parseFeedXml(xml: string, source: RadarSource): ParsedFeedItem[] {
   return items;
 }
 
-async function fetchTextSafe(rawUrl: string): Promise<string> {
+export async function fetchTextSafe(rawUrl: string): Promise<string> {
   assertSafePublicUrl(rawUrl);
   const res = await fetch(rawUrl, {
     headers: {
@@ -698,7 +698,7 @@ async function fetchTextSafe(rawUrl: string): Promise<string> {
   return text;
 }
 
-async function fetchSourceItems(source: RadarSource): Promise<ParsedFeedItem[]> {
+export async function fetchSourceItems(source: RadarSource): Promise<ParsedFeedItem[]> {
   const body = await fetchTextSafe(source.url);
   const limit = source.maxItems ?? 4;
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewTopic } from "@/lib/interview-topics";
-import { listInterviewQuestions } from "@/lib/interview-store";
+import { loadInterviewBank } from "@/lib/interview-store";
 import { InterviewClient } from "@/components/interview/InterviewClient";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +17,14 @@ export default async function InterviewPage({
 }) {
   const { topic } = await searchParams;
   const valid = topic && topic !== "coding" && getInterviewTopic(topic) ? topic : undefined;
-  const questions = await listInterviewQuestions();
+  const { questions, draftCount } = await loadInterviewBank();
   return (
     <InterviewClient
       key={valid ?? "all"}
       questions={questions}
       topic={valid}
       readOnly={isReadOnlyMode()}
+      draftCount={draftCount}
     />
   );
 }

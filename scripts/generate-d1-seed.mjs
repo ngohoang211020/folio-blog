@@ -248,6 +248,8 @@ if (fs.existsSync(interviewDir)) {
     const parsed = matter(fs.readFileSync(full, "utf8"));
     const stat = fs.statSync(full);
     const d = parsed.data || {};
+    // Unreviewed Interview Radar drafts are never seeded into D1.
+    if (d.status === "draft") continue;
     const slug = path.basename(file, ".md");
     const topic = d.topic || "core-java";
     const kind = d.kind || (topic === "coding" ? "coding" : "concept");

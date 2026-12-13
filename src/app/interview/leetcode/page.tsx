@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isReadOnlyMode } from "@/lib/content-fs";
-import { listInterviewQuestions } from "@/lib/interview-store";
+import { loadInterviewBank } from "@/lib/interview-store";
 import { LeetcodeClient } from "@/components/interview/LeetcodeClient";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function LeetcodePage({
   searchParams: Promise<{ pattern?: string }>;
 }) {
   const { pattern } = await searchParams;
-  const questions = await listInterviewQuestions();
+  const { questions, draftCount } = await loadInterviewBank();
   const valid =
     pattern && questions.some((q) => q.kind === "coding" && q.tags.includes(pattern))
       ? pattern
@@ -26,6 +26,7 @@ export default async function LeetcodePage({
       questions={questions}
       pattern={valid}
       readOnly={isReadOnlyMode()}
+      draftCount={draftCount}
     />
   );
 }

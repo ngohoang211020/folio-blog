@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Mic, Plus } from "lucide-react";
-import { getInterviewTopic, QUESTION_TOPICS } from "@/lib/interview-topics";
+import { getInterviewTopic, QUESTION_TOPICS, referencesForTopic } from "@/lib/interview-topics";
 import type { InterviewQuestionMeta } from "@/lib/types";
 import { useLocale } from "../LocaleProvider";
 import { interviewStrings } from "./interview-i18n";
@@ -18,10 +18,12 @@ export function InterviewClient({
   questions,
   topic,
   readOnly,
+  draftCount,
 }: {
   questions: InterviewQuestionMeta[];
   topic?: string;
   readOnly: boolean;
+  draftCount?: number;
 }) {
   const { locale } = useLocale();
   const s = interviewStrings(locale);
@@ -32,6 +34,7 @@ export function InterviewClient({
   const [practicing, setPracticing] = useState(false);
 
   const topicInfo = topic ? getInterviewTopic(topic) : undefined;
+  const references = referencesForTopic(topicInfo?.slug);
   const scope = useMemo(
     () =>
       questions.filter((q) => q.kind !== "coding" && (!topicInfo || q.topic === topicInfo.slug)),
@@ -55,6 +58,7 @@ export function InterviewClient({
 
   return (
     <InterviewShell
+      draftCount={draftCount}
       questions={questions}
       active={{ section: "questions", topic: topicInfo?.slug }}
       activeLabel={topicInfo ? topicInfo.label[locale] : s.allQuestions}
@@ -79,6 +83,25 @@ export function InterviewClient({
             <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
               {s.questionsSubtitle}
             </p>
+            {references.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="font-mono font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+                  {s.references}
+                </span>
+                {references.map((r) => (
+                  <a
+                    key={r.url}
+                    href={r.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={r.note[locale]}
+                    className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    {r.name.split(" — ")[0]} ↗
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button

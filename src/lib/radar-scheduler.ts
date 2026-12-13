@@ -1,4 +1,5 @@
 import { isReadOnlyMode } from "./content-fs";
+import { runInterviewRadarIfDue } from "./interview-radar";
 import { getRadarConfig, runRadarFetch } from "./radar-engine";
 
 declare global {
@@ -12,13 +13,15 @@ async function checkAndRunIfDue(): Promise<void> {
   if (isReadOnlyMode()) return;
   try {
     const config = await getRadarConfig();
-    if (!config.enabled) return;
-
-    const now = Date.now();
     const nextDue = config.nextRunAt ? new Date(config.nextRunAt).getTime() : 0;
-    if (!nextDue || now >= nextDue) {
+    if (config.enabled && (!nextDue || Date.now() >= nextDue)) {
       await runRadarFetch("interval");
     }
+  } catch {
+    // Non-fatal background check
+  }
+  try {
+    await runInterviewRadarIfDue("interval");
   } catch {
     // Non-fatal background check
   }

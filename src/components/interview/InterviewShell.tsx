@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Code2, GraduationCap, MessagesSquare } from "lucide-react";
+import { ChevronDown, Code2, GraduationCap, Inbox, MessagesSquare } from "lucide-react";
 import { INTERVIEW_GROUPS, QUESTION_TOPICS } from "@/lib/interview-topics";
 import type { InterviewMark, InterviewQuestionMeta } from "@/lib/types";
 import { useLocale } from "../LocaleProvider";
@@ -10,7 +10,7 @@ import { interviewStrings } from "./interview-i18n";
 import { useInterviewMarks } from "./useInterviewMarks";
 
 export interface ShellActive {
-  section: "questions" | "leetcode";
+  section: "questions" | "leetcode" | "inbox";
   topic?: string;
   pattern?: string;
 }
@@ -46,10 +46,12 @@ export function topPatterns(questions: InterviewQuestionMeta[]): [string, number
 function SidebarNav({
   questions,
   active,
+  draftCount,
   onNavigate,
 }: {
   questions: InterviewQuestionMeta[];
   active: ShellActive;
+  draftCount?: number;
   onNavigate?: () => void;
 }) {
   const { locale } = useLocale();
@@ -138,24 +140,115 @@ function SidebarNav({
           ))}
         </div>
       </div>
+      <div>
+        <Link
+          href="/interview/inbox"
+          onClick={onNavigate}
+          className={item(active.section === "inbox")}
+        >
+          <Inbox className="h-4 w-4 shrink-0" />
+          <span className="font-semibold">{s.navInbox}</span>
+          {draftCount ? (
+            <span className="interview-nav-count rounded-full bg-[var(--accent)] px-1.5 font-mono text-[10px] font-bold text-white">
+              {draftCount}
+            </span>
+          ) : null}
+        </Link>
+      </div>
     </nav>
   );
+}
+
+const SIDEBAR_KEY = "folio-interview-sidebar-w";
+const SIDEBAR_DEFAULT = 272;
+const SIDEBAR_MIN = 200;
+const SIDEBAR_MAX = 480;
+const clampWidth = (w: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(w)));
+
+/** Drag-to-resize sidebar width, persisted in localStorage. */
+function useSidebarWidth() {
+  const [width, setWidth] = useState(SIDEBAR_DEFAULT);
+  const [dragging, setDragging] = useState(false);
+  const layoutRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(SIDEBAR_KEY));
+    if (saved) setWidth(clampWidth(saved));
+  }, []);
+
+  const commit = useCallback((w: number) => {
+    const next = clampWidth(w);
+    setWidth(next);
+    try {
+      window.localStorage.setItem(SIDEBAR_KEY, String(next));
+    } catch {
+      /* storage full / private mode */
+    }
+  }, []);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const left = layoutRef.current?.getBoundingClientRect().left ?? 0;
+      const handle = e.currentTarget;
+      handle.setPointerCapture(e.pointerId);
+      setDragging(true);
+      let last = width;
+      const move = (ev: PointerEvent) => {
+        last = clampWidth(ev.clientX - left);
+        setWidth(last);
+      };
+      const up = () => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+        setDragging(false);
+        commit(last);
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    },
+    [width, commit]
+  );
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.shiftKey ? 48 : 16;
+      if (e.key === "ArrowLeft") commit(width - step);
+      else if (e.key === "ArrowRight") commit(width + step);
+      else if (e.key === "Home") commit(SIDEBAR_MIN);
+      else if (e.key === "End") commit(SIDEBAR_MAX);
+      else return;
+      e.preventDefault();
+    },
+    [width, commit]
+  );
+
+  const reset = useCallback(() => commit(SIDEBAR_DEFAULT), [commit]);
+
+  return { width, dragging, layoutRef, onPointerDown, onKeyDown, reset };
 }
 
 export function InterviewShell({
   questions,
   active,
   activeLabel,
+  draftCount,
   children,
 }: {
   questions: InterviewQuestionMeta[];
   active: ShellActive;
   activeLabel?: string;
+  /** Unreviewed Interview Radar drafts, shown as a badge on "Radar inbox". */
+  draftCount?: number;
   children: React.ReactNode;
 }) {
   const { locale } = useLocale();
   const s = interviewStrings(locale);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const sidebar = useSidebarWidth();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
@@ -197,13 +290,19 @@ export function InterviewShell({
             <SidebarNav
               questions={questions}
               active={active}
+              draftCount={draftCount}
               onNavigate={() => setMobileOpen(false)}
             />
           </div>
         )}
       </div>
 
-      <div className="interview-layout">
+      <div
+        ref={sidebar.layoutRef}
+        className="interview-layout"
+        data-resizing={sidebar.dragging || undefined}
+        style={{ ["--interview-sidebar-w" as string]: `${sidebar.width}px` } as React.CSSProperties}
+      >
         <aside className="interview-sidebar">
           <div>
             <Link
@@ -213,9 +312,24 @@ export function InterviewShell({
               <GraduationCap className="h-4 w-4" />
               {s.eyebrow}
             </Link>
-            <SidebarNav questions={questions} active={active} />
+            <SidebarNav questions={questions} active={active} draftCount={draftCount} />
           </div>
         </aside>
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={s.resizeSidebar}
+          aria-valuemin={SIDEBAR_MIN}
+          aria-valuemax={SIDEBAR_MAX}
+          aria-valuenow={sidebar.width}
+          tabIndex={0}
+          title={s.resizeSidebar}
+          className="interview-resizer"
+          data-dragging={sidebar.dragging || undefined}
+          onPointerDown={sidebar.onPointerDown}
+          onKeyDown={sidebar.onKeyDown}
+          onDoubleClick={sidebar.reset}
+        />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import {
   deleteInterviewQuestion,
   getInterviewQuestion,
   saveInterviewQuestion,
+  setInterviewQuestionStatus,
 } from "@/lib/interview-store";
 import type { InterviewQuestionInput } from "@/lib/types";
 
@@ -44,6 +45,19 @@ export async function DELETE(_request: NextRequest, { params }: Ctx) {
     const { slug } = await params;
     await deleteInterviewQuestion(slug);
     return NextResponse.json({ deleted: true, slug });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+/** Publish / unpublish: `{ "status": "published" | "draft" }`. */
+export async function PATCH(request: NextRequest, { params }: Ctx) {
+  try {
+    const { slug } = await params;
+    const body = (await request.json()) as { status?: string };
+    const status = body.status === "draft" ? "draft" : "published";
+    const question = await setInterviewQuestionStatus(slug, status);
+    return NextResponse.json({ question });
   } catch (error) {
     return handleApiError(error);
   }
