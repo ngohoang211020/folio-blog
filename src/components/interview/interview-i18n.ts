@@ -10,6 +10,8 @@ const STRINGS = {
     patterns: "Patterns",
     menu: "Menu",
     navInbox: "Radar inbox",
+    collapse: "Collapse",
+    expand: "Expand",
     resizeSidebar: "Drag to resize · double-click to reset",
     questionsTitle: "Interview questions",
     questionsSubtitle:
@@ -152,6 +154,8 @@ const STRINGS = {
     patterns: "Dạng bài",
     menu: "Danh mục",
     navInbox: "Radar inbox",
+    collapse: "Thu gọn",
+    expand: "Mở rộng",
     resizeSidebar: "Kéo để đổi độ rộng · double-click để reset",
     questionsTitle: "Câu hỏi phỏng vấn",
     questionsSubtitle:

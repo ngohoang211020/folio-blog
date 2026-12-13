@@ -68,7 +68,7 @@ function BadgeChip({ badge }: { badge: ContentBadge }) {
     );
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--ink-muted)]">
       {icon}
       {badge}
     </span>
@@ -200,7 +200,7 @@ export function HomeFeed({
           <button
             type="button"
             onClick={() => setSelectedCategory("all")}
-            className={`shrink-0 rounded-lg border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+            className={`shrink-0 rounded-lg border px-2.5 py-1 text-[0.75rem] font-semibold transition-colors ${
               selectedCategory === "all"
                 ? "border-black/15 bg-[var(--accent)] text-white shadow-[2px_2px_0_0_var(--shadow-color)]"
                 : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
@@ -219,7 +219,7 @@ export function HomeFeed({
                 onClick={() => setSelectedCategory(cat.slug)}
                 className={`${
                   mobileCollapsed ? "hidden md:inline-flex" : "inline-flex"
-                } shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                } shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.75rem] font-medium transition-colors ${
                   active
                     ? "border-black/15 bg-[var(--accent)] font-semibold text-white shadow-[2px_2px_0_0_var(--shadow-color)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
@@ -239,7 +239,7 @@ export function HomeFeed({
               type="button"
               onClick={() => setShowAllTopicsMobile((v) => !v)}
               aria-expanded={showAllTopicsMobile}
-              className="inline-flex shrink-0 items-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[var(--accent)] md:hidden"
+              className="inline-flex shrink-0 items-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[0.75rem] font-semibold text-[var(--accent)] md:hidden"
             >
               {showAllTopicsMobile ? "−" : `+${categories.length - 5}`}
             </button>
@@ -443,7 +443,7 @@ export function HomeFeed({
                             </span>
 
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                              className={`rounded px-1.5 py-0.5 font-mono text-[0.625rem] font-bold uppercase ${
                                 post.lang === "vi"
                                   ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                                   : "border border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)]"
@@ -453,29 +453,29 @@ export function HomeFeed({
                             </span>
 
                             {post.series && post.part && (
-                              <span className="rounded-md border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                              <span className="rounded-md border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--accent)]">
                                 {post.series} · Part {post.part}
                               </span>
                             )}
                             {(post.autoFetched || post.sourceName) && (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--ink-muted)]">
                                 <Radio className="h-2.5 w-2.5 text-[var(--accent)]" />
                                 {t.nav.radar} · {post.sourceName ?? "Feed"}
                               </span>
                             )}
                             {post.status === "draft" && (
-                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                                 {t.editor.draft}
                               </span>
                             )}
                             {user && isRead && (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[0.625rem] font-bold text-[var(--accent)]">
                                 <CheckCircle2 className="h-3 w-3" />
                                 {t.account.completedBadge}
                               </span>
                             )}
                             {user && !isRead && pct > 0 && entry?.manualStatus !== "unread" && (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-muted)]">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[0.625rem] font-semibold text-[var(--ink-muted)]">
                                 {pct}%
                               </span>
                             )}
@@ -498,7 +498,7 @@ export function HomeFeed({
                               {post.tags.slice(0, 3).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="rounded-md bg-[var(--surface-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-muted)]"
+                                  className="rounded-md bg-[var(--surface-soft)] px-2 py-0.5 font-mono text-[0.6875rem] text-[var(--ink-muted)]"
                                 >
                                   #{tag}
                                 </span>
@@ -574,7 +574,7 @@ export function HomeFeed({
                 aria-label="Pagination"
                 className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[var(--border)] pt-6 text-xs"
               >
-                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono text-[0.6875rem] text-[var(--ink-muted)]">
                   {t.feed.showing} {startIdx + 1}–{endIdx} {t.feed.of} {filteredPosts.length}
                 </span>
 
@@ -638,7 +638,7 @@ export function HomeFeed({
                     {t.account.readProgressTitle}
                   </h3>
                   {user && (
-                    <span className="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                    <span className="font-mono text-[0.6875rem] font-semibold text-[var(--accent)]">
                       @{user.username}
                     </span>
                   )}
@@ -669,7 +669,7 @@ export function HomeFeed({
                         }}
                       />
                     </div>
-                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[0.6875rem]">
                       <button
                         type="button"
                         onClick={() => setReadFilter("read")}
@@ -678,7 +678,7 @@ export function HomeFeed({
                         <div className="font-mono font-bold text-[var(--ink)]">
                           {progressSummary.readCount}
                         </div>
-                        <div className="text-[10px] text-[var(--ink-muted)]">
+                        <div className="text-[0.625rem] text-[var(--ink-muted)]">
                           {t.account.read}
                         </div>
                       </button>
@@ -690,7 +690,7 @@ export function HomeFeed({
                         <div className="font-mono font-bold text-[var(--ink)]">
                           {progressSummary.inProgressCount}
                         </div>
-                        <div className="text-[10px] text-[var(--ink-muted)]">
+                        <div className="text-[0.625rem] text-[var(--ink-muted)]">
                           {t.account.inProgress}
                         </div>
                       </button>
@@ -702,7 +702,7 @@ export function HomeFeed({
                         <div className="font-mono font-bold text-[var(--ink)]">
                           {progressSummary.unreadCount}
                         </div>
-                        <div className="text-[10px] text-[var(--ink-muted)]">
+                        <div className="text-[0.625rem] text-[var(--ink-muted)]">
                           {t.account.unread}
                         </div>
                       </button>
@@ -799,10 +799,10 @@ export function HomeFeed({
                         />
                         <div className="min-w-0 flex-1 p-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                            <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                               {categoryMap.get(book.category)?.name ?? book.category}
                             </span>
-                            <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                            <span className="font-mono text-[0.6875rem] text-[var(--ink-muted)]">
                               {book.chapters.length} ch
                             </span>
                           </div>
@@ -845,7 +845,7 @@ export function HomeFeed({
                         <CategoryIcon icon={cat.icon} className="h-3.5 w-3.5" />
                       </span>
                       <span>{cat.name}</span>
-                      <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      <span className="font-mono text-[0.625rem] text-[var(--ink-muted)]">
                         {cat.postCount + cat.bookCount}
                       </span>
                     </Link>

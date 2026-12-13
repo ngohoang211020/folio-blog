@@ -4,6 +4,7 @@ import {
   buildSessionCookieOptions,
   createSessionToken,
   registerUser,
+  withAdminFlag,
 } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
     };
     const user = await registerUser(body);
     const token = await createSessionToken(user.id);
-    const response = NextResponse.json({ user }, { status: 201 });
+    const response = NextResponse.json({ user: await withAdminFlag(user) }, { status: 201 });
     response.cookies.set({
       ...buildSessionCookieOptions(request),
       value: token,

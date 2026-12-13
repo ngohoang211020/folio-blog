@@ -148,7 +148,7 @@ export default function RootLayout({
                       ~ hand-kept engineering notebook &amp; book shelf
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 font-mono text-[11px]">
+                  <div className="flex items-center gap-3 font-mono text-[0.6875rem]">
                     <span>Markdown</span>
                     <span>·</span>
                     <span>Mermaid</span>

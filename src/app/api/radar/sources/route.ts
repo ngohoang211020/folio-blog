@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { requireAdmin } from "@/lib/admin-auth";
 import { addCustomRadarSource, removeRadarSource } from "@/lib/radar-engine";
 import type { RadarSourceType } from "@/lib/types";
 
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const body = (await request.json()) as {
       name: string;
       url: string;
@@ -27,6 +30,8 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const id = request.nextUrl.searchParams.get("id");
     if (!id) {
       return NextResponse.json({ error: "Missing source id" }, { status: 400 });

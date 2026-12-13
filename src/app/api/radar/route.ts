@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getCategories, isReadOnlyMode } from "@/lib/content-fs";
 import { getRadarConfig, isRadarRunning, saveRadarConfig } from "@/lib/radar-engine";
 import type { RadarConfig } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const [config, categories] = await Promise.all([
       getRadarConfig(),
       getCategories(),
@@ -25,6 +28,8 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const body = (await request.json()) as Partial<
       Pick<
         RadarConfig,

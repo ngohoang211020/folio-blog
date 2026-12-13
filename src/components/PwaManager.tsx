@@ -108,14 +108,14 @@ export function PwaManager() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-[var(--ink)]">{t.pwa.installTitle}</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-muted)]">
+              <p className="mt-0.5 text-[0.6875rem] leading-snug text-[var(--ink-muted)]">
                 {t.pwa.installDesc}
               </p>
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--accent-hover)]"
+                  className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[0.6875rem] font-semibold text-white hover:bg-[var(--accent-hover)]"
                 >
                   <Download className="h-3 w-3" />
                   {t.pwa.installBtn}
@@ -123,7 +123,7 @@ export function PwaManager() {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  className="rounded-md px-2 py-1 text-[0.6875rem] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 >
                   {t.pwa.dismissBtn}
                 </button>
@@ -147,7 +147,7 @@ export function PwaManager() {
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
             <div className="flex-1">
               <div className="font-bold text-[var(--ink)]">{t.pwa.installTitle}</div>
-              <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">{t.pwa.iosHint}</p>
+              <p className="mt-0.5 text-[0.6875rem] text-[var(--ink-muted)]">{t.pwa.iosHint}</p>
             </div>
             <button
               type="button"

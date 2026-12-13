@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Code2, GraduationCap, Inbox, MessagesSquare } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, GraduationCap, Inbox, MessagesSquare } from "lucide-react";
 import { INTERVIEW_GROUPS, QUESTION_TOPICS } from "@/lib/interview-topics";
 import type { InterviewMark, InterviewQuestionMeta } from "@/lib/types";
+import { useAccount } from "../AccountProvider";
 import { useLocale } from "../LocaleProvider";
 import { interviewStrings } from "./interview-i18n";
 import { useInterviewMarks } from "./useInterviewMarks";
@@ -20,7 +21,7 @@ function Progress({ done, total }: { done: number; total: number }) {
   return (
     <span className="interview-nav-count flex items-center gap-1.5">
       <span
-        className={`w-9 text-right font-mono text-[10px] ${
+        className={`w-9 text-right font-mono text-[0.625rem] ${
           pct === 100 ? "font-bold text-emerald-600" : "text-[var(--ink-muted)]"
         }`}
       >
@@ -43,6 +44,56 @@ export function topPatterns(questions: InterviewQuestionMeta[]): [string, number
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
+const COLLAPSE_KEY = "folio-interview-collapsed";
+
+/** Which sidebar sections are collapsed, persisted in localStorage. */
+function useCollapsed() {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(COLLAPSE_KEY);
+      if (raw) setCollapsed(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const toggle = useCallback((key: string) => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+  return { collapsed, toggle };
+}
+
+function CollapseToggle({
+  open,
+  onClick,
+  label,
+}: {
+  open: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+    >
+      <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+    </button>
+  );
+}
+
 function SidebarNav({
   questions,
   active,
@@ -57,104 +108,152 @@ function SidebarNav({
   const { locale } = useLocale();
   const s = interviewStrings(locale);
   const { marks } = useInterviewMarks();
+  const { user } = useAccount();
+  const { collapsed, toggle } = useCollapsed();
 
   const concepts = useMemo(() => questions.filter((q) => q.kind !== "coding"), [questions]);
   const coding = useMemo(() => questions.filter((q) => q.kind === "coding"), [questions]);
   const patterns = useMemo(() => topPatterns(questions), [questions]);
+  const activeGroup = active.topic
+    ? QUESTION_TOPICS.find((t) => t.slug === active.topic)?.group
+    : undefined;
+  // The section holding the current page always stays open.
+  const isOpen = (key: string, holdsActive = false) => holdsActive || !collapsed[key];
 
   const item = (isActive: boolean) =>
-    `flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+    `flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[0.8125rem] transition-colors ${
       isActive
         ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
         : "text-[var(--ink)] hover:bg-[var(--surface-soft)]"
     }`;
 
+  const questionsOpen = isOpen("questions", active.section === "questions" && !!active.topic);
+  const leetcodeOpen = isOpen("leetcode", active.section === "leetcode" && !!active.pattern);
+
   return (
     <nav className="space-y-5 text-sm">
       <div>
-        <Link
-          href="/interview"
-          onClick={onNavigate}
-          className={item(active.section === "questions" && !active.topic)}
-        >
-          <MessagesSquare className="h-4 w-4 shrink-0" />
-          <span className="font-semibold">{s.navQuestions}</span>
-          <Progress done={knownOf(concepts, marks)} total={concepts.length} />
-        </Link>
-        <div className="interview-nav-sub mt-2 space-y-3">
-          {INTERVIEW_GROUPS.map((g) => {
-            const topics = QUESTION_TOPICS.filter((t) => t.group === g.slug);
-            return (
-              <div key={g.slug}>
-                <div className="mb-1 px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
-                  {g.label[locale]}
-                </div>
-                {topics.map((t) => {
-                  const list = concepts.filter((q) => q.topic === t.slug);
-                  return (
-                    <Link
-                      key={t.slug}
-                      href={`/interview?topic=${t.slug}`}
-                      onClick={onNavigate}
-                      className={item(active.section === "questions" && active.topic === t.slug)}
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: t.color }}
-                      />
-                      <span className="truncate">{t.label[locale]}</span>
-                      <Progress done={knownOf(list, marks)} total={list.length} />
-                    </Link>
-                  );
-                })}
-              </div>
-            );
-          })}
+        <div className="flex items-center gap-0.5">
+          <CollapseToggle
+            open={questionsOpen}
+            onClick={() => toggle("questions")}
+            label={questionsOpen ? s.collapse : s.expand}
+          />
+          <Link
+            href="/interview"
+            onClick={onNavigate}
+            className={item(active.section === "questions" && !active.topic)}
+          >
+            <MessagesSquare className="h-4 w-4 shrink-0" />
+            <span className="truncate font-semibold">{s.navQuestions}</span>
+            <Progress done={knownOf(concepts, marks)} total={concepts.length} />
+          </Link>
         </div>
+        {questionsOpen && (
+          <div className="interview-nav-sub mt-2 space-y-2">
+            {INTERVIEW_GROUPS.map((g) => {
+              const topics = QUESTION_TOPICS.filter((t) => t.group === g.slug);
+              if (topics.length === 0) return null;
+              const groupList = concepts.filter((q) => topics.some((t) => t.slug === q.topic));
+              const open = isOpen(`group:${g.slug}`, activeGroup === g.slug);
+              return (
+                <div key={g.slug}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(`group:${g.slug}`)}
+                    aria-expanded={open}
+                    className="flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-left font-mono text-[0.625rem] font-bold uppercase tracking-widest text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+                  >
+                    <ChevronRight
+                      className={`h-3 w-3 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+                    />
+                    <span className="truncate">{g.label[locale]}</span>
+                    <span className="interview-nav-count font-normal normal-case tracking-normal">
+                      {knownOf(groupList, marks)}/{groupList.length}
+                    </span>
+                  </button>
+                  {open &&
+                    topics.map((t) => {
+                      const list = concepts.filter((q) => q.topic === t.slug);
+                      return (
+                        <Link
+                          key={t.slug}
+                          href={`/interview?topic=${t.slug}`}
+                          onClick={onNavigate}
+                          className={item(active.section === "questions" && active.topic === t.slug)}
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: t.color }}
+                          />
+                          <span className="truncate">{t.label[locale]}</span>
+                          <Progress done={knownOf(list, marks)} total={list.length} />
+                        </Link>
+                      );
+                    })}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div>
-        <Link
-          href="/interview/leetcode"
-          onClick={onNavigate}
-          className={item(active.section === "leetcode" && !active.pattern)}
-        >
-          <Code2 className="h-4 w-4 shrink-0" />
-          <span className="font-semibold">{s.navLeetcode}</span>
-          <Progress done={knownOf(coding, marks)} total={coding.length} />
-        </Link>
-        <div className="interview-nav-sub mt-2">
-          <div className="mb-1 px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
-            {s.patterns}
-          </div>
-          {patterns.map(([tag, count]) => (
-            <Link
-              key={tag}
-              href={`/interview/leetcode?pattern=${encodeURIComponent(tag)}`}
-              onClick={onNavigate}
-              className={item(active.section === "leetcode" && active.pattern === tag)}
-            >
-              <span className="truncate">#{tag}</span>
-              <span className="interview-nav-count font-mono text-[10px] text-[var(--ink-muted)]">{count}</span>
-            </Link>
-          ))}
+        <div className="flex items-center gap-0.5">
+          <CollapseToggle
+            open={leetcodeOpen}
+            onClick={() => toggle("leetcode")}
+            label={leetcodeOpen ? s.collapse : s.expand}
+          />
+          <Link
+            href="/interview/leetcode"
+            onClick={onNavigate}
+            className={item(active.section === "leetcode" && !active.pattern)}
+          >
+            <Code2 className="h-4 w-4 shrink-0" />
+            <span className="truncate font-semibold">{s.navLeetcode}</span>
+            <Progress done={knownOf(coding, marks)} total={coding.length} />
+          </Link>
         </div>
+        {leetcodeOpen && (
+          <div className="interview-nav-sub mt-2">
+            <div className="mb-1 px-2.5 font-mono text-[0.625rem] font-bold uppercase tracking-widest text-[var(--ink-muted)]">
+              {s.patterns}
+            </div>
+            {patterns.map(([tag, count]) => (
+              <Link
+                key={tag}
+                href={`/interview/leetcode?pattern=${encodeURIComponent(tag)}`}
+                onClick={onNavigate}
+                className={item(active.section === "leetcode" && active.pattern === tag)}
+              >
+                <span className="truncate">#{tag}</span>
+                <span className="interview-nav-count font-mono text-[0.625rem] text-[var(--ink-muted)]">
+                  {count}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
-      <div>
-        <Link
-          href="/interview/inbox"
-          onClick={onNavigate}
-          className={item(active.section === "inbox")}
-        >
-          <Inbox className="h-4 w-4 shrink-0" />
-          <span className="font-semibold">{s.navInbox}</span>
-          {draftCount ? (
-            <span className="interview-nav-count rounded-full bg-[var(--accent)] px-1.5 font-mono text-[10px] font-bold text-white">
-              {draftCount}
-            </span>
-          ) : null}
-        </Link>
-      </div>
+
+      {user?.isAdmin && (
+        <div className="flex items-center gap-0.5 pl-[1.625rem]">
+          <Link
+            href="/interview/inbox"
+            onClick={onNavigate}
+            className={item(active.section === "inbox")}
+          >
+            <Inbox className="h-4 w-4 shrink-0" />
+            <span className="truncate font-semibold">{s.navInbox}</span>
+            {draftCount ? (
+              <span className="interview-nav-count rounded-full bg-[var(--accent)] px-1.5 font-mono text-[0.625rem] font-bold text-white">
+                {draftCount}
+              </span>
+            ) : null}
+          </Link>
+        </div>
+      )}
     </nav>
   );
 }
@@ -307,7 +406,7 @@ export function InterviewShell({
           <div>
             <Link
               href="/interview"
-              className="mb-4 flex items-center gap-2 px-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]"
+              className="mb-4 flex items-center gap-2 px-2.5 font-mono text-[0.6875rem] font-bold uppercase tracking-widest text-[var(--accent)]"
             >
               <GraduationCap className="h-4 w-4" />
               {s.eyebrow}

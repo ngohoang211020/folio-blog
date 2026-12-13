@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, FolderOpen, GraduationCap, Home, PenSquare, Radio } from "lucide-react";
 import { useLocale } from "./LocaleProvider";
+import { useAccount } from "./AccountProvider";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { t } = useLocale();
+  const { user } = useAccount();
 
   // Keep full-screen reading/writing workspaces unobstructed on mobile
   if (
@@ -34,12 +36,16 @@ export function MobileBottomNav() {
       icon: BookOpen,
       active: pathname.startsWith("/books"),
     },
-    {
-      href: "/radar",
-      label: t.nav.radar,
-      icon: Radio,
-      active: pathname.startsWith("/radar"),
-    },
+    ...(user?.isAdmin
+      ? [
+          {
+            href: "/radar",
+            label: t.nav.radar,
+            icon: Radio,
+            active: pathname.startsWith("/radar"),
+          },
+        ]
+      : []),
     {
       href: "/interview",
       label: t.nav.interview,
@@ -65,14 +71,14 @@ export function MobileBottomNav() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-6">
+      <div className={`grid ${tabs.length >= 7 ? "grid-cols-7" : tabs.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[0.625rem] font-semibold transition-colors ${
                 tab.active
                   ? "text-[var(--accent)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"

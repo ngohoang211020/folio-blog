@@ -152,7 +152,7 @@ export function BooksGrid({
                     background: `linear-gradient(135deg, ${book.accentColor} 0%, #18181b 135%)`,
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/85">
+                  <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-white/85">
                     <span>{cat?.name ?? book.category}</span>
                     {book.status === "draft" && (
                       <span className="rounded bg-black/30 px-2 py-0.5">Draft</span>
@@ -179,7 +179,7 @@ export function BooksGrid({
 
                     {book.chapters.length > 0 && (
                       <div className="mt-4 space-y-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400">
                           Table of Contents
                         </p>
                         {book.chapters.slice(0, 3).map((ch) => (
@@ -188,14 +188,14 @@ export function BooksGrid({
                             href={`/books/${book.slug}/${ch.slug}`}
                             className="flex items-center gap-2 truncate text-xs text-zinc-700 hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-400"
                           >
-                            <span className="font-mono text-[11px] text-zinc-400">
+                            <span className="font-mono text-[0.6875rem] text-zinc-400">
                               {String(ch.order).padStart(2, "0")}
                             </span>
                             <span className="truncate">{ch.title}</span>
                           </Link>
                         ))}
                         {book.chapters.length > 3 && (
-                          <span className="block text-[11px] text-zinc-400">
+                          <span className="block text-[0.6875rem] text-zinc-400">
                             +{book.chapters.length - 3} more chapters
                           </span>
                         )}
@@ -290,7 +290,7 @@ export function BooksGrid({
                   </div>
                   <div className="min-w-0 flex-1">
                     {cat && (
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                      <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                         {cat.name}
                       </span>
                     )}

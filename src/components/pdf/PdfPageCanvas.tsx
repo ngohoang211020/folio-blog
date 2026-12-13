@@ -184,7 +184,7 @@ export function PdfPageCanvas({
       )}
 
       {showPageBadge && (
-        <span className="pointer-events-none absolute bottom-2 right-2.5 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-xs">
+        <span className="pointer-events-none absolute bottom-2 right-2.5 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[0.625rem] font-medium text-white backdrop-blur-xs">
           {pageNumber}
         </span>
       )}

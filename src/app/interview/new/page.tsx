@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewTopic } from "@/lib/interview-topics";
 import { InterviewEditor } from "@/components/interview/InterviewEditor";
@@ -15,7 +16,7 @@ export default async function NewInterviewQuestionPage({
   const { topic } = await searchParams;
   return (
     <InterviewEditor
-      readOnly={isReadOnlyMode()}
+      readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())}
       defaultTopic={topic && getInterviewTopic(topic) ? topic : undefined}
     />
   );

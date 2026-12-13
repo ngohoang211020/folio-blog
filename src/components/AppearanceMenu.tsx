@@ -98,7 +98,7 @@ export function AppearanceMenu() {
         aria-label={t.appearance.title}
         aria-expanded={open}
         title={t.appearance.title}
-        className="flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+        className="flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-[0.75rem] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
       >
         {currentThemeMeta.group === "weather" ? (
           <WeatherThemeIcon
@@ -112,22 +112,22 @@ export function AppearanceMenu() {
             style={{ backgroundColor: currentThemeMeta.bg }}
           />
         )}
-        <span className="font-serif text-[12px]">Aa</span>
-        <span className="hidden font-mono text-[10px] text-[var(--ink-muted)] sm:inline">
+        <span className="font-serif text-[0.75rem]">Aa</span>
+        <span className="hidden font-mono text-[0.625rem] text-[var(--ink-muted)] sm:inline">
           {locale.toUpperCase()}
         </span>
       </button>
 
       {open && (
-        <div className="paper-card font-sans fixed left-3 right-3 top-[68px] z-50 max-h-[82vh] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-4 text-[12px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[320px]">
+        <div className="paper-card font-sans fixed left-3 right-3 top-[68px] z-50 max-h-[82vh] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-4 text-[0.75rem] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[320px]">
           <div className="mb-3 flex items-center justify-between border-b border-dashed border-[var(--border)] pb-2.5">
-            <span className="font-serif text-[14px] font-bold text-[var(--ink)]">
+            <span className="font-serif text-[0.875rem] font-bold text-[var(--ink)]">
               {t.appearance.title}
             </span>
             <button
               type="button"
               onClick={resetPreferences}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.6875rem] font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
             >
               <RotateCcw className="h-3 w-3" />
               {t.appearance.reset}
@@ -139,7 +139,7 @@ export function AppearanceMenu() {
             <div
               role="group"
               aria-label="Interface language"
-              className="grid grid-cols-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px] font-semibold"
+              className="grid grid-cols-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[0.6875rem] font-semibold"
             >
               <button
                 type="button"
@@ -167,7 +167,7 @@ export function AppearanceMenu() {
 
             {/* Theme Background Swatches */}
             <div>
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <div className="mb-1.5 flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 <span>{t.appearance.lightThemes}</span>
                 <span>{currentThemeMeta[locale === "vi" ? "labelVi" : "labelEn"]}</span>
               </div>
@@ -189,7 +189,7 @@ export function AppearanceMenu() {
                       <span className="flex h-5 w-5 items-center justify-center rounded-full border border-black/15" style={{ backgroundColor: item.surface }}>
                         {active && <Check className="h-3 w-3" style={{ color: item.accent }} />}
                       </span>
-                      <span className="truncate text-[10px] font-semibold">
+                      <span className="truncate text-[0.625rem] font-semibold">
                         {locale === "vi" ? item.labelVi : item.labelEn}
                       </span>
                     </button>
@@ -197,7 +197,7 @@ export function AppearanceMenu() {
                 })}
               </div>
 
-              <div className="mt-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <div className="mt-2.5 mb-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 {t.appearance.darkThemes}
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -218,7 +218,7 @@ export function AppearanceMenu() {
                       <span className="flex h-5 w-5 items-center justify-center rounded-full border border-white/15" style={{ backgroundColor: item.surface }}>
                         {active && <Check className="h-3 w-3" style={{ color: item.accent }} />}
                       </span>
-                      <span className="truncate text-[10px] font-semibold">
+                      <span className="truncate text-[0.625rem] font-semibold">
                         {locale === "vi" ? item.labelVi : item.labelEn}
                       </span>
                     </button>
@@ -227,7 +227,7 @@ export function AppearanceMenu() {
               </div>
 
               {/* Seasons & Weather Themes */}
-              <div className="mt-3 mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <div className="mt-3 mb-1.5 flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 <span>{t.appearance.weatherThemes}</span>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -257,7 +257,7 @@ export function AppearanceMenu() {
                           style={{ color: item.accent }}
                         />
                       </span>
-                      <span className="truncate text-[10px] font-semibold">
+                      <span className="truncate text-[0.625rem] font-semibold">
                         {locale === "vi" ? item.labelVi : item.labelEn}
                       </span>
                     </button>
@@ -289,10 +289,10 @@ export function AppearanceMenu() {
             {/* Font Size Stepper + Slider */}
             <div className="border-t border-dashed border-[var(--border)] pt-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   {t.appearance.fontSize}
                 </span>
-                <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
+                <span className="font-mono text-[0.6875rem] font-bold text-[var(--accent)]">
                   {draftFontSize}%
                 </span>
               </div>
@@ -340,11 +340,11 @@ export function AppearanceMenu() {
             {/* Lightness / Screen Dimmer Slider + Warm Filter */}
             <div className="border-t border-dashed border-[var(--border)] pt-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   <SunMedium className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {t.appearance.lightness}
                 </span>
-                <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
+                <span className="font-mono text-[0.6875rem] font-bold text-[var(--accent)]">
                   {preferences.lightness}%
                 </span>
               </div>
@@ -376,10 +376,10 @@ export function AppearanceMenu() {
             {/* Font Family & Line Spacing (stacked full-width rows to prevent text overlap) */}
             <div className="space-y-3 border-t border-dashed border-[var(--border)] pt-3">
               <div>
-                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   {t.appearance.typography}
                 </div>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[0.6875rem]">
                   <button
                     type="button"
                     onClick={() => updatePreferences({ fontFamily: "serif" })}
@@ -406,10 +406,10 @@ export function AppearanceMenu() {
               </div>
 
               <div>
-                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <div className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   {t.appearance.lineSpacing}
                 </div>
-                <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[0.6875rem]">
                   {(
                     [
                       { id: "compact", label: t.appearance.compact },
@@ -435,7 +435,7 @@ export function AppearanceMenu() {
             </div>
 
             {user && (
-              <div className="border-t border-dashed border-[var(--border)] pt-2 text-center font-mono text-[10px] text-[var(--ink-muted)]">
+              <div className="border-t border-dashed border-[var(--border)] pt-2 text-center font-mono text-[0.625rem] text-[var(--ink-muted)]">
                 {t.appearance.syncedTo}{" "}
                 <strong className="text-[var(--ink)]">@{user.username}</strong>
               </div>

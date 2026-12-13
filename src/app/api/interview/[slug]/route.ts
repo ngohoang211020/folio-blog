@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-utils";
+import { requireAdmin } from "@/lib/admin-auth";
 import {
   deleteInterviewQuestion,
   getInterviewQuestion,
@@ -12,10 +13,13 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-export async function GET(_request: NextRequest, { params }: Ctx) {
+export async function GET(request: NextRequest, { params }: Ctx) {
   try {
     const { slug } = await params;
     const question = await getInterviewQuestion(slug);
+    if (question?.status === "draft" && (await requireAdmin(request))) {
+      return NextResponse.json({ error: "Question not found" }, { status: 404 });
+    }
     if (!question) {
       return NextResponse.json({ error: "Question not found" }, { status: 404 });
     }
@@ -27,6 +31,8 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
 
 export async function PUT(request: NextRequest, { params }: Ctx) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const { slug } = await params;
     const body = (await request.json()) as InterviewQuestionInput;
     const question = await saveInterviewQuestion({
@@ -40,8 +46,10 @@ export async function PUT(request: NextRequest, { params }: Ctx) {
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: Ctx) {
+export async function DELETE(request: NextRequest, { params }: Ctx) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const { slug } = await params;
     await deleteInterviewQuestion(slug);
     return NextResponse.json({ deleted: true, slug });
@@ -53,6 +61,8 @@ export async function DELETE(_request: NextRequest, { params }: Ctx) {
 /** Publish / unpublish: `{ "status": "published" | "draft" }`. */
 export async function PATCH(request: NextRequest, { params }: Ctx) {
   try {
+    const denied = await requireAdmin(request);
+    if (denied) return denied;
     const { slug } = await params;
     const body = (await request.json()) as { status?: string };
     const status = body.status === "draft" ? "draft" : "published";

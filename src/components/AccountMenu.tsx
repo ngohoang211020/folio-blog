@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, LogIn, LogOut } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, LayoutDashboard, LogIn, LogOut } from "lucide-react";
 import { useAccount } from "./AccountProvider";
 import { useLocale } from "./LocaleProvider";
 
@@ -31,7 +32,7 @@ export function AccountMenu() {
 
   if (loading) {
     return (
-      <div className="inline-flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px] font-semibold text-[var(--ink)] opacity-60 pointer-events-none">
+      <div className="inline-flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[0.75rem] font-semibold text-[var(--ink)] opacity-60 pointer-events-none">
         <LogIn className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{t.account.signIn}</span>
       </div>
@@ -43,7 +44,7 @@ export function AccountMenu() {
       <button
         type="button"
         onClick={() => openAuthModal("login")}
-        className="inline-flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        className="inline-flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[0.75rem] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
       >
         <LogIn className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{t.account.signIn}</span>
@@ -59,9 +60,9 @@ export function AccountMenu() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={`@${user.username}`}
-        className="flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+        className="flex h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-[0.75rem] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
       >
-        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent)] font-serif text-[11px] font-bold text-white">
+        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent)] font-serif text-[0.6875rem] font-bold text-white">
           {initial}
         </span>
         <span className="hidden max-w-[90px] truncate lg:inline">
@@ -75,13 +76,13 @@ export function AccountMenu() {
             <div className="truncate font-serif text-sm font-bold text-[var(--ink)]">
               {user.displayName}
             </div>
-            <div className="truncate font-mono text-[11px] text-[var(--ink-muted)]">
+            <div className="truncate font-mono text-[0.6875rem] text-[var(--ink-muted)]">
               @{user.username}
             </div>
           </div>
 
           <div className="my-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <div className="text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               {t.account.readProgressTitle}
             </div>
             <div className="mt-1 flex items-center justify-between font-mono text-xs">
@@ -94,6 +95,15 @@ export function AccountMenu() {
               </span>
             </div>
           </div>
+
+          <Link
+            href="/dashboard"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+          >
+            <LayoutDashboard className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>{t.account.dashboard}</span>
+          </Link>
 
           <button
             type="button"

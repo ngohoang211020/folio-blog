@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isCurrentUserAdmin } from "@/lib/accounts";
 import { isReadOnlyMode } from "@/lib/content-fs";
 import { getInterviewQuestion } from "@/lib/interview-store";
 import { InterviewEditor } from "@/components/interview/InterviewEditor";
@@ -16,5 +17,5 @@ export default async function EditInterviewQuestionPage({
   const { slug } = await params;
   const question = await getInterviewQuestion(slug).catch(() => null);
   if (!question) notFound();
-  return <InterviewEditor initial={question} readOnly={isReadOnlyMode()} />;
+  return <InterviewEditor initial={question} readOnly={isReadOnlyMode() || !(await isCurrentUserAdmin())} />;
 }
