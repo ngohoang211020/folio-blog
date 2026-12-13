@@ -1,7 +1,8 @@
-const CACHE_VERSION = "folio-pwa-v6";
-const PAGE_CACHE = "folio-pages-v6";
-const STATIC_CACHE = "folio-static-v6";
-const API_CACHE = "folio-api-v6";
+const CACHE_VERSION = "folio-pwa-v7";
+const PAGE_CACHE = "folio-pages-v7";
+const STATIC_CACHE = "folio-static-v7";
+const API_CACHE = "folio-api-v7";
+const IS_LOCAL_DEV = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 
 const PRECACHE_URLS = [
   "/",
@@ -57,6 +58,10 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Local dev: never cache. Turbopack reuses chunk filenames while their
+  // contents change, so Cache-First would serve stale CSS/JS forever.
+  if (IS_LOCAL_DEV) return;
 
   // Never intercept byte-range requests (critical for PDF & video streaming),
   // Next.js App Router RSC flight requests, uploads, or live radar trigger calls.
