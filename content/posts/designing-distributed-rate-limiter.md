@@ -1,6 +1,6 @@
 ---
 title: "Designing a Distributed Rate Limiter with Redis Lua & Token Buckets"
-excerpt: "How to protect multi-region APIs against burst traffic and race conditions using atomic Redis Lua scripts, sliding windows, and fail-open circuit breakers."
+excerpt: "How to protect multi-region APIs from traffic bursts and race conditions. We use atomic Redis Lua scripts, sliding windows, and fail-open circuit breakers."
 category: "backend"
 tags:
   - redis
@@ -14,13 +14,13 @@ createdAt: "2026-11-28T09:00:00.000Z"
 updatedAt: "2026-12-01T10:30:00.000Z"
 ---
 
-Rate limiting looks simple on a single server: keep an in-memory counter per IP or API key and reject requests above the threshold. Once traffic spreads across dozens of API gateway pods behind a load balancer, local counters diverge and a naive `GET` followed by `SET` in Redis introduces race conditions.
+Rate limiting looks simple on one server. You keep an in-memory counter for each IP or API key. Then you reject requests above the limit. But now imagine traffic spread across dozens of API gateway pods behind a load balancer. Each pod has its own local counter, so the counts drift apart. And if you try a naive `GET` and then a `SET` in Redis, you get race conditions.
 
 ![Distributed API Gateway and Redis Topology](/api/media/images/system-architecture-sample.svg)
 
 ## Why Naive Read-Modify-Write Breaks Under Concurrency
 
-If two gateway pods read `remaining = 1` at the exact same millisecond, both pods allow the request and decrement to `0`. Under load spikes, a single key can easily leak 5–10× its quota.
+Say two gateway pods read `remaining = 1` in the exact same millisecond. Both pods allow the request. Both decrement the value to `0`. So two requests got through when only one should have. During load spikes, one key can easily go 5 to 10 times over its quota.
 
 ```mermaid
 sequenceDiagram
@@ -45,7 +45,7 @@ sequenceDiagram
 
 ## Atomic Token Bucket in Redis Lua
 
-Redis executes Lua scripts atomically on a single thread. By computing token refill inside Lua using `redis.call('TIME')`, every gateway pod shares a consistent clock source without clock skew.
+Here's the fix. Redis runs Lua scripts atomically, on a single thread. No other command can run in the middle of your script. We also compute the token refill inside Lua with `redis.call('TIME')`. This way, every gateway pod uses the same clock source. There is no clock skew between pods.
 
 ```lua
 -- KEYS[1]: bucket key (e.g., rl:apikey:42)
@@ -89,7 +89,7 @@ return { allowed, math.floor(tokens) }
 ## Fail-Open Decision Path in Production
 
 > [!WARNING]
-> Never let a Redis timeout turn into a global outage for every customer. Rate limiters are defensive infrastructure: when Redis latency crosses your budget (for example, `> 15ms`), fail open and log an alert while falling back to a generous local per-pod limiter.
+> Never let a Redis timeout become a global outage for every customer. A rate limiter is defensive infrastructure. When Redis latency goes over your budget (for example, `> 15ms`), fail open. That means you let the request through. Log an alert, and fall back to a generous local limiter on each pod.
 
 ```mermaid
 flowchart TD
@@ -127,4 +127,4 @@ public RateLimitDecision checkQuota(String apiKey, int capacity, double refillPe
 ```
 
 > [!TIP]
-> Return standard `RateLimit-Limit`, `RateLimit-Remaining`, and `Retry-After` headers so well-behaved SDK clients back off cleanly instead of hammering your edge.
+> Return the standard `RateLimit-Limit`, `RateLimit-Remaining`, and `Retry-After` headers. Well-behaved SDK clients can then back off cleanly. They won't keep hammering your edge.

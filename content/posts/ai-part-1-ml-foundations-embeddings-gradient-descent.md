@@ -1,6 +1,6 @@
 ---
 title: "Practical AI & LLM Engineering (Part 1): ML Foundations, Embeddings & Cosine Similarity"
-excerpt: "Essential ML intuition from Google ML Crash Course: loss optimization, bias-variance trade-off, dense vector embeddings, and cosine similarity search."
+excerpt: "Core ML ideas from the Google ML Crash Course: lowering loss, the bias-variance trade-off, dense vector embeddings, and cosine similarity search."
 category: "ai"
 tags:
   - machine-learning
@@ -15,12 +15,12 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Machine learning minimizes loss via gradient descent while balancing **bias** (underfitting) vs **variance** (overfitting); **embeddings** encode semantic meaning as dense vectors compared via **cosine similarity**.
+> **TL;DR:** Machine learning lowers a loss with gradient descent. At the same time, you balance **bias** (underfitting) against **variance** (overfitting). **Embeddings** turn meaning into dense vectors, and we compare them with **cosine similarity**.
 
 ## Supervised Learning & Bias-Variance
 
-- **Loss & Gradient Descent**: Models minimize an objective (e.g., Cross-Entropy for classification, MSE for regression) by nudging weights opposite the gradient ($\theta \leftarrow \theta - \eta \nabla L(\theta)$).
-- **Overfitting vs Underfitting**: High training accuracy + poor validation accuracy = **high variance (overfitting)** -> fix with more data, regularization, or dropout. Poor accuracy on both = **high bias (underfitting)** -> increase model capacity or better features.
+- **Loss & Gradient Descent**: A model makes an objective (the loss) as small as possible, like Cross-Entropy for classification or MSE for regression. It moves the weights a small step against the gradient ($\theta \leftarrow \theta - \eta \nabla L(\theta)$).
+- **Overfitting vs Underfitting**: Say training accuracy is high but validation accuracy is poor. That is **high variance (overfitting)**. You fix it with more data, regularization, or dropout. Now say accuracy is poor on both. That is **high bias (underfitting)**. You fix it with more model capacity or better features.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
 
 ## Semantic Embeddings & Cosine Similarity
 
-Unlike keyword TF-IDF matching, embedding models map semantically similar phrases ("JVM lightweight thread" and "Project Loom") close together in $\mathbb{R}^d$ vector space:
+Keyword TF-IDF matching only looks at shared words. Embedding models place phrases with similar meaning close together in $\mathbb{R}^d$ vector space. For example, "JVM lightweight thread" and "Project Loom" end up near each other, even with no words in common:
 
 $$
 \cos(\theta) = \frac{A \cdot B}{\|A\|\,\|B\|}
