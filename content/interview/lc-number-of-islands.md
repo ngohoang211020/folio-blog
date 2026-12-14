@@ -8,43 +8,43 @@ order: 60
 leetcodeUrl: https://leetcode.com/problems/number-of-islands/
 complexity: O(rows × cols) time and space
 spokenAnswer: >-
-  I'd model the grid as an implicit graph. Every land cell is a node, and it has an edge to each land cell directly up,
-  down, left or right. An island is then just a connected component, so the question becomes how many components there
-  are. I scan the grid row by row. Whenever I hit a land cell I haven't visited, that must be the first cell of a new
-  island, so I increment the count and flood-fill the entire island, marking every reachable land cell as visited so I
-  never count it again. For marking I either flip the cell to water, if I'm allowed to mutate the input, or keep a
-  boolean visited grid. Each cell is enqueued at most once and checks four neighbours, so it's O of rows times columns
-  time. In Java I prefer BFS with an ArrayDeque over recursive DFS, because a 300 by 300 grid that is all land means a
-  recursion depth around ninety thousand, and that can blow the default thread stack. I also mark cells when I enqueue
-  them, not when I dequeue them, to avoid adding the same cell multiple times. If the follow-up is land being added one
-  cell at a time, I'd switch to Union-Find with path compression and union by rank, so each addition is nearly constant
-  time instead of a full rescan.
+  I'd model the grid as a hidden graph. Every land cell is a node. It has an edge to each land cell directly up, down,
+  left or right. An island is then just a connected component. So the question becomes how many components there are. I
+  scan the grid row by row. When I hit a land cell I have not visited, it must be the first cell of a new island. So I
+  add one to the count. Then I flood fill the whole island and mark every reachable land cell as visited, so I never
+  count it again. To mark a cell, I either flip it to water, if I may change the input, or I keep a boolean visited
+  grid. Each cell goes into the queue at most once and checks four neighbors. So the time is O of rows times columns. In
+  Java I prefer BFS with an ArrayDeque over recursive DFS. A 300 by 300 grid that is all land means a recursion depth of
+  about ninety thousand, and that can blow the default thread stack. I also mark cells when I add them to the queue, not
+  when I take them out. That stops the same cell from being added many times. If the follow up is land being added one
+  cell at a time, I'd switch to Union Find with path compression and union by rank. Then each addition is nearly
+  constant time instead of a full rescan.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-An island is a **connected component** in an implicit 4-neighbour grid graph. Scan every cell; each time you find unvisited land, count one island and **flood-fill** it (BFS, DFS or Union-Find) so none of its cells are counted again. O(R·C) time. In Java prefer iterative BFS because recursive DFS can throw `StackOverflowError` on large all-land grids. For the online version (cells become land over time), use Union-Find.
+An island is a **connected component** in a hidden grid graph, where each cell links to its 4 neighbors. Scan every cell. Each time you find unvisited land, count one island and **flood-fill** it (with BFS, DFS, or Union-Find). That way, none of its cells get counted again. Time is O(R·C). In Java, prefer iterative BFS, because recursive DFS can throw `StackOverflowError` on large all-land grids. For the online version, where cells turn into land over time, use Union-Find.
 
 ## Problem in my own words
 
-You get a 2D grid of characters where `'1'` is land and `'0'` is water. Land cells that touch horizontally or vertically (not diagonally) belong to the same island. The grid is surrounded by water. Return the number of islands. Grid dimensions go up to about 300 × 300.
+You get a 2D grid of characters. `'1'` is land and `'0'` is water. Land cells that touch horizontally or vertically (not diagonally) belong to the same island. Water surrounds the grid. Return the number of islands. The grid can be up to about 300 × 300.
 
 ## Brute force → optimal
 
-There is no real quadratic-over-cells brute force worth discussing; the naive idea is "for each land cell, check whether it connects to a previously counted island", which, done properly, *is* graph traversal. The real choice is between traversal strategies:
+There is no real brute force here that is worth talking about. The naive idea is "for each land cell, check if it connects to an island you already counted". Done properly, that *is* graph traversal. So the real choice is which traversal to use:
 
 | Approach | Time | Extra space | Mutates input? | Notes |
 |---|---|---|---|---|
-| Recursive DFS | O(R·C) | O(R·C) call stack worst case | Optional | Shortest code, stack overflow risk |
+| Recursive DFS | O(R·C) | O(R·C) call stack worst case | Optional | Shortest code, risk of stack overflow |
 | **Iterative BFS** | O(R·C) | O(min(R, C)) queue typically, O(R·C) bound | Optional | Safe default in Java |
 | Iterative DFS (explicit stack) | O(R·C) | O(R·C) worst | Optional | Same safety as BFS |
-| Union-Find | O(R·C · α(R·C)) | O(R·C) parent array | No | Best for dynamic additions |
+| Union-Find | O(R·C · α(R·C)) | O(R·C) parent array | No | Best when cells are added over time |
 
 ## Intuition
 
-Think of painting. You sweep the map left to right, top to bottom. The first time your brush touches unpainted land, you know it's a new island, so you bump the counter and paint *everything reachable from there*. Later, when the sweep reaches other cells of that same island, they are already painted and skipped. The number of times you started painting equals the number of islands.
+Think of painting. You sweep the map left to right, top to bottom. The first time your brush touches unpainted land, you know it's a new island. So you add one to the counter and paint *everything you can reach from there*. Later, the sweep reaches other cells of that same island. They are already painted, so you skip them. The number of times you started painting is the number of islands.
 
 ```mermaid
 flowchart TD
@@ -102,9 +102,9 @@ class Solution {
 }
 ```
 
-**Why mark on enqueue?** If you mark when you *dequeue*, a cell with two land neighbours already in the queue can be added twice. Output is still correct, but the queue can blow up and the run gets measurably slower.
+**Why mark on enqueue?** Say you mark when you *dequeue* instead. Then a cell with two land neighbors already in the queue can be added twice. The answer is still correct. But the queue can grow a lot, and the run gets clearly slower.
 
-**Mutation:** flipping `'1'` to `'0'` is fine on LeetCode. In production code, mutating a caller's array is a surprising side effect; use a `boolean[][] visited` (or a `BitSet` of size R·C) instead.
+**Mutation:** flipping `'1'` to `'0'` is fine on LeetCode. In production code, changing the caller's array is a surprising side effect. Use a `boolean[][] visited` (or a `BitSet` of size R·C) instead.
 
 ### Recursive DFS (shorter, but know the risk)
 
@@ -116,7 +116,7 @@ private void sink(char[][] g, int r, int c) {
 }
 ```
 
-A snake-shaped island in a 300 × 300 grid can drive recursion depth toward 90,000 frames. The default thread stack on 64-bit HotSpot is around 1 MB (`-Xss`), which typically holds on the order of 10,000 to 20,000 simple frames, so this can throw `StackOverflowError`. Mention it; it is a senior-level signal.
+Picture a snake-shaped island in a 300 × 300 grid. It can push the recursion depth toward 90,000 frames. The default thread stack on 64-bit HotSpot is about 1 MB (`-Xss`). That usually holds somewhere around 10,000 to 20,000 simple frames. So this can throw `StackOverflowError`. Mention it. It shows senior-level thinking.
 
 ### Union-Find
 
@@ -150,7 +150,7 @@ class UnionFind {
 }
 ```
 
-For the static problem: create a component per land cell, then union each land cell with its right and down land neighbours (that covers every edge once). The answer is `count()`.
+For the static problem, create one component per land cell. Then union each land cell with its right and down land neighbors. That covers every edge once. The answer is `count()`.
 
 ## Dry run
 
@@ -171,47 +171,47 @@ Answer: **2**.
 
 ## Complexity
 
-- **Time:** O(R·C). Each cell is examined by the outer scan once and enqueued at most once; each dequeue checks 4 neighbours.
-- **Space:** O(R·C) worst case for the queue or visited array. For BFS on a grid the frontier is usually proportional to the diagonal length, so practically closer to O(min(R, C)) to O(R + C), but quote O(R·C) as the safe bound.
+- **Time:** O(R·C). The outer scan looks at each cell once. Each cell is enqueued at most once. Each dequeue checks 4 neighbors.
+- **Space:** O(R·C) in the worst case, for the queue or the visited array. For BFS on a grid, the frontier is usually about as long as the diagonal. So in practice it is closer to O(min(R, C)) to O(R + C). Still, quote O(R·C) as the safe bound.
 
 ## Edge cases
 
 - Empty grid or zero columns: return 0 (guard `grid[0].length`).
-- All water: 0. All land: 1, and this is the recursion-depth killer for DFS.
-- Single row or column.
-- Diagonal-only touching cells are **separate** islands under 4-connectivity; confirm with the interviewer whether 8-connectivity is intended.
-- Jagged arrays: LeetCode guarantees rectangular, production input may not.
+- All water: 0. All land: 1. All land is also the case that kills DFS with deep recursion.
+- A single row or a single column.
+- Cells that touch only diagonally are **separate** islands under 4-connectivity. Ask the interviewer if they meant 8-connectivity.
+- Jagged arrays: LeetCode promises a rectangle, but production input may not.
 
 ## Variants and follow-ups
 
 | Problem | Twist |
 |---|---|
-| Max Area of Island (LC 695) | Return BFS size per component, track max |
+| Max Area of Island (LC 695) | Return the BFS size of each component, track the max |
 | Number of Islands II (LC 305) | Cells become land online: Union-Find, O(α) per addition |
-| Number of Distinct Islands (LC 694) | Canonical shape signature (relative coordinates or path string) in a `HashSet` |
-| Surrounded Regions (LC 130) | Flood-fill from the border first, flip the rest |
-| Rotting Oranges (LC 994) | Multi-source BFS, count levels |
+| Number of Distinct Islands (LC 694) | Store a canonical shape signature (relative coordinates or path string) in a `HashSet` |
+| Surrounded Regions (LC 130) | Flood-fill from the border first, then flip the rest |
+| Rotting Oranges (LC 994) | Multi-source BFS, count the levels |
 | Pacific Atlantic Water Flow (LC 417) | Reverse BFS from both oceans |
 | Making a Large Island (LC 827) | Label components, then try flipping each water cell |
 
 ## Common follow-ups
 
-- **"Grid is too big for memory?"** Process it in row strips. Union-Find over a strip plus a boundary row is enough: keep component labels for the last row only, merge with the next strip, count components that close off. This is the classic two-pass connected-component labeling used in image processing.
-- **"Can you parallelize?"** Partition into tiles, label each tile independently, then union labels across tile borders. Union-Find makes the merge step natural.
-- **"BFS or DFS?"** Same complexity; BFS is iterative by nature and safe in Java. Choose DFS only with an explicit stack.
+- **"The grid is too big for memory?"** Process it in strips of rows. Union-Find over one strip plus a boundary row is enough. Keep component labels only for the last row. Merge with the next strip, and count the components that close off. This is the classic two-pass connected-component labeling from image processing.
+- **"Can you parallelize?"** Split the grid into tiles. Label each tile on its own. Then union the labels across tile borders. Union-Find makes this merge step easy.
+- **"BFS or DFS?"** Both have the same complexity. BFS is iterative by nature, so it is safe in Java. Pick DFS only with an explicit stack.
 
 ## How to talk through it in the interview
 
-1. Clarify 4- vs 8-connectivity and whether you may mutate the grid.
-2. Say "this is counting connected components in an implicit graph".
-3. Code BFS, highlighting mark-on-enqueue and the bounds check order.
-4. Dry-run a small grid, state O(R·C).
-5. Proactively mention the DFS stack risk and Union-Find for the dynamic follow-up.
+1. Ask about 4- vs 8-connectivity, and whether you may change the grid.
+2. Say "this is counting connected components in a hidden graph".
+3. Code BFS. Point out mark-on-enqueue and the order of the bounds checks.
+4. Dry-run a small grid and state O(R·C).
+5. Bring up the DFS stack risk on your own, plus Union-Find for the dynamic follow-up.
 
 ## Pitfalls
 
-- Marking on dequeue, causing duplicate enqueues.
-- Bounds checks after the array access, causing `ArrayIndexOutOfBoundsException`.
+- Marking on dequeue, which causes duplicate enqueues.
+- Doing bounds checks after the array access, which causes `ArrayIndexOutOfBoundsException`.
 - Comparing with the integer `1` instead of the char `'1'`.
-- Recursive DFS on large grids in Java.
-- Forgetting to decrement the component count only when two *different* roots merge in Union-Find.
+- Using recursive DFS on large grids in Java.
+- In Union-Find, forgetting to decrement the component count only when two *different* roots merge.

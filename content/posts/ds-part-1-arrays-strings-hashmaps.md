@@ -1,6 +1,6 @@
 ---
 title: "Data Structures Mastery (Part 1): Arrays, Strings, Hash Maps & Prefix Sums"
-excerpt: "Contiguous memory, dynamic array resizing, hash collision mechanics, and O(1) prefix-sum lookups mapped to classic LeetCode patterns."
+excerpt: "Contiguous memory, how dynamic arrays resize, how hash collisions work, and O(1) prefix-sum lookups, all mapped to classic LeetCode patterns."
 category: "data-structures"
 tags:
   - arrays
@@ -16,11 +16,11 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Arrays give $O(1)$ cache-friendly index access, Hash Maps trade memory for $O(1)$ average key lookup, and Prefix Sums turn repeated range-sum queries from $O(n)$ into $O(1)$.
+> **TL;DR:** Arrays give you $O(1)$ index access that is friendly to the CPU cache. Hash Maps spend extra memory to get $O(1)$ average key lookup. Prefix Sums turn repeated range-sum queries from $O(n)$ into $O(1)$.
 
 ## Memory Layout & Access Intuition
 
-Arrays store elements in contiguous memory, so the CPU prefetch line loads neighbors automatically (`O(1)` random read). Dynamic arrays (`ArrayList` in Java) double capacity on overflow, giving **amortized $O(1)$** appends. Hash Maps hash each key to a bucket index—handling collisions via chaining (linked lists / red-black trees in Java's `HashMap`) or open addressing.
+Arrays store elements next to each other in memory (contiguous memory). So when the CPU loads one element, its prefetch line pulls in the neighbors too. A random read is `O(1)`. Dynamic arrays (`ArrayList` in Java) double their capacity when they run out of room. This gives you **amortized $O(1)$** appends, meaning $O(1)$ on average over many appends. Hash Maps hash each key to a bucket index. Two keys can land in the same bucket. This is a collision. You handle it with chaining (linked lists or red-black trees in Java's `HashMap`) or with open addressing.
 
 ```mermaid
 flowchart LR
@@ -34,14 +34,14 @@ flowchart LR
 
 | Structure / Technique | Access / Lookup | Insert / Append | Delete | Key Trade-off |
 | :--- | :--- | :--- | :--- | :--- |
-| **Static / Dynamic Array** | $O(1)$ by index | $O(1)$ amortized end; $O(n)$ middle | $O(n)$ | Fast CPU cache; costly mid-array shifts |
-| **String (`StringBuilder`)** | $O(1)$ charAt | $O(1)$ amortized append | $O(n)$ | Java `String` is immutable—never concat in loops |
-| **Hash Map / Hash Set** | $O(1)$ avg ($O(n)$ worst) | $O(1)$ avg | $O(1)$ avg | Unordered keys; extra memory for load factor (`0.75`) |
-| **Prefix Sum Array** | $O(1)$ range query | $O(n)$ build | — | Static arrays only (use Fenwick/Segment Tree if mutable) |
+| **Static / Dynamic Array** | $O(1)$ by index | $O(1)$ amortized at the end; $O(n)$ in the middle | $O(n)$ | Fast CPU cache; shifting items in the middle is costly |
+| **String (`StringBuilder`)** | $O(1)$ charAt | $O(1)$ amortized append | $O(n)$ | Java `String` is immutable, so never concat in loops |
+| **Hash Map / Hash Set** | $O(1)$ avg ($O(n)$ worst) | $O(1)$ avg | $O(1)$ avg | Keys have no order; extra memory for the load factor (`0.75`) |
+| **Prefix Sum Array** | $O(1)$ range query | $O(n)$ build | — | Only for static arrays (use a Fenwick or Segment Tree if the data changes) |
 
 ## Practical Java Pattern: Prefix Sum + Hash Map
 
-Counting subarrays summing to $k$ in $O(n)$ time (instead of $O(n^2)$ nested loops) uses the identity `prefix[j] - prefix[i] == k`:
+Let's count the subarrays that sum to $k$. Nested loops take $O(n^2)$ time. We can do it in $O(n)$ instead. The trick is the identity `prefix[j] - prefix[i] == k`:
 
 ```java
 public int subarraySumEqualsK(int[] nums, int k) {
@@ -60,7 +60,7 @@ public int subarraySumEqualsK(int[] nums, int k) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Using `+` on Java `String` inside a loop creates $O(n^2)$ temporary allocations—use `StringBuilder`.
+- **Pitfall:** If you use `+` on a Java `String` inside a loop, you create $O(n^2)$ temporary allocations. Use `StringBuilder` instead.
 - **LeetCode / NeetCode Classics:** *Two Sum*, *Contains Duplicate*, *Group Anagrams*, *Product of Array Except Self*, *Subarray Sum Equals K*, *Longest Consecutive Sequence*.
 
 ## Recommended Sources

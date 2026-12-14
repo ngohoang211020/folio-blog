@@ -1,9 +1,9 @@
 ---
 title: 'The Evolution of etcd Storage: A Distributed /etc in RAM (v0.1 - v0.4)'
 excerpt: >-
-  How CoreOS's small-config workload shaped etcd's earliest storage engine: an
-  in-memory directory tree, goraft consensus, JSON snapshots, and the
-  limitations that led to etcd v2.
+  How CoreOS's small config workload shaped etcd's first storage engine: an
+  in-memory directory tree, goraft consensus, JSON snapshots, and the limits
+  that led to etcd v2.
 category: database
 tags:
   - radar
@@ -25,7 +25,7 @@ updatedAt: '2026-12-04T09:32:23.190Z'
 
 ## Overview
 
-How CoreOS's small-config workload shaped etcd's earliest storage engine: an in-memory directory tree, goraft consensus, JSON snapshots, and the limitations that led to etcd v2.
+CoreOS needed to store small config files. That workload shaped etcd's very first storage engine. In this post, Frank Rosner walks through its parts: an in-memory directory tree, goraft for consensus, and JSON snapshots. He also covers the limits of this design, and how they led to etcd v2.
 
 ## Key Metadata
 
@@ -35,7 +35,7 @@ How CoreOS's small-config workload shaped etcd's earliest storage engine: an in-
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

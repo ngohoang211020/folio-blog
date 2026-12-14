@@ -8,28 +8,28 @@ order: 140
 leetcodeUrl: https://leetcode.com/problems/product-of-array-except-self/
 complexity: O(n) time · O(1) extra space
 spokenAnswer: >-
-  For each position I need the product of every other element, in linear time and without division. Division is banned,
-  and it's also fragile, because a single zero makes total divided by nums of i blow up, and two zeros make everything
-  zero. The key observation is that the product of everything except i splits cleanly into two parts, the product of
-  everything to the left of i and the product of everything to the right. Both of those are prefix computations. A
-  straightforward version builds a left array and a right array and multiplies them, which is O of n time and O of n
-  extra space. To get to constant extra space, I reuse the output array. In the first pass, left to right, I write the
+  For each position, I need the product of every other element. I must do it in linear time and without division.
+  Division is banned. It is also fragile. A single zero makes total divided by nums of i blow up, and two zeros make
+  everything zero. The key idea is that the product of everything except i splits cleanly into two parts. One part is
+  the product of everything to the left of i. The other is the product of everything to the right. Both are prefix
+  computations. A simple version builds a left array and a right array and multiplies them. That is O of n time and O
+  of n extra space. To get constant extra space, I reuse the output array. In the first pass, left to right, I write the
   running left product into answer of i, starting from one. In the second pass, right to left, I keep the running right
-  product in one variable, multiply it into answer of i, then fold nums of i into it. Zeros take care of themselves with
-  no special cases. On LeetCode the products are guaranteed to fit in an int, but in a real system I'd call out overflow
-  and use long or Math.multiplyExact. It's the same prefix and suffix pattern that shows up in trapping rain water and
-  range queries.
+  product in one variable. I multiply it into answer of i, then fold nums of i into it. Zeros take care of themselves,
+  with no special cases. On LeetCode the products are guaranteed to fit in an int. But in a real system I'd point out
+  overflow and use long or Math multiply exact. It is the same prefix and suffix pattern you see in trapping rain water
+  and in range queries.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-`answer[i] = (product of nums[0..i-1]) × (product of nums[i+1..n-1])`. Compute the left products in a forward pass written straight into the output array, then sweep backward with a single running right product. O(n) time, O(1) extra space (the output array doesn't count), no division, and zeros need no special handling.
+`answer[i] = (product of nums[0..i-1]) × (product of nums[i+1..n-1])`. First, compute the left products in a forward pass, written straight into the output array. Then sweep backward with a single running right product. This is O(n) time and O(1) extra space (the output array doesn't count). There is no division, and zeros need no special handling.
 
 ## Problem in my own words
 
-Given an integer array of length n (at least 2), build a new array of the same length where each slot holds the product of all the *other* elements. It must run in O(n) and must not use division. The problem guarantees every prefix and suffix product fits in a 32-bit int. Follow-up: can you do it with constant extra space besides the output?
+You get an integer array of length n (at least 2). Build a new array of the same length. Each slot holds the product of all the *other* elements. It must run in O(n), and you may not use division. The problem promises that every prefix and suffix product fits in a 32-bit int. Follow-up: can you do it with constant extra space, not counting the output?
 
 ## Brute force → optimal
 
@@ -37,18 +37,18 @@ Given an integer array of length n (at least 2), build a new array of the same l
 |---|---|---|---|
 | For each i, multiply all j != i | O(n²) | O(1) | Too slow for n = 10^5 |
 | Total product, then divide | O(n) | O(1) | Not allowed; breaks on zeros |
-| Left array × right array | O(n) | O(n) | Correct, uses two extra arrays |
+| Left array × right array | O(n) | O(n) | Correct, but uses two extra arrays |
 | **Output as left array + running suffix** | **O(n)** | **O(1)** | The expected answer |
 
 ### Why division is a trap even if allowed
 
-- One zero at index z: total is 0, so `total / nums[i]` gives 0 everywhere, but `answer[z]` should be the product of the rest. Division by `nums[z]` throws `ArithmeticException`.
-- Two or more zeros: everything is 0, which the division version gets right only by accident.
-- Handling it properly needs a zero count plus a product of non-zeros, which is doable but more fiddly than prefix/suffix. It's a good thing to mention, not to code.
+- One zero at index z: the total is 0. So `total / nums[i]` gives 0 everywhere. But `answer[z]` should be the product of the rest. And dividing by `nums[z]` throws `ArithmeticException`.
+- Two or more zeros: everything is 0. The division version gets this right only by luck.
+- To handle it properly, you need a count of zeros plus a product of the non-zeros. You can do it, but it is more fiddly than prefix and suffix. Mention it, but don't code it.
 
 ## Intuition
 
-Lay out the array and draw a hole at i. Everything left of the hole is a prefix, everything right is a suffix. Prefix products are cumulative: `left[i] = left[i-1] * nums[i-1]`. Same for suffixes going the other way.
+Lay out the array and draw a hole at i. Everything left of the hole is a prefix. Everything right of it is a suffix. Prefix products build on each other: `left[i] = left[i-1] * nums[i-1]`. Suffixes work the same way, going the other direction.
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ class Solution {
 }
 ```
 
-The ordering inside pass 2 is the whole trick: multiply `ans[i]` by the suffix *excluding* i, then extend the suffix with `nums[i]` for the next index to the left.
+The order inside pass 2 is the whole trick. First, multiply `ans[i]` by the suffix that *excludes* i. Then extend the suffix with `nums[i]`, ready for the next index to the left.
 
 ### Readable O(n) space version (good first step on a whiteboard)
 
@@ -99,7 +99,7 @@ for (int i = n - 2; i >= 0; i--) right[i] = right[i + 1] * nums[i + 1];
 for (int i = 0; i < n; i++) ans[i] = left[i] * right[i];
 ```
 
-Write this first if you're nervous, then say "I can fold `right` into a variable and `left` into `ans`".
+If you feel nervous, write this one first. Then say, "I can fold `right` into a variable and `left` into `ans`".
 
 ### Production version with overflow detection
 
@@ -118,7 +118,7 @@ static long[] productExceptSelfChecked(int[] nums) {
 }
 ```
 
-Silent `int` overflow wraps around without any error, which is the worst kind of bug in financial or metrics code. If you truly need unbounded results, `BigInteger` works at a large constant-factor cost.
+Silent `int` overflow wraps around with no error. That is the worst kind of bug in financial or metrics code. If you truly need results with no limit, `BigInteger` works, but it costs a lot more per operation.
 
 ## Dry run
 
@@ -142,20 +142,20 @@ Pass 2 (suffix variable):
 | 1 | 0 | 2·0 = **0** | 0 |
 | 0 | 0 | 1·0 = **0** | 0 |
 
-Result `[0, 0, 24, 0]`. Check: index 2 excludes the zero, so 2·3·4 = 24. Everything else includes the zero. Zeros needed no special case.
+The result is `[0, 0, 24, 0]`. Let's check. Index 2 excludes the zero, so 2·3·4 = 24. Every other index includes the zero. We needed no special case for zeros.
 
 ## Complexity
 
 - **Time:** O(n), two linear passes.
-- **Space:** O(1) beyond the output array (one `int` variable). The O(n) version uses two auxiliary arrays.
+- **Space:** O(1) beyond the output array (one `int` variable). The O(n) version uses two helper arrays.
 
 ## Edge cases
 
-- **n = 2:** `[a, b]` returns `[b, a]`. Works with the general code.
+- **n = 2:** `[a, b]` returns `[b, a]`. The general code handles it.
 - **One zero:** only the zero's slot is non-zero.
 - **Two or more zeros:** all zeros.
-- **Negative numbers:** sign handled naturally by multiplication.
-- **Overflow:** guaranteed absent on LeetCode, real in production.
+- **Negative numbers:** multiplication handles the sign on its own.
+- **Overflow:** LeetCode promises it won't happen. In production, it is real.
 
 ## Variants and follow-ups
 
@@ -164,27 +164,27 @@ Result `[0, 0, 24, 0]`. Check: index 2 excludes the zero, so 2·3·4 = 24. Every
 | Trapping Rain Water (LC 42) | Prefix max and suffix max per index |
 | Range Sum Query, immutable (LC 303) | Prefix sums, `sum(i, j) = P[j+1] - P[i]` |
 | Subarray Sum Equals K (LC 560) | Prefix sums + hash map of counts |
-| Maximum Product Subarray (LC 152) | Track running max and min because negatives flip |
-| Candy (LC 135) | Left pass and right pass, take max |
+| Maximum Product Subarray (LC 152) | Track running max and min, because negatives flip the sign |
+| Candy (LC 135) | Left pass and right pass, take the max |
 | Find Pivot Index (LC 724) | Prefix sum compared with total minus prefix |
 
 ## Common follow-ups
 
-- **"Can you parallelize it?"** Yes. Prefix product is a *scan* over an associative operation, so `Arrays.parallelPrefix(arr, (a, b) -> a * b)` computes inclusive prefixes in parallel. Do it on a shifted copy for left and a reversed copy for right, then combine. Worth it only for very large arrays.
-- **"What if the data is a stream and you need the product of the last k elements except one?"** Prefix tricks need division to "remove" elements; without division, use a two-stack queue holding running aggregates, or a segment tree.
-- **"Why doesn't the output array count as extra space?"** Convention: you must return it anyway. Say so explicitly so the interviewer knows you know.
+- **"Can you parallelize it?"** Yes. A prefix product is a *scan* over an associative operation. So `Arrays.parallelPrefix(arr, (a, b) -> a * b)` computes inclusive prefixes in parallel. Run it on a shifted copy for the left side and on a reversed copy for the right side. Then combine. This only pays off for very large arrays.
+- **"What if the data is a stream, and you need the product of the last k elements except one?"** Prefix tricks need division to "remove" elements. Without division, use a two-stack queue that holds running aggregates, or a segment tree.
+- **"Why doesn't the output array count as extra space?"** It is a convention, because you must return it anyway. Say this out loud so the interviewer knows you know.
 
 ## How to talk through it in the interview
 
-1. Restate, and explain why division is banned and also fragile with zeros.
+1. Restate the problem. Explain why division is banned, and why it is also fragile with zeros.
 2. Sketch "left part times right part" with a hole in the array.
-3. Code the two-array version or go straight to the O(1) version, narrating the "use suffix before extending it" order.
-4. Dry-run an array with a zero.
-5. State complexity, mention overflow and `Math.multiplyExact`.
+3. Code the two-array version, or go straight to the O(1) version. Narrate the "use suffix before you extend it" order.
+4. Dry-run an array that has a zero.
+5. State the complexity. Mention overflow and `Math.multiplyExact`.
 
 ## Pitfalls
 
-- Starting the prefix from `nums[0]` instead of the empty product 1, shifting everything by one.
-- Updating `suffix` before multiplying it into `ans[i]`, which includes `nums[i]` in its own answer.
+- Starting the prefix from `nums[0]` instead of the empty product 1. That shifts everything by one.
+- Updating `suffix` before multiplying it into `ans[i]`. Then `nums[i]` ends up in its own answer.
 - Special-casing zeros with division logic and getting the one-zero case wrong.
 - Ignoring silent integer overflow outside the LeetCode guarantee.

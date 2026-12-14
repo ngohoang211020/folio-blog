@@ -1,6 +1,6 @@
 ---
 title: "Cloud & Kubernetes Infrastructure (Part 1): K8s Architecture, Control Plane & Pods"
-excerpt: "How Kubernetes reconciles desired state across API Server, etcd, Scheduler, Controller Manager, Kubelet, and the Pod lifecycle."
+excerpt: "How Kubernetes keeps the cluster matching your desired state, through the API Server, etcd, Scheduler, Controller Manager, Kubelet, and the Pod lifecycle."
 category: "infra"
 tags:
   - kubernetes
@@ -15,15 +15,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Kubernetes is a **declarative reconciliation loop**: you submit desired YAML state to the **API Server**, it persists in **etcd**, and controllers + **Kubelet** continuously drive worker nodes to match it.
+> **TL;DR:** Kubernetes is a **declarative reconciliation loop**. You send your desired state as YAML to the **API Server**. It saves that state in **etcd**. Then controllers and the **Kubelet** keep pushing the worker nodes until they match it.
 
 ## Control Plane vs Worker Nodes
 
-- **API Server (`kube-apiserver`)**: The sole gatekeeper for all `kubectl` and internal reads/writes (auth, admission control, schema validation).
-- **etcd**: Distributed Raft key-value store holding the cluster's entire desired state.
-- **Scheduler (`kube-scheduler`)**: Assigns newly created unbound Pods to suitable worker nodes based on CPU/RAM requests, node affinity, and taints/tolerations.
-- **Controller Manager**: Runs reconciliation loops (`Deployment` -> `ReplicaSet` -> `Pod` counts).
-- **Worker Node (`kubelet` + `containerd` + `kube-proxy`)**: `kubelet` runs Pods via CRI (`containerd`) and updates Pod status back to the API Server.
+- **API Server (`kube-apiserver`)**: The only gate for all `kubectl` and internal reads and writes. It handles auth, admission control, and schema validation.
+- **etcd**: A distributed key-value store that uses Raft. It holds the whole desired state of the cluster.
+- **Scheduler (`kube-scheduler`)**: Puts each new, unassigned Pod on a suitable worker node. It looks at CPU and RAM requests, node affinity, and taints and tolerations.
+- **Controller Manager**: Runs the reconciliation loops (`Deployment` -> `ReplicaSet` -> `Pod` counts).
+- **Worker Node (`kubelet` + `containerd` + `kube-proxy`)**: The `kubelet` runs Pods through the CRI (`containerd`). It reports Pod status back to the API Server.
 
 ```mermaid
 flowchart LR
@@ -36,12 +36,12 @@ flowchart LR
 
 ## Pod Lifecycle Essentials
 
-A **Pod** is the smallest scheduling unit—wrapping one or more tightly coupled containers sharing one network IP (`localhost`) and mounted volumes. Treat Pods as **ephemeral**; rely on `Deployment` (stateless apps) or `StatefulSet` (ordered identities + stable PVCs like Kafka/DBs).
+A **Pod** is the smallest unit that Kubernetes schedules. It wraps one or more tightly coupled containers. They share one network IP (so they talk over `localhost`) and the same mounted volumes. Treat Pods as **ephemeral** (short-lived). Rely on a `Deployment` for stateless apps. Use a `StatefulSet` when you need ordered identities and stable PVCs, like for Kafka or databases.
 
 ## Key Takeaways
 
-- Never edit live cluster objects imperatively in production—commit manifests to Git.
-- Separate workloads across dedicated node pools using **taints and tolerations** (e.g., isolate GPU/ML pods or StatefulSets from bursty stateless APIs).
+- In production, never edit live cluster objects by hand. Commit your manifests to Git instead.
+- Split workloads into dedicated node pools with **taints and tolerations**. For example, keep GPU/ML pods or StatefulSets away from bursty stateless APIs.
 
 ## Recommended Sources
 

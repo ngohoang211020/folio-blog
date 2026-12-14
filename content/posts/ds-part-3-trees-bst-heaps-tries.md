@@ -1,6 +1,6 @@
 ---
 title: "Data Structures Mastery (Part 3): Trees, BSTs, Heaps & Tries"
-excerpt: "Mastering hierarchical data: DFS/BFS tree traversals, BST invariants, Min/Max Heap Top-K selection, and Trie prefix matching."
+excerpt: "A guide to hierarchical data: DFS and BFS tree traversals, BST rules, Top-K selection with Min and Max Heaps, and prefix matching with Tries."
 category: "data-structures"
 tags:
   - trees
@@ -16,13 +16,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Trees model recursion cleanly; Heaps find min/max or Top-K items in $O(n \log k)$; Tries match string prefixes in $O(L)$ independent of dictionary size.
+> **TL;DR:** Trees model recursion in a clean way. Heaps find the min, the max, or the Top-K items in $O(n \log k)$. Tries match string prefixes in $O(L)$, no matter how big the dictionary is.
 
 ## Choosing the Right Hierarchical Structure
 
-1. **Binary Tree & BST**: In a BST, left subtree keys $<$ node $<$ right subtree keys, so **in-order traversal** yields sorted order. Unbalanced BSTs degrade to $O(n)$ skew; balanced variants (**AVL**, **Red-Black Trees** like Java `TreeMap`) enforce $O(\log n)$ height.
-2. **Binary Heap (`PriorityQueue`)**: Complete binary tree stored inside an array (`parent = (i-1)/2`, `left = 2i+1`). Guarantees $O(1)$ peek of min/max and $O(\log n)$ insert/extract—never full sorting when you only need the top $k$.
-3. **Trie (Prefix Tree)**: Each edge represents a character; shared prefixes collapse into shared paths for $O(\text{word length})$ autocomplete and IP routing.
+1. **Binary Tree & BST**: In a BST, keys in the left subtree $<$ node $<$ keys in the right subtree. So an **in-order traversal** gives you the keys in sorted order. But an unbalanced BST can skew into a line, and then it becomes $O(n)$. Balanced versions (**AVL**, **Red-Black Trees** like Java `TreeMap`) keep the height at $O(\log n)$.
+2. **Binary Heap (`PriorityQueue`)**: A complete binary tree stored inside an array (`parent = (i-1)/2`, `left = 2i+1`). It gives you an $O(1)$ peek at the min or max, and $O(\log n)$ insert and extract. If you only need the top $k$, never sort everything.
+3. **Trie (Prefix Tree)**: Each edge is one character. Words with the same prefix share the same path. This gives you $O(\text{word length})$ autocomplete and IP routing.
 
 ```mermaid
 flowchart TD
@@ -37,11 +37,11 @@ flowchart TD
 | :--- | :--- | :--- | :--- | :--- |
 | **Balanced BST** | $O(\log n)$ | $O(\log n)$ | $O(\log n)$ | Ordered maps, range counts |
 | **Binary Heap** | $O(1)$ peek | $O(\log n)$ | $O(\log n)$ pop | Dijkstra, Top-K, task schedulers |
-| **Trie** | $O(L)$ word length | $O(L)$ | $O(L)$ | Autocomplete, word search, spellcheck |
+| **Trie** | $O(L)$, L is the word length | $O(L)$ | $O(L)$ | Autocomplete, word search, spellcheck |
 
 ## Practical Java Pattern: Top-K Frequent Elements with Min-Heap
 
-Keep a Min-Heap of size $k$ so total runtime stays $O(n \log k)$ instead of $O(n \log n)$:
+The idea is simple. Keep a Min-Heap of size $k$. When it grows past $k$, drop the smallest. The total runtime stays $O(n \log k)$ instead of $O(n \log n)$:
 
 ```java
 public int[] topKFrequent(int[] nums, int k) {
@@ -59,7 +59,7 @@ public int[] topKFrequent(int[] nums, int k) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Always pass an explicit `Comparator` (or avoid `a - b` integer overflow—use `Integer.compare(a, b)`) when building Java `PriorityQueue`.
+- **Pitfall:** When you build a Java `PriorityQueue`, always pass an explicit `Comparator`. Also avoid `a - b`, because it can overflow for integers. Use `Integer.compare(a, b)` instead.
 - **LeetCode / NeetCode Classics:** *Invert Binary Tree*, *Validate BST*, *Lowest Common Ancestor*, *Kth Largest Element*, *Find Median from Data Stream*, *Implement Trie*.
 
 ## Recommended Sources

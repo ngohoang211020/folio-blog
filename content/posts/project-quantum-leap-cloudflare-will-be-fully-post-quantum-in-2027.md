@@ -1,9 +1,8 @@
 ---
 title: 'Project Quantum Leap: Cloudflare will be fully post-quantum in 2027'
 excerpt: >-
-  Cloudflare spent almost a decade helping push the industry to post-quantum
-  cryptography. Now that AI-accelerated research has made the move to
-  post-quantum even more urgent we’ve m
+  Cloudflare moved its deadline to be fully post-quantum from 2029 to 2027,
+  because AI-accelerated research made the move more urgent.
 category: network
 tags:
   - radar
@@ -23,7 +22,7 @@ updatedAt: '2026-12-04T08:37:55.739Z'
 
 ## Overview
 
-Cloudflare spent almost a decade helping push the industry to post-quantum cryptography. Now that AI-accelerated research has made the move to post-quantum even more urgent we’ve moved our deadline to be fully post-quantum from 2029 to 2027.
+Cloudflare spent almost ten years helping push the industry toward post-quantum cryptography. Now, research sped up by AI has made this move even more urgent. So Cloudflare moved its deadline to be fully post-quantum. The old target was 2029. The new target is 2027.
 
 ## Key Metadata
 
@@ -33,7 +32,7 @@ Cloudflare spent almost a decade helping push the industry to post-quantum crypt
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

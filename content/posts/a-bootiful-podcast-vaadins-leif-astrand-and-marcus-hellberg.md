@@ -20,7 +20,13 @@ updatedAt: '2026-12-04T08:37:55.749Z'
 
 ## Overview
 
-Hi, Spring fans! At Vaadin Create 2026 in Barcelona, this episode captures a fast-paced, highly energized conversation with Vaadin's Leif Åstrand and Marcus Hellberg about the future of software development in the age of AI. From the conference floor to the airport gate, the discussion races through the biggest shifts happening right now: AI agents writing code, fixing bugs, and even collaborating through Slack like new teammates on the software team. The guests reveal how their “software factory” approach is transforming the way Vaadin builds products, with bots reproducing issues, opening pull requests, and sometimes shipping fixes in under an hour. They explore how AI is changing not just how software gets built, but what users expect software to do, as agents increasingly become the primary users of applications. The conversation also dives into Vaadin’s new stateless architecture, d
+Hi, Spring fans! This episode was recorded at Vaadin Create 2026 in Barcelona. It is a fast, high-energy talk with Vaadin's Leif Åstrand and Marcus Hellberg. The topic is the future of software development in the age of AI.
+
+The talk starts on the conference floor and ends at the airport gate. Along the way, it covers the biggest shifts happening right now. AI agents write code and fix bugs. They even work with the team through Slack, like new teammates.
+
+The guests explain their "software factory" approach. It is changing how Vaadin builds products. Bots reproduce issues and open pull requests. Sometimes they ship fixes in under an hour.
+
+They also look at how AI changes more than how we build software. It changes what users expect software to do. More and more, agents become the main users of applications. The talk also goes into Vaadin's new stateless architecture, and more (the source summary is cut off at this point).
 
 ## Key Metadata
 
@@ -30,7 +36,7 @@ Hi, Spring fans! At Vaadin Create 2026 in Barcelona, this episode captures a fas
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your key architecture lessons and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

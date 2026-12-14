@@ -15,11 +15,11 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** When scaling to $N$ backend pods, plain `@Scheduled` jobs run **$N$ times concurrently**—guard them with distributed locking (**ShedLock**) and enable **graceful shutdown** so Kubernetes rolling deploys never drop in-flight requests.
+> **TL;DR:** When you scale to $N$ backend pods, a plain `@Scheduled` job runs **$N$ times at the same time**. Protect these jobs with a distributed lock (**ShedLock**). Also turn on **graceful shutdown**, so Kubernetes rolling deploys never drop requests that are still in progress.
 
 ## Distributed Scheduling with ShedLock
 
-If you run 5 pods of `BillingService` with `@Scheduled(cron = "0 0 2 * * *")`, all 5 pods generate invoices at 2:00 AM! **ShedLock** acquires an atomic lease row in PostgreSQL or Redis so exactly one pod runs the job:
+Say you run 5 pods of `BillingService` with `@Scheduled(cron = "0 0 2 * * *")`. At 2:00 AM, all 5 pods generate invoices! **ShedLock** fixes this. It grabs an atomic lease row in PostgreSQL or Redis, so exactly one pod runs the job:
 
 ```java
 @Scheduled(cron = "0 */5 * * * *")
@@ -44,7 +44,7 @@ sequenceDiagram
 
 ## Graceful Shutdown in Spring Boot + Kubernetes
 
-Abrupt `SIGKILL` kills mid-flight HTTP responses and database transactions. Enable graceful draining in `application.yml` and align Kubernetes `terminationGracePeriodSeconds`:
+A sudden `SIGKILL` cuts off HTTP responses and database transactions in the middle. To avoid this, turn on graceful draining in `application.yml`. Then match it with the Kubernetes `terminationGracePeriodSeconds` setting:
 
 ```yaml
 server:
@@ -56,7 +56,8 @@ spring:
 
 ## Key Pitfalls & Takeaways
 
-- Set `terminationGracePeriodSeconds` in your Kubernetes Pod spec slightly **higher** (e.g., `35s`) than Spring's `timeout-per-shutdown-phase` (`25s`), and add a short `preStop: sleep 5` hook so `kube-proxy`/Ingress stops routing new traffic before the server closes sockets.
+- Set `terminationGracePeriodSeconds` in your Kubernetes Pod spec a bit **higher** (for example, `35s`) than Spring's `timeout-per-shutdown-phase` (`25s`). This gives Spring time to finish before Kubernetes kills the pod.
+- Add a short `preStop: sleep 5` hook. It gives `kube-proxy` and the Ingress time to stop sending new traffic before the server closes its sockets.
 
 ## Recommended Sources
 

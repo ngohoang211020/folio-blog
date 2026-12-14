@@ -1,8 +1,8 @@
 ---
 title: 'Show HN: Antfly: Distributed, Multimodal Search and Memory and Graphs in Go'
 excerpt: >-
-  Trending Hacker News engineering discussion (107 points, 40 comments). Curated
-  automatically via Algolia HN API.
+  A popular engineering discussion on Hacker News (107 points, 40 comments).
+  Picked automatically with the Algolia HN API.
 category: data-structures
 tags:
   - radar
@@ -21,7 +21,7 @@ updatedAt: '2026-12-04T08:39:41.086Z'
 
 ## Overview
 
-Trending Hacker News engineering discussion (107 points, 40 comments). Curated automatically via Algolia HN API.
+This is a popular engineering discussion on Hacker News right now (107 points, 40 comments). We picked it for you automatically with the Algolia HN API.
 
 ## Key Metadata
 
@@ -31,7 +31,7 @@ Trending Hacker News engineering discussion (107 points, 40 comments). Curated a
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

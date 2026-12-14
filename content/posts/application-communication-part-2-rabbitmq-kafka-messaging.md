@@ -1,6 +1,6 @@
 ---
 title: "Application-to-Application Communication (Part 2): RabbitMQ, Kafka & Messaging Channels"
-excerpt: "Deep dive into RabbitMQ message queues, Apache Kafka event streaming, an objective 10-point comparison, plus WebSockets, SSE, Webhooks, SFTP, and shared database pitfalls."
+excerpt: "A deep look at RabbitMQ message queues and Apache Kafka event streaming, a fair 10-point comparison, plus WebSockets, SSE, Webhooks, SFTP, and shared database pitfalls."
 category: "backend"
 tags:
   - rabbitmq
@@ -26,30 +26,30 @@ updatedAt: "2026-12-04T10:00:00.000Z"
 > - **Part 4:** [Real-World E-Commerce Architecture, Decision Matrix & 20 Senior Interview Q&As](/posts/application-communication-part-4-ecommerce-architecture-interviews)
 
 **Suggested URL slug:** `/posts/application-communication-part-2-rabbitmq-kafka-messaging`  
-**Meta description:** Master asynchronous messaging in Java Spring Boot. Understand RabbitMQ exchanges and DLQs, Apache Kafka partitions and consumer groups, RabbitMQ vs Kafka trade-offs, WebSockets, SSE, Webhooks, and SFTP.
+**Meta description:** Learn asynchronous messaging in Java Spring Boot. Understand RabbitMQ exchanges and DLQs, Apache Kafka partitions and consumer groups, RabbitMQ vs Kafka trade-offs, WebSockets, SSE, Webhooks, and SFTP.
 
 ---
 
-In [Part 1](/posts/application-communication-part-1-rest-grpc-sync-async), we saw how synchronous REST and gRPC calls couple service availability and tail latency. When an e-commerce checkout does not need immediate downstream completion—or when multiple domains must react independently to business events—asynchronous messaging becomes essential.
+In [Part 1](/posts/application-communication-part-1-rest-grpc-sync-async), we saw how synchronous REST and gRPC calls tie services together. One service's availability and tail latency affect the other. Now think about an e-commerce checkout. Sometimes it does not need the downstream work to finish right away. Sometimes many domains must react to the same business event, each on their own. In these cases, asynchronous messaging becomes essential.
 
-However, "use a message queue" is not a single architectural choice. **RabbitMQ** (a smart broker / message queue) and **Apache Kafka** (a distributed append-only event streaming log) are built on fundamentally different storage and consumption models. In **Part 2**, we dissect both systems alongside WebSockets, SSE, Webhooks, SFTP, and Shared Database anti-patterns.
+But "use a message queue" is not one single choice. **RabbitMQ** is a smart broker, or message queue. **Apache Kafka** is a distributed, append-only event streaming log. They store and deliver messages in very different ways. In **Part 2**, we take both systems apart. We also look at WebSockets, SSE, Webhooks, SFTP, and the Shared Database anti-pattern.
 
 ---
 
-## Chapter 5: Message Queue — RabbitMQ
+## Chapter 5: Message Queue: RabbitMQ
 
 ### How a Message Broker Works
 
-A **message broker** decouples producers from consumers by accepting messages, routing them into durable buffers, and pushing or delivering them to workers at a sustainable pace.
+A **message broker** sits between producers and consumers, so they don't depend on each other directly. It accepts messages and routes them into durable buffers. Then it delivers them to workers at a pace they can handle.
 
-In **RabbitMQ** (typically speaking **AMQP 0-9-1**), producers **never publish directly to a queue**. They publish to an **Exchange**, which evaluates bindings and routing rules to place copies of the message into one or more **Queues**.
+In **RabbitMQ** (which usually speaks **AMQP 0-9-1**), producers **never publish directly to a queue**. Instead, they publish to an **Exchange**. The exchange checks its bindings and routing rules. Then it puts copies of the message into one or more **Queues**.
 
 ### The 4 RabbitMQ Exchange Types
 
-1. **Direct Exchange**: Routes messages whose `routingKey` matches the binding key **exactly** (e.g., `payment.process`). Ideal for targeted worker queues.
-2. **Topic Exchange**: Matches hierarchical dot-delimited routing keys with wildcards (`*` matches one word, `#` matches zero or more words). Example: `order.#` routes `order.created` and `order.cancelled.eu` to audit queues while `order.created` routes to billing.
-3. **Fanout Exchange**: Broadcasts every incoming message to **all** bound queues, ignoring the routing key (e.g., invalidating local caches across pods or fanning out notifications).
-4. **Headers Exchange**: Routes based on AMQP message header attributes (`x-match: all` or `any`) rather than routing keys—useful for multi-attribute routing metadata.
+1. **Direct Exchange**: Routes a message when its `routingKey` matches the binding key **exactly** (for example, `payment.process`). This is ideal for targeted worker queues.
+2. **Topic Exchange**: Matches routing keys made of dot-separated words, with wildcards. `*` matches one word. `#` matches zero or more words. Example: `order.#` sends `order.created` and `order.cancelled.eu` to audit queues, while `order.created` also goes to billing.
+3. **Fanout Exchange**: Sends every incoming message to **all** bound queues. It ignores the routing key. You can use it to clear local caches across pods or to fan out notifications.
+4. **Headers Exchange**: Routes based on AMQP message header attributes (`x-match: all` or `any`), not routing keys. This is useful when you route on several metadata attributes at once.
 
 ```mermaid
 flowchart LR
@@ -63,10 +63,10 @@ flowchart LR
 
 ### Reliability Mechanics: ACKs, Durability, Prefetch & DLQs
 
-- **Durable Queues & Persistent Messages**: Declaring a queue `durable = true` ensures queue metadata survives broker restarts; setting message delivery mode to `PERSISTENT` writes payloads to disk (paired with quorum queues in clustered RabbitMQ for Raft-replicated durability).
-- **Manual Acknowledgment (`AckMode.MANUAL`)**: Never use auto-ack for critical business work. With manual ack, if a consumer crashes mid-processing, RabbitMQ sees the closed channel and immediately redelivers the unacknowledged message to another worker.
-- **Prefetch (`basicQos`) & Concurrency**: Setting `prefetch = 10` caps how many unacknowledged messages RabbitMQ pushes to one consumer simultaneously—preventing a single fast-pulling pod from hoarding thousands of jobs in RAM while sibling pods sit idle.
-- **Retry Queues & Dead-Letter Queues (DLQ)**: When a message fails transiently, route it via a Dead-Letter Exchange (`x-dead-letter-exchange`) into a TTL wait queue that routes back after a delay (`5s`, `30s`), or send poison-pill messages to a **DLQ** for operator inspection.
+- **Durable Queues & Persistent Messages**: If you declare a queue with `durable = true`, its metadata survives broker restarts. If you set the message delivery mode to `PERSISTENT`, the payload is written to disk. In clustered RabbitMQ, pair this with quorum queues. They replicate data with Raft for durability.
+- **Manual Acknowledgment (`AckMode.MANUAL`)**: Never use auto-ack for important business work. With manual ack, say a consumer crashes in the middle of processing. RabbitMQ sees the closed channel. It then sends the unacknowledged message to another worker right away.
+- **Prefetch (`basicQos`) & Concurrency**: With `prefetch = 10`, RabbitMQ pushes at most 10 unacknowledged messages to one consumer at a time. Without this limit, one fast pod could grab thousands of jobs into RAM while the other pods sit idle.
+- **Retry Queues & Dead-Letter Queues (DLQ)**: Sometimes a message fails because of a temporary problem. You can route it through a Dead-Letter Exchange (`x-dead-letter-exchange`) into a TTL wait queue. After a delay (`5s`, `30s`), it goes back for another try. Messages that will never succeed ("poison pills") go to a **DLQ**, where an operator can inspect them.
 
 ### Java Spring Boot RabbitMQ Example
 
@@ -175,17 +175,17 @@ public class PaymentQueueConsumer {
 
 ### Real-World RabbitMQ Scenarios
 
-- **Transactional Emails & PDF Invoices**: Spiky traffic smooths out across background worker pools without slowing HTTP APIs.
-- **Background Jobs & Web Scraping**: Fair dispatch (`prefetch=1`) distributes long-running jobs cleanly across heterogeneous workers.
+- **Transactional Emails & PDF Invoices**: Traffic spikes get spread out across background worker pools. Your HTTP APIs don't slow down.
+- **Background Jobs & Web Scraping**: Fair dispatch (`prefetch=1`) spreads long-running jobs evenly across workers of different sizes.
 - **Command-Style Payment & Fulfillment Tasks**: Complex routing by region, priority queue, or customer tier (`orders.vip.eu`).
 
 ---
 
-## Chapter 6: Event Streaming — Apache Kafka
+## Chapter 6: Event Streaming: Apache Kafka
 
 ### What Apache Kafka Is
 
-**Apache Kafka** is not a traditional queue that deletes a message once a consumer acknowledges it. Kafka is a **distributed, partitioned, append-only commit log** engineered for durable event streaming at high throughput.
+**Apache Kafka** is not a classic queue. A classic queue deletes a message once a consumer acknowledges it. Kafka does not. Kafka is a **distributed, partitioned, append-only commit log**. It is built for durable event streaming at high throughput.
 
 ### Core Kafka Architecture
 
@@ -209,14 +209,14 @@ flowchart LR
     P1 -->|Offset 0| A1
 ```
 
-Key architectural building blocks:
+Here are the key building blocks:
 
-- **Brokers & Cluster**: Kafka runs as a cluster of brokers coordinated via **KRaft** (Kafka Raft metadata mode, replacing legacy ZooKeeper).
-- **Topic & Partitions**: A Topic (`orders.events`) is split into $N$ ordered, immutable **Partitions**. Each record receives a monotonically increasing **Offset** (`0, 1, 2, ...`) inside its partition.
-- **Partitioning & Message Ordering**: Kafka guarantees **strict FIFO ordering only within a single partition**, not across an entire topic. Passing `orderId` or `customerId` as the record **key** routes all events for that entity to the same partition via hashing.
-- **Consumer Groups**: A consumer group coordinates parallel consumption: **each partition is assigned to at most one consumer instance inside the same group**. Adding more consumer instances than partitions leaves extra instances idle; conversely, **different consumer groups** (`payment-service`, `analytics-pipeline`, `audit-log`) read the exact same stream independently at their own pace without competing.
-- **Offsets & Event Replay**: Because Kafka retains events on disk according to **retention policies** (e.g., 7 days, size limits, or **log compaction** keeping the latest state per key), a bug fix or new microservice can reset offsets and **replay historical events** cleanly.
-- **Replication & Durability**: Each partition has one **Leader** and $R-1$ **Followers**. Configuring `acks=all`, `enable.idempotence=true`, and broker/topic `min.insync.replicas=2` (with replication factor 3) ensures committed events survive single-broker crashes without data loss.
+- **Brokers & Cluster**: Kafka runs as a cluster of brokers. **KRaft** (Kafka Raft metadata mode) coordinates them. KRaft replaces the old ZooKeeper setup.
+- **Topic & Partitions**: A Topic (`orders.events`) is split into $N$ ordered, immutable **Partitions**. Each record gets an **Offset** (`0, 1, 2, ...`) inside its partition. The offset only ever goes up.
+- **Partitioning & Message Ordering**: Kafka guarantees **strict FIFO ordering only inside a single partition**. It does not guarantee order across a whole topic. So you pass `orderId` or `customerId` as the record **key**. Kafka hashes the key, so all events for that entity go to the same partition.
+- **Consumer Groups**: A consumer group lets many instances read in parallel. The rule is simple: **inside one group, each partition goes to at most one consumer instance**. If you add more consumer instances than partitions, the extra ones sit idle. On the other hand, **different consumer groups** (`payment-service`, `analytics-pipeline`, `audit-log`) each read the exact same stream on their own. They move at their own pace and don't compete.
+- **Offsets & Event Replay**: Kafka keeps events on disk based on **retention policies**. For example: 7 days, size limits, or **log compaction**, which keeps the latest state for each key. So after a bug fix, or when you add a new microservice, you can reset offsets. Then you **replay historical events** cleanly.
+- **Replication & Durability**: Each partition has one **Leader** and $R-1$ **Followers**. Set `acks=all`, `enable.idempotence=true`, and broker/topic `min.insync.replicas=2` (with replication factor 3). With this setup, committed events survive the crash of a single broker. You lose no data.
 
 ### Java Spring Boot Kafka Example
 
@@ -239,7 +239,7 @@ public class OrderKafkaProducer {
 }
 ```
 
-Recommended Spring Boot `application.yml` producer/consumer reliability settings:
+Here are the recommended Spring Boot `application.yml` reliability settings for the producer and consumer:
 
 ```yaml
 spring:
@@ -284,51 +284,51 @@ public class InventoryKafkaConsumer {
 
 ### Why Kafka Excels in Specific Workloads
 
-- **High-Throughput Event Streams**: Sequential disk I/O, OS page-cache zero-copy (`sendfile`), and producer batching/compression scale smoothly to millions of events per second.
-- **Multiple Independent Consumers**: Publish `ORDER_CREATED` once; Billing, Inventory, Fraud ML, Search Indexing, and Data Warehouse each consume at their own speed.
-- **Real-Time Analytics & Data Pipelines (CDC / Debezium)**: Streaming database changelogs into Kafka Streams, Flink, or ClickHouse.
-- **Auditability & Replay**: Rebuilding corrupted read projections or bootstrapping brand-new services from stored event history.
+- **High-Throughput Event Streams**: Kafka uses sequential disk I/O, OS page-cache zero-copy (`sendfile`), and producer batching/compression. This lets it scale smoothly to millions of events per second.
+- **Multiple Independent Consumers**: You publish `ORDER_CREATED` once. Billing, Inventory, Fraud ML, Search Indexing, and Data Warehouse each read it at their own speed.
+- **Real-Time Analytics & Data Pipelines (CDC / Debezium)**: You stream database changelogs into Kafka Streams, Flink, or ClickHouse.
+- **Auditability & Replay**: You can rebuild broken read projections. You can also start brand-new services from the stored event history.
 
 ---
 
 ## Chapter 7: RabbitMQ vs Apache Kafka
 
-Neither RabbitMQ nor Kafka is universally superior—treating them as interchangeable leads to brittle systems (like forcing Kafka to behave like a per-message priority job queue, or forcing RabbitMQ to store 30 days of replayable analytics logs).
+Neither RabbitMQ nor Kafka is better in every case. If you treat them as the same, you get fragile systems. For example, you might force Kafka to act like a priority job queue for each message. Or you might force RabbitMQ to store 30 days of analytics logs for replay.
 
 | Dimension | RabbitMQ | Apache Kafka |
 | :--- | :--- | :--- |
-| **Messaging Model** | Smart broker pushing messages to competing workers | Dumb broker / smart consumer pulling from an append-only log |
-| **Message Storage** | In-memory queues with disk persistence/paging; **deleted upon ACK** | Sequential immutable log segments on disk regardless of reads |
-| **Retention** | Transient (until ACKed, TTL expires, or queue overflows) | Time-based (`7d`), size-based, or key-compacted retention |
-| **Consumer Behavior** | Competing consumers share one queue; per-message delivery tracking | Consumer groups own partitions; independent offset tracking per group |
-| **Ordering** | Per-queue FIFO (broken when multiple competing consumers or requeues exist) | Strict FIFO per **partition** (maintained across retries if consumer pauses or routes to retry topic) |
-| **Throughput** | Optimized for low-latency routing and moderate-to-high task queues | Optimized for massive sequential throughput via batching & zero-copy |
+| **Messaging Model** | Smart broker pushes messages to competing workers | Dumb broker / smart consumer that pulls from an append-only log |
+| **Message Storage** | In-memory queues with disk persistence/paging; **deleted on ACK** | Sequential immutable log segments on disk, kept whether read or not |
+| **Retention** | Short-lived (until ACKed, TTL expires, or the queue overflows) | Time-based (`7d`), size-based, or key-compacted retention |
+| **Consumer Behavior** | Competing consumers share one queue; delivery is tracked per message | Consumer groups own partitions; each group tracks its own offsets |
+| **Ordering** | FIFO per queue (breaks when there are many competing consumers or requeues) | Strict FIFO per **partition** (kept across retries if the consumer pauses or routes to a retry topic) |
+| **Throughput** | Built for low-latency routing and moderate-to-high task queues | Built for huge sequential throughput with batching & zero-copy |
 | **Routing Capabilities** | Rich built-in routing (Direct, Topic wildcards, Fanout, Headers) | Simple topic + partition key routing (filtering happens in consumers/streams) |
-| **Retry & Failure Handling** | Native NACK/requeue, TTL queues, and DLX/DLQ per message | Consumer must handle retries (local backoff, non-blocking retry topics, DLT) |
-| **Event Replay** | Impossible once consumed and ACKed | Native — reset consumer group offset to timestamp or offset `0` |
-| **Operational Complexity** | Simpler to run small-to-medium setups; quorum queues for HA | Higher baseline ops: partition planning, rebalance tuning, consumer lag monitoring |
+| **Retry & Failure Handling** | Built-in NACK/requeue, TTL queues, and DLX/DLQ per message | The consumer must handle retries (local backoff, non-blocking retry topics, DLT) |
+| **Event Replay** | Not possible once a message is consumed and ACKed | Built in: reset the consumer group offset to a timestamp or to offset `0` |
+| **Operational Complexity** | Easier to run for small-to-medium setups; quorum queues for HA | More ops work from day one: partition planning, rebalance tuning, consumer lag monitoring |
 
 ### Practical Recommendations
 
-- **Choose RabbitMQ when** you need task distribution across worker pools, complex routing rules, priority queues, per-message TTL/delays, or request-reply job orchestration where messages are disposable after completion.
-- **Choose Apache Kafka when** you need high-volume event broadcasting to multiple independent services, strict entity-level ordering, event replay, stream processing, or CDC data pipelines.
-- **Hybrid Pattern**: Many mature Java platforms use **Kafka** as the central event backbone (`orders.events`, `payments.events`) and **RabbitMQ** inside the Notification domain for fine-grained email/SMS retry backoff and priority queues.
+- **Choose RabbitMQ when** you need any of these: spreading tasks across worker pools, complex routing rules, priority queues, per-message TTL/delays, or request-reply job flows where you can throw messages away once done.
+- **Choose Apache Kafka when** you need any of these: sending high volumes of events to many independent services, strict ordering per entity, event replay, stream processing, or CDC data pipelines.
+- **Hybrid Pattern**: Many mature Java platforms use both. **Kafka** is the central event backbone (`orders.events`, `payments.events`). **RabbitMQ** runs inside the Notification domain. There it handles fine-grained email/SMS retry backoff and priority queues.
 
 ---
 
 ## Chapter 8: Other Communication Methods
 
-Beyond REST, gRPC, RabbitMQ, and Kafka, senior backend engineers regularly integrate four additional mechanisms—each with clear sweet spots and sharp edges.
+REST, gRPC, RabbitMQ, and Kafka are not the whole story. Senior backend engineers often work with four more mechanisms. Each one has clear strengths and real pitfalls.
 
 ### 1. WebSocket
 
-- **How it works**: Starts as an HTTP `Upgrade: websocket` handshake and transitions into a persistent, full-duplex TCP connection where client and server push frames anytime.
-- **Use cases**: Live chat, collaborative whiteboards, multiplayer state, bidirectional trading terminals.
-- **Limitations**: Stateful connections complicate horizontal scaling (requires sticky sessions or a Redis/RabbitMQ STOMP pub-sub backplane across pods); harder to cache or load balance behind standard L7 REST proxies.
+- **How it works**: It starts as an HTTP `Upgrade: websocket` handshake. Then it turns into a long-lived, full-duplex TCP connection. Both client and server can push frames at any time.
+- **Use cases**: Live chat, shared whiteboards, multiplayer game state, two-way trading terminals.
+- **Limitations**: The connections hold state, so horizontal scaling gets harder. You need sticky sessions or a Redis/RabbitMQ STOMP pub-sub backplane across pods. It is also harder to cache or load balance behind standard L7 REST proxies.
 
 ### 2. Server-Sent Events (SSE)
 
-- **How it works**: Standard HTTP response (`Content-Type: text/event-stream`) kept open so the server pushes UTF-8 text events unilaterally to the client, with automatic browser `EventSource` reconnection and `Last-Event-ID` resume support.
+- **How it works**: It is a normal HTTP response (`Content-Type: text/event-stream`) that stays open. The server pushes UTF-8 text events to the client, in one direction. The browser's `EventSource` reconnects automatically and can resume with `Last-Event-ID`.
 - **Spring Boot example (`SseEmitter` / WebFlux `Flux<ServerSentEvent>`)**:
 
 ```java
@@ -342,49 +342,49 @@ public Flux<ServerSentEvent<OrderStatusUpdate>> streamOrderStatus(@PathVariable 
 }
 ```
 
-- **Use cases**: Order tracking timelines, LLM token streaming, live operational dashboards.
-- **Limitations**: Unidirectional (server-to-client only); HTTP/1.1 limits concurrent browser connections per origin (6 tabs), mitigated under HTTP/2.
+- **Use cases**: Order tracking timelines, LLM token streaming, live operations dashboards.
+- **Limitations**: One direction only (server to client). HTTP/1.1 limits how many connections a browser opens per origin (6 tabs). HTTP/2 makes this much less of a problem.
 
 ### 3. Webhooks (HTTP Callbacks)
 
-- **How it works**: Instead of polling Stripe or GitHub, you register an HTTPS callback URL. When an event happens, the third party sends a `POST` request to your endpoint.
+- **How it works**: You don't poll Stripe or GitHub. Instead, you register an HTTPS callback URL. When an event happens, the third party sends a `POST` request to your endpoint.
 - **Production requirements**:
-  - Verify cryptographic **HMAC-SHA256 signatures** (`Stripe-Signature`) using constant-time comparison before trusting the payload.
-  - Validate timestamp tolerances to block replay attacks.
-  - Enqueue the raw verified payload into RabbitMQ/Kafka and return `200 OK` fast—slow webhook handlers trigger sender retries and duplicate deliveries.
+  - Check the cryptographic **HMAC-SHA256 signature** (`Stripe-Signature`) before you trust the payload. Use a constant-time comparison.
+  - Check that the timestamp is within the allowed window. This blocks replay attacks.
+  - Put the raw, verified payload into RabbitMQ/Kafka and return `200 OK` fast. Slow webhook handlers make the sender retry, and you get duplicate deliveries.
 
 ### 4. SFTP / Batch File Transfer
 
-- **How it works**: Scheduled exchange of CSV, XML (ISO 20022), or JSON batch files over SSH File Transfer Protocol.
+- **How it works**: Systems exchange CSV, XML (ISO 20022), or JSON batch files on a schedule. They use the SSH File Transfer Protocol.
 - **Use cases**: End-of-day bank settlements, clearinghouse reconciliation, ERP/legacy partner feeds.
-- **Limitations**: High latency (minutes to 24 hours), schema parsing fragility, partial-file read hazards (write `.tmp` then atomic `rename`), and duplicate batch ingestion risks without file checksum tracking.
+- **Limitations**: High latency (minutes to 24 hours). Schema parsing breaks easily. You might read a file that is only half written (so write to `.tmp`, then do an atomic `rename`). And without file checksum tracking, you risk loading the same batch twice.
 
 ### 5. Shared Database (The Distributed Monolith Trap)
 
-- **What it is**: Two or more services reading and writing directly to the same SQL tables.
+- **What it is**: Two or more services read and write directly to the same SQL tables.
 - **Why it is an anti-pattern**:
-  - **Schema coupling**: Changing one column in `orders` breaks Deployment B unexpectedly.
-  - **Hidden invariant leaks**: Bypassing Order Service APIs lets another app mutate status without running domain validation or emitting domain events.
-  - **Lock & pool contention**: Heavy analytical queries from Service B exhaust connection pools and acquire row locks impacting Service A's checkout SLA.
-- **Exception**: Only acceptable temporarily as a migration seam (Strangler Fig) with strict read-only database views and a clear sunset plan.
+  - **Schema coupling**: You change one column in `orders`, and Deployment B suddenly breaks.
+  - **Hidden invariant leaks**: Another app skips the Order Service APIs and changes the status directly. No domain validation runs, and no domain events go out.
+  - **Lock & pool contention**: Heavy analytics queries from Service B use up connection pools and take row locks. This hurts Service A's checkout SLA.
+- **Exception**: It is only OK for a short time, as a migration seam (Strangler Fig). Even then, use strict read-only database views and have a clear plan to remove it.
 
 ---
 
 ## Frequently Asked Questions (Part 2)
 
 **Why does RabbitMQ use Exchanges instead of publishing directly to Queues?**  
-Indirection decouples producers from topology changes. Order Service only knows about `orders.topic.exchange`; later you can bind a Fraud queue or Audit queue to that exchange without modifying a single line of Order Service code.
+The extra layer protects producers from topology changes. Order Service only knows about `orders.topic.exchange`. Later, you can bind a Fraud queue or an Audit queue to that exchange. You don't change a single line of Order Service code.
 
 **If I need strict ordering across 10,000 orders/sec in Kafka, how many partitions should I create?**  
-Kafka orders strictly *per partition*, not globally across partitions. Partitioning by `orderId` or `customerId` guarantees all events for the same order arrive in order while letting dozens of partitions scale horizontally across consumer instances.
+Kafka keeps strict order *per partition*, not across all partitions. If you partition by `orderId` or `customerId`, all events for the same order arrive in order. At the same time, dozens of partitions can scale out across consumer instances.
 
 **When is SSE better than WebSocket?**  
-Whenever updates only flow from server to client (live dashboards, AI response streaming, order status updates). SSE runs over plain HTTP, works seamlessly through corporate proxies/CDNs, and handles auto-reconnect natively.
+When updates only flow from server to client (live dashboards, AI response streaming, order status updates). SSE runs over plain HTTP. It works well through corporate proxies and CDNs. And it reconnects automatically.
 
 ---
 
 ## Part 2 Key Decisions & Next Step
 
-- Use **RabbitMQ** for routed task queues, worker load-leveling, delays, and disposable jobs; use **Apache Kafka** for durable, replayable, multi-consumer event streams and high-throughput pipelines.
-- Use **SSE** for server-push feeds, **WebSockets** for bidirectional real-time interaction, **Webhooks** for external partner callbacks, **SFTP** for legacy financial batches, and avoid **Shared Databases** across service boundaries.
-- **Next in Part 3:** How to make communication genuinely reliable in the presence of crashes, duplicates, and network partitions — [Reliability, Idempotency, Outbox, Saga, CQRS & Event Sourcing](/posts/application-communication-part-3-reliability-outbox-saga-cqrs).
+- Use **RabbitMQ** for routed task queues, balancing load across workers, delays, and jobs you can throw away when done. Use **Apache Kafka** for durable event streams that many consumers read and can replay, and for high-throughput pipelines.
+- Use **SSE** for server-push feeds and **WebSockets** for two-way real-time interaction. Use **Webhooks** for callbacks from external partners and **SFTP** for legacy financial batches. Avoid **Shared Databases** across service boundaries.
+- **Next in Part 3:** How do you make communication truly reliable when you face crashes, duplicates, and network partitions? Read [Reliability, Idempotency, Outbox, Saga, CQRS & Event Sourcing](/posts/application-communication-part-3-reliability-outbox-saga-cqrs).

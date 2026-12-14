@@ -15,14 +15,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Containers are isolated Linux processes—not mini-VMs—powered by **namespaces** (what a process sees), **cgroups** (how much CPU/RAM it can use), and **OverlayFS** layered images.
+> **TL;DR:** Containers are not mini-VMs. They are isolated Linux processes. Three things power them: **namespaces** (what a process can see), **cgroups** (how much CPU and RAM it can use), and **OverlayFS** layered images.
 
 ## What Actually Makes a Container?
 
-Unlike Virtual Machines that run a full guest OS kernel over a hypervisor, containers share the host Linux kernel:
-- **Linux Namespaces** isolate visibility (`PID`, `NET`, `MNT`, `IPC`, `UTS`, `USER`).
-- **Control Groups (cgroups v2)** enforce resource ceilings (`memory.max`, CPU quotas).
-- **OverlayFS (Union Filesystem)** stacks immutable read-only image layers beneath one thin writable container layer.
+A Virtual Machine runs a full guest OS kernel on top of a hypervisor. Containers are different. They all share the host Linux kernel. Here is what keeps them apart:
+- **Linux Namespaces** control what each process can see (`PID`, `NET`, `MNT`, `IPC`, `UTS`, `USER`).
+- **Control Groups (cgroups v2)** set hard limits on resources (`memory.max`, CPU quotas).
+- **OverlayFS (Union Filesystem)** stacks read-only image layers that never change. On top sits one thin writable layer for the container.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
 
 ## Production Multi-Stage Dockerfile (Java Spring Boot)
 
-Layer dependencies before application bytecode so CI builds reuse cached layers, and drop compilers/shells from the final image:
+Put the dependency layers before your application bytecode. Dependencies change less often, so CI builds can reuse the cached layers. Also, leave compilers and shells out of the final image:
 
 ```dockerfile
 # Stage 1: Build
@@ -57,9 +57,9 @@ ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
 
 ## Key Pitfalls & Takeaways
 
-- **Never run as `root` inside containers**: Use `USER nonroot` (or UID `1000+`) to cut blast radius on container escapes.
-- **Keep `.dockerignore` clean**: Exclude `.git`, `node_modules`, and `target/` so build contexts stay tiny.
-- **Avoid `:latest` tags**: Pin explicit base digests or version tags for reproducible rollbacks.
+- **Never run as `root` inside containers**: Use `USER nonroot` (or a UID of `1000+`). If someone escapes the container, this limits the damage (the blast radius).
+- **Keep `.dockerignore` clean**: Leave out `.git`, `node_modules`, and `target/`. This keeps the build context small.
+- **Avoid `:latest` tags**: Pin exact base image digests or version tags. Then your builds are reproducible, and rollbacks are safe.
 
 ## Recommended Sources
 

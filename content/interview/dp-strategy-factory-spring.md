@@ -6,17 +6,17 @@ difficulty: medium
 tags: [strategy, factory, spring, dependency-injection, sealed-interfaces, open-closed]
 order: 20
 spokenAnswer: >-
-  Strategy encapsulates interchangeable algorithms behind one interface, for example different shipping cost or discount
-  calculations, and lets the caller pick one at runtime. In Spring I make each strategy a bean that implements the
-  interface and exposes the key it handles, like a carrier enum. Then I inject all of them as a List, and in the
-  constructor of a small registry I build an immutable map from key to strategy. That registry is the factory. There is
-  no switch statement, adding a carrier means adding one class, and if two beans claim the same key the map collector
-  throws at startup, so the misconfiguration fails fast instead of in production. Spring can also inject a Map of bean
-  name to bean directly, but I prefer typed keys over bean name strings. For variations that are really configuration,
-  like turning a strategy on per tenant, I combine this with properties or feature flags. Spring itself is full of
-  factories, BeanFactory, FactoryBean and ObjectProvider, and Bean methods are the factory I write most often. I would
-  not use a strategy for two stable branches, a plain if is more readable, and when the set of cases is closed and owned
-  by me, a Java 21 sealed interface with a pattern matching switch gives me compile time exhaustiveness instead.
+  Strategy puts interchangeable algorithms behind one interface, and lets the caller pick one at runtime. For example,
+  different shipping cost or discount calculations. In Spring, I make each strategy a bean that implements the
+  interface and exposes the key it handles, like a carrier enum. Then I inject all of them as a List. In the constructor
+  of a small registry, I build an immutable map from key to strategy. That registry is the factory. There is no switch
+  statement. Adding a carrier means adding one class. If two beans claim the same key, the map collector throws at
+  startup. So the misconfiguration fails fast, not in production. Spring can also inject a Map of bean name to bean
+  directly, but I prefer typed keys over bean name strings. For variations that are really configuration, like turning a
+  strategy on per tenant, I combine this with properties or feature flags. Spring itself is full of factories. There is
+  BeanFactory, FactoryBean, and ObjectProvider, and Bean methods are the factory I write most often. I would not use a
+  strategy for two stable branches. A plain if is easier to read. And when the set of cases is closed and owned by me, a
+  Java 21 sealed interface with a pattern matching switch gives me compile time exhaustiveness instead.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
@@ -25,8 +25,8 @@ updatedAt: 2026-12-13T17:00:00.000Z
 
 - **Strategy**: one interface, many interchangeable implementations, chosen at runtime.
 - **Factory (registry)**: something that maps a runtime key to the right strategy.
-- **Spring idiom**: every strategy is a bean that declares its key; inject `List<Strategy>`, build an immutable `Map<Key, Strategy>` once at startup, fail fast on duplicates or gaps. New behaviour = new class, zero edits elsewhere.
-- **Alternatives**: `Map<String, Strategy>` injection by bean name, enum-based strategies, sealed interfaces with pattern matching, or plain `if` when there are two stable branches.
+- **Spring idiom**: every strategy is a bean that declares its key. Inject `List<Strategy>`. Build an immutable `Map<Key, Strategy>` once at startup. Fail fast on duplicates or gaps. New behavior means a new class, with zero edits anywhere else.
+- **Alternatives**: `Map<String, Strategy>` injection by bean name, enum-based strategies, sealed interfaces with pattern matching, or a plain `if` when there are two stable branches.
 
 ## The baseline: switch on type
 
@@ -40,7 +40,7 @@ Money cost(Parcel p, Carrier c) {
 }
 ```
 
-This is fine for small, stable logic. It becomes a problem when each branch has its own dependencies (HTTP clients, config, caches), its own tests, and changes on its own schedule, because every new carrier edits a shared method.
+This is fine for small, stable logic. It becomes a problem when each branch has its own dependencies (HTTP clients, config, caches), its own tests, and its own change schedule. Then every new carrier edits one shared method.
 
 ## Idiomatic Spring implementation
 
@@ -97,12 +97,12 @@ class QuoteService {
 }
 ```
 
-Why this shape:
+Why this shape?
 
-- **Typed key** (`Carrier` enum) instead of bean-name strings, so refactoring and typos are caught by the compiler.
-- **Fail fast**: duplicate or missing strategies break application startup, which a `@SpringBootTest` context test catches in CI.
+- **Typed key** (the `Carrier` enum) instead of bean-name strings. The compiler catches refactoring mistakes and typos.
+- **Fail fast**: a duplicate or missing strategy breaks app startup. A `@SpringBootTest` context test catches that in CI.
 - **Each strategy owns its dependencies**: the FedEx client is not injected into code that never calls FedEx.
-- **Immutable map**: thread-safe reads with no locking, built once.
+- **Immutable map**: reads are thread-safe with no locking, and you build it once.
 
 ```mermaid
 flowchart LR
@@ -134,11 +134,11 @@ class ExportService {
 @Component("xlsx") class XlsxExporter implements Exporter { ... }
 ```
 
-Quick and zero-boilerplate, but the key is a string coupled to bean names. Fine for internal tooling; prefer typed keys for domain logic, and never pass raw user input as a bean name without validation.
+It is quick, with no boilerplate. But the key is a string tied to bean names. That is fine for internal tooling. For domain logic, prefer typed keys. And never pass raw user input as a bean name without validating it.
 
 ### Ordered chain: first strategy that supports the input
 
-When selection depends on several attributes (amount, country, method), use `supports()` and order:
+Sometimes the choice depends on several attributes (amount, country, method). Then use `supports()` and an order:
 
 ```java
 public interface FraudRule {
@@ -151,7 +151,7 @@ public interface FraudRule {
 // Spring sorts List<FraudRule> by @Order / Ordered
 ```
 
-This edges into Chain of Responsibility. Useful for rules engines, payment routing, or picking the first matching handler.
+This starts to look like Chain of Responsibility. It is useful for rules engines, payment routing, or picking the first matching handler.
 
 ### Configuration-driven selection
 
@@ -167,11 +167,11 @@ pricing:
 record PricingProperties(Map<String, String> strategyByTenant) {}
 ```
 
-Combine with the registry: `registry.get(props.strategyByTenant().getOrDefault(tenant, "flat"))`. Validate at startup that every configured name exists. For runtime switching without redeploy, use a feature-flag service (OpenFeature, LaunchDarkly, Unleash) as the key source.
+Combine this with the registry: `registry.get(props.strategyByTenant().getOrDefault(tenant, "flat"))`. At startup, check that every configured name exists. To switch at runtime without a redeploy, use a feature-flag service (OpenFeature, LaunchDarkly, Unleash) as the source of the key.
 
 ### Composite strategy
 
-Sometimes you want **all** strategies, not one: e.g. every `DiscountPolicy` contributes and the best wins.
+Sometimes you want **all** the strategies, not just one. For example, every `DiscountPolicy` makes an offer, and the best one wins.
 
 ```java
 Money bestDiscount(Cart cart) {
@@ -199,7 +199,7 @@ Money cost(Shipment s) {
 }
 ```
 
-The data type, not a key, drives selection, and the compiler errors if you add a case and forget to handle it. Best when the cases are part of **your** model and few code paths switch over them.
+Here the data type drives the choice, not a key. If you add a case and forget to handle it, the compiler gives you an error. This works best when the cases are part of **your** model, and only a few code paths switch over them.
 
 ### Enum with behaviour
 
@@ -211,28 +211,28 @@ enum RoundingPolicy {
 }
 ```
 
-Ideal for tiny stateless strategies with no dependencies. Breaks down once a strategy needs injected collaborators.
+This is ideal for tiny, stateless strategies with no dependencies. It breaks down once a strategy needs injected collaborators.
 
 ## Comparison
 
 | Approach | Adding a case | Compile-time completeness | Dependencies per strategy | Best for |
 |---|---|---|---|---|
-| `switch` on enum | edit method | yes (switch on enum/sealed) | shared | small, stable logic |
-| Registry of beans (typed key) | add class | startup check | yes | integrations, per-variant deps |
-| `Map<String, Bean>` | add class | no | yes | quick internal tooling |
-| Ordered `supports()` chain | add class + order | no | yes | rule engines, routing |
-| Sealed + pattern switch | add record + update switches | yes | shared | closed domain models |
-| Enum with behaviour | add constant | yes | none | tiny stateless policies |
+| `switch` on enum | edit the method | yes (switch on enum/sealed) | shared | small, stable logic |
+| Registry of beans (typed key) | add a class | startup check | yes | integrations, per-variant deps |
+| `Map<String, Bean>` | add a class | no | yes | quick internal tooling |
+| Ordered `supports()` chain | add a class + order | no | yes | rule engines, routing |
+| Sealed + pattern switch | add a record + update switches | yes | shared | closed domain models |
+| Enum with behavior | add a constant | yes | none | tiny stateless policies |
 
 ## Spring's own factories
 
 - `BeanFactory` / `ApplicationContext`: the container, an abstract factory of every bean.
 - `@Bean` methods: hand-written factory methods for third-party objects.
-- `FactoryBean<T>`: encapsulates complex creation logic, e.g. older `LocalSessionFactoryBean`.
-- `ObjectProvider<T>`: lazy, optional, or prototype lookup; `stream()` and `orderedStream()` also give you all candidates.
-- `ServiceLocatorFactoryBean`: generates a factory interface implementation that looks beans up by name. Rarely needed now.
+- `FactoryBean<T>`: hides complex creation logic, e.g. the older `LocalSessionFactoryBean`.
+- `ObjectProvider<T>`: lazy, optional, or prototype lookup. `stream()` and `orderedStream()` also give you all candidates.
+- `ServiceLocatorFactoryBean`: generates an implementation of a factory interface that looks beans up by name. You rarely need it now.
 
-Related patterns visible in Spring: **Template Method** (`JdbcTemplate`, `TransactionTemplate` callbacks), **Chain of Responsibility** (servlet filters, `HandlerInterceptor`, Spring Security filter chain), **Observer** (`ApplicationEventPublisher`, `@EventListener`).
+You can see related patterns in Spring too. **Template Method** (`JdbcTemplate`, `TransactionTemplate` callbacks). **Chain of Responsibility** (servlet filters, `HandlerInterceptor`, the Spring Security filter chain). **Observer** (`ApplicationEventPublisher`, `@EventListener`).
 
 ## Testing
 
@@ -248,24 +248,24 @@ class ShippingStrategiesTest {
 }
 ```
 
-Each strategy also gets its own focused unit test. A single `@SpringBootTest` (or a slice with just these beans) verifies the real wiring is complete.
+Each strategy also gets its own focused unit test. Then one `@SpringBootTest` (or a slice with just these beans) checks that the real wiring is complete.
 
 ## Production story
 
-A checkout service picked payment routing with a `switch` over country plus method, inside a 300-line method with nested conditions. Adding a new local wallet for one market required editing that method and redeploying the whole checkout, and once a misordered nested condition sent one market's card payments to the wrong acquirer for an hour. The team rewrote routing as a registry keyed by a `RouteKey(country, method)` record, with each acquirer as a strategy bean and a startup check that every supported country and method pair had exactly one route. Routing overrides per merchant came from configuration validated at boot. The next three wallet integrations shipped as isolated pull requests, each touching only its own package.
+A checkout service chose payment routing with a `switch` over country plus method. It sat inside a 300-line method with nested conditions. To add a new local wallet for one market, you had to edit that method and redeploy the whole checkout. Once, a nested condition in the wrong order sent one market's card payments to the wrong acquirer for an hour. The team rewrote routing as a registry keyed by a `RouteKey(country, method)` record. Each acquirer became a strategy bean. A startup check made sure every supported country and method pair had exactly one route. Per-merchant routing overrides came from configuration, validated at boot. The next three wallet integrations shipped as separate pull requests. Each one only touched its own package.
 
 ## Common follow-ups
 
-- **"Why not `@Qualifier` everywhere?"** Qualifiers select at **injection** time (static). Strategy selection happens per **request** at runtime, so you need all candidates and a lookup.
-- **"How do you handle a default strategy?"** Explicit fallback in the registry (`getOrDefault`), and make the default a deliberate, named bean rather than "whatever is first".
-- **"How do you add a strategy without redeploying?"** Strategies are code, so you deploy; but enabling it can be a flag or config change. True runtime plugins need a scripting engine or separate service, which is rarely worth it.
-- **"Strategy vs State pattern?"** Same structure; in State the object switches its own strategy as its internal state changes, in Strategy the client chooses.
+- **"Why not `@Qualifier` everywhere?"** Qualifiers pick a bean at **injection** time, which is static. Strategy selection happens per **request**, at runtime. So you need all the candidates and a lookup.
+- **"How do you handle a default strategy?"** Add an explicit fallback in the registry (`getOrDefault`). Make the default a deliberate, named bean, not "whatever comes first".
+- **"How do you add a strategy without redeploying?"** Strategies are code, so you deploy. But turning one on can be a flag or a config change. True runtime plugins need a scripting engine or a separate service, and that is rarely worth it.
+- **"Strategy vs State pattern?"** The structure is the same. In State, the object switches its own strategy as its internal state changes. In Strategy, the client chooses.
 
 ## Pitfalls
 
 - Bean-name string keys passed straight from request parameters.
-- Registry that returns `null` for unknown keys, causing NPEs far from the cause.
-- Strategies holding mutable per-request state in fields (they are singletons).
-- Abstracting two stable branches into five classes.
-- Relying on `List` injection order without `@Order`, then depending on "first match".
-- Forgetting a context test, so a missing strategy is discovered by a customer.
+- A registry that returns `null` for unknown keys, causing NPEs far from the real cause.
+- Strategies that keep mutable per-request state in fields (they are singletons).
+- Turning two stable branches into five classes.
+- Relying on `List` injection order without `@Order`, and then depending on "first match".
+- No context test, so a customer is the one who finds the missing strategy.

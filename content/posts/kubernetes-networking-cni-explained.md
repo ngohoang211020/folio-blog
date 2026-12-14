@@ -1,6 +1,6 @@
 ---
 title: "Kubernetes Networking & CNI Explained: Pod-to-Pod Packet Flow"
-excerpt: "Tracing how a packet travels from a Pod's veth pair across Linux network namespaces, bridge/eBPF dataplanes, and kube-proxy NAT rules to reach another node."
+excerpt: "Follow a packet from a Pod's veth pair through Linux network namespaces, bridge/eBPF dataplanes, and kube-proxy NAT rules until it reaches another node."
 category: "network"
 tags:
   - kubernetes
@@ -12,7 +12,7 @@ createdAt: "2026-11-20T11:10:00.000Z"
 updatedAt: "2026-11-22T15:00:00.000Z"
 ---
 
-Every Kubernetes cluster promises a flat network model: every Pod gets a unique IP address, and Pods can communicate directly without NAT. Understanding how Linux network namespaces and Container Network Interface (CNI) plugins uphold that contract makes debugging production packet drops dramatically faster.
+Every Kubernetes cluster promises a flat network model. Every Pod gets its own unique IP address. And Pods can talk to each other directly, without NAT. Two things keep that promise: Linux network namespaces and Container Network Interface (CNI) plugins. Once you understand how they work, you can debug packet drops in production much faster.
 
 ## End-to-End Cross-Node Pod Packet Flow
 
@@ -31,7 +31,7 @@ flowchart LR
 
 ## Inspecting Pod Interfaces from the Node
 
-When a container starts, the kubelet invokes the CNI binary (`calico`, `cilium`, `flannel`, or `aws-vpc-cni`), which creates a virtual Ethernet (`veth`) cable: one end sits inside the Pod's isolated network namespace as `eth0`, and the other end stays in the host root namespace.
+When a container starts, the kubelet calls the CNI binary (`calico`, `cilium`, `flannel`, or `aws-vpc-cni`). The CNI binary creates a virtual Ethernet (`veth`) cable. Think of it as a cable with two ends. One end sits inside the Pod's isolated network namespace, as `eth0`. The other end stays in the host root namespace.
 
 ```bash
 # Find the pod's peer interface index inside the container
@@ -44,7 +44,7 @@ tcpdump -i any -nn host 10.244.2.8 and port 8080
 
 ## Service ClusterIP Translation: iptables vs eBPF
 
-When Pod A sends traffic to a Kubernetes `Service` ClusterIP (`10.96.45.12`), that IP does not exist on any physical NIC. Instead, either `kube-proxy` (via `iptables`/`ipvs`) or an eBPF hook (`Cilium`) intercepts `connect()` / socket packets and rewrites the destination to one of the healthy backing `EndpointSlice` IPs.
+Say Pod A sends traffic to a Kubernetes `Service` ClusterIP (`10.96.45.12`). Here's the thing: that IP does not exist on any physical NIC. So who handles it? Either `kube-proxy` (via `iptables`/`ipvs`) or an eBPF hook (`Cilium`). It catches the `connect()` call or the socket packets. Then it rewrites the destination to one of the healthy `EndpointSlice` IPs behind the Service.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -69,4 +69,4 @@ spec:
 ```
 
 > [!WARNING]
-> Standard `kube-proxy` iptables mode evaluates rules sequentially ($O(N)$ per service). On clusters with thousands of services, switching to IPVS or Cilium eBPF hash lookups cuts tail connection latency significantly.
+> Standard `kube-proxy` iptables mode checks rules one by one ($O(N)$ per service). On clusters with thousands of services, this gets slow. If you switch to IPVS or to Cilium eBPF hash lookups, tail connection latency drops a lot.

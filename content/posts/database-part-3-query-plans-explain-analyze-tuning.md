@@ -15,7 +15,7 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Never guess why SQL is slow—run `EXPLAIN (ANALYZE, BUFFERS)` to compare estimated vs actual row counts, spot unexpected `Seq Scan`s, and replace `OFFSET 100000` with **keyset (cursor) pagination**.
+> **TL;DR:** Never guess why a SQL query is slow. Run `EXPLAIN (ANALYZE, BUFFERS)`. Compare the estimated row counts with the actual ones. Look for `Seq Scan`s you did not expect. And replace `OFFSET 100000` with **keyset (cursor) pagination**.
 
 ## Reading `EXPLAIN (ANALYZE, BUFFERS)`
 
@@ -28,12 +28,12 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-What senior engineers inspect immediately:
-1. **Estimated vs Actual Rows**: Wildly inaccurate `rows=` estimates point to stale table statistics (`ANALYZE orders;`) or correlated columns needing extended `CREATE STATISTICS`.
-2. **Buffers (`shared hit` vs `read`)**: `hit` = served from RAM/shared buffers; `read` = cold disk I/O.
+Here is what senior engineers check first:
+1. **Estimated vs Actual Rows**: Are the `rows=` estimates far off? That usually means table statistics are stale (run `ANALYZE orders;`). Or some columns are correlated, and you need extended statistics with `CREATE STATISTICS`.
+2. **Buffers (`shared hit` vs `read`)**: `hit` means the data came from RAM (shared buffers). `read` means it came from cold disk I/O.
 3. **Scan & Join Operators**:
-   - **Index Only Scan** (fastest) > **Index Scan** > **Bitmap Index Scan** > **Seq Scan** (good only on tiny tables or reading >15–20% of rows).
-   - **Nested Loop** wins for small outer inputs + indexed inner lookups; **Hash Join** wins for large unsorted joins; **Merge Join** wins when both sides are pre-sorted.
+   - From fastest to slowest: **Index Only Scan** > **Index Scan** > **Bitmap Index Scan** > **Seq Scan**. A Seq Scan is only good on tiny tables, or when you read more than 15 to 20% of the rows.
+   - **Nested Loop** wins when the outer input is small and the inner side has an index for lookups. **Hash Join** wins for large joins on unsorted data. **Merge Join** wins when both sides are already sorted.
 
 ```mermaid
 flowchart LR
@@ -47,8 +47,8 @@ flowchart LR
 
 ## Avoid Non-Sargable Predicates & Deep `OFFSET`
 
-- **Non-Sargable Bug**: `WHERE DATE(created_at) = '2026-12-04'` disables your B-Tree index! Rewrite as a range: `WHERE created_at >= '2026-12-04' AND created_at < '2026-12-05'`.
-- **Keyset Pagination ($O(\log n)$)**: `OFFSET 50000` forces Postgres to read and discard 50,000 rows every call. Use a tuple cursor instead:
+- **Non-Sargable Bug**: A filter like `WHERE DATE(created_at) = '2026-12-04'` turns off your B-Tree index! The function wraps the column, so Postgres can't use the index. Rewrite it as a range: `WHERE created_at >= '2026-12-04' AND created_at < '2026-12-05'`.
+- **Keyset Pagination ($O(\log n)$)**: With `OFFSET 50000`, Postgres must read and throw away 50,000 rows on every call. Use a tuple cursor instead:
 
 ```sql
 SELECT id, created_at, total_cents

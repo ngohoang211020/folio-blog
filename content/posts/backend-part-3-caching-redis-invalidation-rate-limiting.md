@@ -15,15 +15,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** **Cache-Aside** is the safest default pattern for relational backends: read Redis first, compute from DB on miss, write back with a **jittered TTL**, and coalesce hot-key misses to stop cache stampedes.
+> **TL;DR:** For relational backends, **Cache-Aside** is the safest default pattern. You read Redis first. On a miss, you load the data from the DB. You write it back with a **jittered TTL** (a TTL with a small random extra). And for hot keys, you merge concurrent misses into one DB call, so you avoid a cache stampede.
 
 ## Caching Strategies Compared
 
 | Strategy | Read Path | Write Path | Risk / Sweet Spot |
 | :--- | :--- | :--- | :--- |
-| **Cache-Aside (Lazy)** | Check Redis -> DB on miss -> Set TTL | Write DB + `DEL` cache key | Best default; brief stale window on concurrent write |
-| **Write-Through** | Read Redis | Write Redis + DB synchronously | Strong cache freshness; higher write latency |
-| **Write-Behind (Back)** | Read Redis | Write Redis -> async batch DB | Extreme write speed, **risk of data loss** on Redis crash |
+| **Cache-Aside (Lazy)** | Check Redis, go to DB on a miss, then set a TTL | Write the DB, then `DEL` the cache key | Best default; data can be stale for a short time during concurrent writes |
+| **Write-Through** | Read Redis | Write Redis and DB together, synchronously | Cache stays fresh; writes are slower |
+| **Write-Behind (Back)** | Read Redis | Write Redis, then batch writes to the DB async | Very fast writes, but **you can lose data** if Redis crashes |
 
 ```mermaid
 flowchart LR
@@ -36,11 +36,11 @@ flowchart LR
 
 ## Three Classic Cache Failure Modes & Fixes
 
-1. **Cache Stampede (Thundering Herd)**: Add `10–20%` random jitter to TTLs (`ttl + random(0, 60s)`) and coalesce concurrent misses per key.
-2. **Cache Penetration (Non-Existent IDs)**: Cache negative sentinel misses (`"__NULL__"`) with a short `30s` TTL or check a Bloom Filter so bad IDs don't hammer Postgres.
-3. **Eviction Policy**: Configure Redis `maxmemory-policy allkeys-lru` (or `volatile-lru`) so Redis never crashes with OOM when memory fills.
+1. **Cache Stampede (Thundering Herd)**: Many keys expire at the same moment, and all requests hit the DB at once. To fix this, add `10–20%` random jitter to your TTLs (`ttl + random(0, 60s)`). Also merge concurrent misses for the same key into one load.
+2. **Cache Penetration (Non-Existent IDs)**: Requests ask for IDs that do not exist, so the cache never helps. Cache these misses as a negative marker (`"__NULL__"`) with a short `30s` TTL. Or check a Bloom Filter first. Either way, bad IDs don't hammer Postgres.
+3. **Eviction Policy**: Set Redis `maxmemory-policy allkeys-lru` (or `volatile-lru`). Then Redis evicts old keys when memory fills up, instead of crashing with OOM.
 
-For distributed rate limiting with Redis Lua Token Buckets, check out [Designing a Distributed Rate Limiter](/posts/designing-distributed-rate-limiter) and [System Design Field Guide](/books/system-design-field-guide).
+Want distributed rate limiting with Redis Lua Token Buckets? Check out [Designing a Distributed Rate Limiter](/posts/designing-distributed-rate-limiter) and [System Design Field Guide](/books/system-design-field-guide).
 
 ## Recommended Sources
 

@@ -8,29 +8,30 @@ order: 90
 leetcodeUrl: https://leetcode.com/problems/coin-change/
 complexity: O(amount × coins) time · O(amount) space
 spokenAnswer: >-
-  My first instinct might be greedy, always take the biggest coin, but that only works for canonical coin systems like
-  real currencies. With coins one, three and four and amount six, greedy picks four plus one plus one, three coins,
-  while three plus three is two. So I use dynamic programming. I define dp of a as the minimum number of coins needed to
-  make amount a. The base case is dp of zero equals zero. For every amount from one up to the target, dp of a is one plus
-  the minimum of dp of a minus c, over every coin c that is not larger than a. I fill the array with amount plus one as a
-  safe infinity, since no answer can need more than amount coins, which also avoids integer overflow from adding one to
-  max value. At the end, if dp of amount is still above amount, it is unreachable and I return minus one. Time is O of
-  amount times the number of coins and space is O of amount. In the interview I would state the recurrence first, maybe
-  sketch the top-down memoized version, then show the bottom-up table, and mention that you can also see it as a
-  shortest path, so BFS over amounts works too.
+  My first instinct might be greedy: always take the biggest coin. But that only works for canonical coin systems,
+  like real currencies. Take coins one, three, and four, and an amount of six. Greedy picks four plus one plus one,
+  which is three coins. But three plus three is only two. So I use dynamic programming. I define dp of a as the
+  minimum number of coins needed to make amount a. The base case is dp of zero equals zero. For every amount from one
+  up to the target, dp of a is one plus the minimum of dp of a minus c. I take that minimum over every coin c that is
+  not larger than a. I fill the array with amount plus one as a safe infinity. No answer can need more than amount
+  coins. It also avoids integer overflow from adding one to max value. At the end, if dp of amount is still above
+  amount, it is unreachable, and I return minus one. Time is O of amount times the number of coins. Space is O of
+  amount. In the interview, I would state the recurrence first. Maybe I would sketch the top down memoized version.
+  Then I would show the bottom up table. I would also mention that you can see it as a shortest path, so BFS over
+  amounts works too.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-This is an **unbounded knapsack / shortest path** problem. Greedy fails for non-canonical coin sets, so define `dp[a]` = fewest coins summing to `a`, with `dp[0] = 0` and `dp[a] = 1 + min(dp[a - c])` over coins `c ≤ a`. Fill bottom-up with `amount + 1` as infinity. O(amount × k) time, O(amount) space, where k is the number of coin types.
+This is an **unbounded knapsack / shortest path** problem. Greedy fails for non-canonical coin sets. So define `dp[a]` as the fewest coins that sum to `a`. Set `dp[0] = 0` and `dp[a] = 1 + min(dp[a - c])` over coins `c ≤ a`. Fill it bottom-up, with `amount + 1` as infinity. It runs in O(amount × k) time and O(amount) space, where k is the number of coin types.
 
 ## Problem restatement
 
-You are given a list of coin denominations, with an unlimited supply of each, and a target amount. Return the smallest number of coins whose values add up exactly to the target. If no combination works, return -1. A target of 0 needs 0 coins.
+You get a list of coin values, with an unlimited supply of each, and a target amount. Return the smallest number of coins whose values add up exactly to the target. If no combination works, return -1. A target of 0 needs 0 coins.
 
-Examples: coins `[1, 2, 5]`, amount `11` gives `3` (5 + 5 + 1). Coins `[2]`, amount `3` gives `-1`.
+Examples: coins `[1, 2, 5]` and amount `11` give `3` (5 + 5 + 1). Coins `[2]` and amount `3` give `-1`.
 
 ## Why greedy fails
 
@@ -40,18 +41,18 @@ Examples: coins `[1, 2, 5]`, amount `11` gives `3` (5 + 5 + 1). Coins `[2]`, amo
 | 1, 3, 4 | 6 | 4 + 1 + 1 = 3 coins | 3 + 3 = 2 coins |
 | 2, 5 | 6 | 5, then stuck at 1 → fails | 2 + 2 + 2 = 3 coins |
 
-Greedy is only correct for **canonical** coin systems, and the problem gives arbitrary ones. Showing a counterexample quickly is the best way to justify DP to the interviewer.
+Greedy is only correct for **canonical** coin systems, and the problem gives you any coin set. The best way to justify DP to the interviewer is to show a counterexample quickly.
 
 ## Brute force to optimal
 
-1. **Plain recursion:** `f(a) = 1 + min(f(a - c))`. It recomputes the same sub-amounts over and over, exponential in the worst case (roughly k^(amount / minCoin)).
-2. **Top-down memoization:** cache `f(a)`. Each amount is solved once, each solve tries k coins: O(amount × k). Recursion depth can reach `amount` (e.g. coin 1, amount 10⁴), which is a real stack overflow risk in Java.
-3. **Bottom-up tabulation:** same complexity, iterative, no stack risk. This is the version to code.
-4. **BFS over amounts:** nodes are amounts 0..target, an edge `a → a + c` costs one coin. The fewest coins is the shortest path in an unweighted graph, so BFS finds it and can stop early when it hits the target.
+1. **Plain recursion:** `f(a) = 1 + min(f(a - c))`. It computes the same sub-amounts again and again. In the worst case it is exponential (roughly k^(amount / minCoin)).
+2. **Top-down memoization:** cache `f(a)`. Each amount is solved once, and each solve tries k coins. That gives O(amount × k). But the recursion depth can reach `amount` (for example coin 1, amount 10⁴). That is a real stack overflow risk in Java.
+3. **Bottom-up tabulation:** the same complexity, but iterative, with no stack risk. This is the version to code.
+4. **BFS over amounts:** the nodes are the amounts 0..target. An edge `a → a + c` costs one coin. The fewest coins is the shortest path in an unweighted graph. So BFS finds it, and it can stop early when it hits the target.
 
 ## Intuition
 
-Look at the **last coin** used in an optimal solution for amount `a`. Whatever it is, say `c`, the remaining coins must form an optimal solution for `a - c` (otherwise you could swap in a better one). So the answer for `a` is one coin plus the best of the sub-answers, and the sub-answers are all for smaller amounts, which gives a natural left-to-right fill order.
+Look at the **last coin** used in an optimal solution for amount `a`. Call it `c`. The other coins must form an optimal solution for `a - c`. If they did not, you could swap in a better one. So the answer for `a` is one coin plus the best of the sub-answers. All the sub-answers are for smaller amounts. That gives you a natural fill order, from left to right.
 
 ```mermaid
 flowchart LR
@@ -89,7 +90,7 @@ class Solution {
 }
 ```
 
-Swapping the loops (coins outer, amounts inner) gives the same answer for the minimum-count problem, because the min does not care about the order in which combinations are discovered. Coins-outer is slightly more cache friendly, and it is the order you need for the counting variant below.
+You can swap the loops (coins outer, amounts inner) and get the same answer for the minimum-count problem. Why? The min does not care in which order you find the combinations. Coins-outer is a bit more cache friendly. It is also the order you need for the counting variant below.
 
 ## Java solution (top-down, for discussion)
 
@@ -140,51 +141,51 @@ Coins `[1, 2, 5]`, amount `11`. INF = 12.
 
 ## Complexity
 
-- **Time:** O(amount × k). With LeetCode limits (amount up to 10⁴, up to 12 coins) that is about 120,000 operations.
-- **Space:** O(amount) for the table. You cannot reduce it to O(1) the way Fibonacci can, because `dp[a]` depends on `dp[a - c]` for arbitrary `c`, not just the previous cell.
-- This is **pseudo-polynomial**: polynomial in the numeric value of `amount`, exponential in its bit length. Worth saying if the interviewer asks "what if amount is 10¹²?". The general problem is NP-hard.
+- **Time:** O(amount × k). With LeetCode limits (amount up to 10⁴, up to 12 coins), that is about 120,000 operations.
+- **Space:** O(amount) for the table. You cannot cut it to O(1) like you can with Fibonacci. `dp[a]` depends on `dp[a - c]` for any `c`, not just the previous cell.
+- This is **pseudo-polynomial**. It is polynomial in the numeric value of `amount`, but exponential in its bit length. Say this if the interviewer asks "what if amount is 10¹²?". The general problem is NP-hard.
 
 ## Edge cases
 
-- `amount == 0` returns 0, even if `coins` is weird.
-- No coin fits (`coins = [5]`, `amount = 3`) returns -1.
+- `amount == 0` returns 0, even if `coins` is strange.
+- No coin fits (`coins = [5]`, `amount = 3`): return -1.
 - Coins larger than the amount are simply skipped by the `c <= a` check.
-- Using `Integer.MAX_VALUE` as infinity then doing `+ 1` overflows to a negative number and corrupts the min. That is why `amount + 1` is used.
-- Duplicate coins are harmless; dedupe if you want a tiny speedup.
+- If you use `Integer.MAX_VALUE` as infinity and then do `+ 1`, it overflows to a negative number and breaks the min. That is why we use `amount + 1`.
+- Duplicate coins do no harm. Remove them if you want a tiny speedup.
 
 ## Variants and follow-ups
 
 | Problem | Twist | Key change |
 |---|---|---|
-| 518 Coin Change II | Count the number of combinations | `dp[a] += dp[a - c]`, **coins outer loop** so each combination is counted once regardless of order |
-| 377 Combination Sum IV | Count ordered sequences | Amounts outer loop, so permutations are counted separately |
-| Bounded coins | Each coin limited to n uses | 0/1 knapsack with iterating amount downwards, or binary splitting of counts |
-| Reconstruct the coins | Return which coins | Keep `parent[a] = c` when `dp[a]` improves, then walk back from `amount` |
-| 279 Perfect Squares | Coins are 1, 4, 9, ... | Same DP, or BFS |
+| 518 Coin Change II | Count the number of combinations | `dp[a] += dp[a - c]`, with the **coins as the outer loop**, so each combination is counted once, whatever the order |
+| 377 Combination Sum IV | Count ordered sequences | Amounts as the outer loop, so permutations are counted separately |
+| Bounded coins | Each coin can be used at most n times | 0/1 knapsack with the amount going downwards, or binary splitting of the counts |
+| Reconstruct the coins | Return which coins you used | Keep `parent[a] = c` when `dp[a]` improves, then walk back from `amount` |
+| 279 Perfect Squares | The coins are 1, 4, 9, ... | Same DP, or BFS |
 
 ## Common follow-ups
 
-- **"Why is the loop order irrelevant here but important for 518?"** Minimum is order-insensitive. For counting, amount-outer counts `1+2` and `2+1` as different paths to 3, which is the permutation count; coin-outer only allows coins in a fixed order, giving combinations.
-- **"BFS vs DP?"** BFS explores amounts in order of number of coins, so it can stop as soon as it reaches the target, which is faster when the answer is small. DP always fills the whole table but has simpler, cache friendly loops.
-- **"How would you return the actual coins?"** Store the coin that produced each improved `dp[a]` and backtrack.
+- **"Why is the loop order irrelevant here but important for 518?"** A minimum does not care about order. For counting, amount-outer counts `1+2` and `2+1` as different paths to 3. That is the permutation count. Coin-outer only allows coins in a fixed order, so it gives combinations.
+- **"BFS vs DP?"** BFS explores amounts in order of the number of coins. So it can stop as soon as it reaches the target, which is faster when the answer is small. DP always fills the whole table, but its loops are simpler and cache friendly.
+- **"How would you return the actual coins?"** Store the coin that produced each improved `dp[a]`, then backtrack.
 
 ## Production story
 
-A payments team I worked with needed to split a payout into the fewest transfers across a set of fixed-value prepaid voucher denominations a partner supported. The first implementation was greedy, which worked for years because the denominations were canonical (10, 20, 50, 100). When the partner added a 30 unit voucher, some amounts started failing or using more vouchers than needed, for example 60 became 50 + 10 instead of 30 + 30. We replaced it with this exact DP plus a parent array to reconstruct the vouchers, capped by the maximum payout, and added a property-based test comparing DP against brute force for small amounts. The lesson I bring to interviews: greedy correctness depends on the input set, and inputs change.
+A payments team I worked with had to split a payout into the fewest transfers. They used a set of fixed-value prepaid voucher values that a partner supported. The first version was greedy. It worked for years, because the values were canonical (10, 20, 50, 100). Then the partner added a 30 unit voucher. Some amounts started to fail or to use more vouchers than needed. For example, 60 became 50 + 10 instead of 30 + 30. We replaced it with this exact DP, plus a parent array to rebuild the vouchers, capped by the maximum payout. We also added a property-based test that compares the DP against brute force for small amounts. The lesson I bring to interviews: whether greedy is correct depends on the input set, and inputs change.
 
 ## How to talk through it in the interview
 
-1. Restate, and immediately offer the `[1, 3, 4]`, 6 counterexample to rule out greedy.
+1. Restate the problem, and right away offer the `[1, 3, 4]`, 6 counterexample to rule out greedy.
 2. Define the state in words: "dp of a is the fewest coins for amount a."
-3. Give the recurrence and base case, then say the fill order (small to large).
-4. Code bottom-up, explaining the `amount + 1` infinity.
-5. Dry run a few cells, state complexity and the pseudo-polynomial nuance.
+3. Give the recurrence and the base case. Then say the fill order (small to large).
+4. Code the bottom-up version, and explain the `amount + 1` infinity.
+5. Dry run a few cells. State the complexity and the pseudo-polynomial detail.
 6. Mention Coin Change II and the loop-order difference to show depth.
 
 ## Pitfalls
 
-- Defaulting to greedy.
-- `Integer.MAX_VALUE + 1` overflow.
-- Returning `dp[amount]` without converting the sentinel to -1.
-- Recursive memoization without considering stack depth for large amounts.
-- Confusing combinations and permutations when moving to the counting variant.
+- Going with greedy by default.
+- The `Integer.MAX_VALUE + 1` overflow.
+- Returning `dp[amount]` without turning the sentinel into -1.
+- Recursive memoization without thinking about stack depth for large amounts.
+- Mixing up combinations and permutations when you move to the counting variant.

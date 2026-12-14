@@ -2,13 +2,13 @@
 title: "Garbage Collection Tuning: G1GC vs Generational ZGC"
 part: "Part I: JVM Foundations"
 order: 2
-excerpt: "Choosing between throughput-focused G1GC and sub-millisecond pause Generational ZGC in latency-sensitive APIs."
+excerpt: "How to choose between G1GC, built for throughput, and Generational ZGC, with sub-millisecond pauses, for APIs where latency matters."
 status: "published"
 createdAt: "2026-11-16T10:00:00.000Z"
 updatedAt: "2026-11-16T10:00:00.000Z"
 ---
 
-Modern JVM garbage collectors no longer force you to choose between huge heaps and crisp P99 latencies, provided you match the collector to your workload profile.
+In the past, you had to choose: a huge heap or low P99 latency. Modern JVM garbage collectors give you both. There is one condition, though. You must pick the collector that matches your workload.
 
 ## Collector Selection Flow
 
@@ -35,10 +35,10 @@ java \
 
 | Property | G1GC | Generational ZGC |
 | :--- | :--- | :--- |
-| Typical pause target | 50ms – 200ms | < 1ms |
-| Heap size sweet spot | 4 GB – 64 GB | 8 GB – multi-TB |
+| Usual pause target | 50ms – 200ms | < 1ms |
+| Best heap size range | 4 GB – 64 GB | 8 GB – multi-TB |
 | CPU overhead | Low | Slightly higher (load barriers) |
-| Allocation spike safety | Evacuation failure possible | Concurrent relocation |
+| Safety during allocation spikes | Evacuation failure can happen | Moves objects concurrently (concurrent relocation) |
 
 > [!TIP]
-> Before tweaking low-level survivor ratios, measure allocation rate (`MB/sec`) with Java Flight Recorder (JFR). Reducing unnecessary temporary DTO allocations almost always beats GC flag micro-tuning.
+> Don't start by changing low-level survivor ratios. First, measure your allocation rate (`MB/sec`) with Java Flight Recorder (JFR). Then cut the temporary DTOs you don't need. This almost always helps more than small tweaks to GC flags.

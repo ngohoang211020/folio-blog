@@ -1,6 +1,6 @@
 ---
 title: "Transformer Self-Attention Math Explained: From QKV Matrices to KV-Cache"
-excerpt: "Deriving scaled dot-product attention step by step, why the √d_k scaling factor prevents softmax saturation, and how autoregressive LLM inference uses a KV-cache."
+excerpt: "We build scaled dot-product attention step by step, see why the √d_k scaling factor stops softmax saturation, and look at how LLM inference uses a KV-cache."
 category: "ai"
 tags:
   - ai
@@ -12,17 +12,17 @@ createdAt: "2026-11-10T16:00:00.000Z"
 updatedAt: "2026-11-12T09:00:00.000Z"
 ---
 
-Modern Large Language Models rely on the Transformer decoder block, whose core primitive is **Multi-Head Self-Attention**. Instead of processing tokens sequentially like RNNs, attention computes contextual similarity across all tokens in parallel.
+Modern Large Language Models are built on the Transformer decoder block. Its core building block is **Multi-Head Self-Attention**. RNNs process tokens one after another. Attention works differently. It compares all tokens with each other in parallel, to find how they relate in context.
 
 ## Scaled Dot-Product Attention
 
-Given query matrix $Q \in \mathbb{R}^{n \times d_k}$, key matrix $K \in \mathbb{R}^{n \times d_k}$, and value matrix $V \in \mathbb{R}^{n \times d_v}$:
+We start with three matrices. The query matrix is $Q \in \mathbb{R}^{n \times d_k}$. The key matrix is $K \in \mathbb{R}^{n \times d_k}$. And the value matrix is $V \in \mathbb{R}^{n \times d_v}$. Attention is then:
 
 $$
 \text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right) V
 $$
 
-Why divide by $\sqrt{d_k}$? If components of $q$ and $k$ are independent random variables with mean $0$ and variance $1$, their dot product $q \cdot k = \sum_{i=1}^{d_k} q_i k_i$ has variance $d_k$. Dividing by $\sqrt{d_k}$ restores unit variance so softmax gradients do not vanish for large head dimensions.
+Why do we divide by $\sqrt{d_k}$? Say the parts of $q$ and $k$ are independent random variables. Each has mean $0$ and variance $1$. Then their dot product $q \cdot k = \sum_{i=1}^{d_k} q_i k_i$ has variance $d_k$. That gets big when the head dimension is large. If we divide by $\sqrt{d_k}$, the variance goes back to 1. So the softmax gradients do not vanish for large head dimensions.
 
 ## Causal Masking & Autoregressive KV-Cache Flow
 
@@ -70,4 +70,4 @@ class CausalSelfAttention(nn.Module):
 ```
 
 > [!NOTE]
-> During token-by-token generation, caching previous $K$ and $V$ tensors turns per-step attention compute from $O(n^2)$ down to $O(n)$ per generated token, making memory bandwidth the primary bottleneck in LLM serving.
+> When the model generates one token at a time, we can cache the earlier $K$ and $V$ tensors. This cuts the attention compute for each step from $O(n^2)$ down to $O(n)$ per generated token. As a result, memory bandwidth becomes the main bottleneck when you serve LLMs.

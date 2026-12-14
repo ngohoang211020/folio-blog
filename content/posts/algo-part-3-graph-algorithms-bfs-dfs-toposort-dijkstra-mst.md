@@ -17,17 +17,19 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Use BFS for unweighted shortest paths, DFS for connectivity/cycles, Kahn's algorithm for DAG scheduling, and Dijkstra ($O((V+E)\log V)$) for non-negative weighted graphs.
+> **TL;DR:** Use BFS for shortest paths when edges have no weights. Use DFS for connectivity and cycle checks. Use Kahn's algorithm to schedule tasks in a DAG. Use Dijkstra ($O((V+E)\log V)$) when edge weights are zero or positive.
 
 ## Selecting the Right Graph Algorithm
 
+Here is a quick guide. Find your goal on the left, then read across.
+
 | Problem Goal | Algorithm | Complexity | Core Condition |
 | :--- | :--- | :--- | :--- |
-| **Connected components / Grid islands** | DFS or BFS | $O(V + E)$ | Mark `visited` when **enqueuing** in BFS |
-| **Shortest path (unweighted)** | BFS | $O(V + E)$ | Level-order guarantees fewest hops |
-| **Dependency order (DAG)** | Kahn's Topological Sort | $O(V + E)$ | Queue nodes with `inDegree == 0`; detects cycles |
-| **Shortest path (weighted >= 0)** | Dijkstra (Min-Heap) | $O((V + E)\log V)$ | **Fails on negative edges** (use Bellman-Ford) |
-| **Minimum Spanning Tree (MST)** | Kruskal's (Sort + DSU) | $O(E \log E)$ | Connects all nodes with minimum total edge weight |
+| **Connected components / Grid islands** | DFS or BFS | $O(V + E)$ | In BFS, mark a node `visited` when you **enqueue** it |
+| **Shortest path (unweighted)** | BFS | $O(V + E)$ | Going level by level gives you the fewest hops |
+| **Dependency order (DAG)** | Kahn's Topological Sort | $O(V + E)$ | Add nodes with `inDegree == 0` to the queue; it also finds cycles |
+| **Shortest path (weighted >= 0)** | Dijkstra (Min-Heap) | $O((V + E)\log V)$ | **Breaks with negative edges** (use Bellman-Ford there) |
+| **Minimum Spanning Tree (MST)** | Kruskal's (Sort + DSU) | $O(E \log E)$ | Connects all nodes with the smallest total edge weight |
 
 ```mermaid
 flowchart LR
@@ -67,8 +69,8 @@ public boolean canFinishCourses(int n, int[][] prerequisites) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Marking BFS nodes visited on *pop* instead of *enqueue* pushes duplicates into the queue and triggers Time Limit Exceeded (TLE).
-- **LeetCode / NeetCode Classics:** *Number of Islands*, *Rotting Oranges*, *Course Schedule I & II*, *Word Ladder*, *Network Delay Time*, *Min Cost to Connect All Points*.
+- **Pitfall:** In BFS, mark a node visited when you *enqueue* it, not when you *pop* it. If you wait until pop, the same node goes into the queue many times. On big inputs, this gives you Time Limit Exceeded (TLE).
+- **LeetCode / NeetCode Classics to practice:** *Number of Islands*, *Rotting Oranges*, *Course Schedule I & II*, *Word Ladder*, *Network Delay Time*, *Min Cost to Connect All Points*.
 
 ## Recommended Sources
 

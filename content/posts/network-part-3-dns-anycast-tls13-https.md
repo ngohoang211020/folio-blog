@@ -1,6 +1,6 @@
 ---
 title: "Computer Networking Essentials (Part 3): DNS, Anycast Routing & TLS 1.3 Handshake"
-excerpt: "How recursive DNS resolves hostnames, how Anycast routes users to the nearest edge POP, and how TLS 1.3 achieves encrypted 1-RTT handshakes."
+excerpt: "How recursive DNS turns hostnames into IPs, how Anycast sends users to the nearest edge POP, and how TLS 1.3 gets encrypted 1-RTT handshakes."
 category: "network"
 tags:
   - dns
@@ -16,13 +16,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** DNS translates names to IPs using hierarchical caches (`TTL`), **Anycast** routes users to the closest POP sharing the same IP via BGP, and **TLS 1.3** encrypts connections in 1 round-trip with forward secrecy.
+> **TL;DR:** DNS turns names into IPs, using layers of caches (`TTL`). **Anycast** uses BGP to send users to the closest POP, and all POPs share the same IP. **TLS 1.3** encrypts a connection in 1 round trip, with forward secrecy.
 
 ## How DNS Resolution Works
 
-1. Browser checks local OS / resolver cache (`1.1.1.1` or `8.8.8.8`).
-2. On a cache miss, the **Recursive Resolver** queries **Root (`.`)** -> **TLD (`.com`)** -> **Authoritative Nameserver** for `api.example.com`.
-3. Key DNS Records: `A` (IPv4), `AAAA` (IPv6), `CNAME` (alias—never place on zone apex!), `MX` (mail), `TXT` (SPF/DKIM/domain verification).
+1. First, the browser checks the local OS cache and the resolver cache (`1.1.1.1` or `8.8.8.8`).
+2. If the cache has no answer, the **Recursive Resolver** asks the servers in order: **Root (`.`)**, then **TLD (`.com`)**, then the **Authoritative Nameserver** for `api.example.com`.
+3. These are the key DNS records: `A` (IPv4), `AAAA` (IPv6), `CNAME` (an alias, and never put it on the zone apex!), `MX` (mail), `TXT` (SPF, DKIM, or domain verification).
 
 ```mermaid
 flowchart LR
@@ -34,8 +34,8 @@ flowchart LR
 
 ## Anycast & TLS 1.3
 
-- **Anycast**: Multiple global data centers announce the **exact same IP prefix** via BGP. Internet routers automatically forward user packets to the topologically nearest edge POP—powering Cloudflare DNS (`1.1.1.1`) and global DDoS absorption.
-- **TLS 1.3**: Drops legacy RSA key exchange (guaranteeing **Perfect Forward Secrecy** via Ephemeral Diffie-Hellman `ECDHE`), removes weak ciphers, and finishes encryption negotiation in **1-RTT** (vs 2-RTT in TLS 1.2).
+- **Anycast**: Many data centers around the world announce the **exact same IP prefix** through BGP. Internet routers then send each user's packets to the nearest edge POP in network terms. This is how Cloudflare DNS (`1.1.1.1`) works. It also helps soak up DDoS attacks across the globe.
+- **TLS 1.3**: It drops the old RSA key exchange. Instead, it uses Ephemeral Diffie-Hellman (`ECDHE`), which guarantees **Perfect Forward Secrecy**. It also removes weak ciphers. And it finishes the encryption setup in **1-RTT**, compared to 2-RTT in TLS 1.2.
 
 ```bash
 # Inspect live DNS & TLS handshake timing

@@ -6,24 +6,24 @@ difficulty: medium
 tags: [outbox, kafka, consistency, cdc, debezium, inbox, idempotency, dual-write]
 order: 10
 spokenAnswer: >-
-  It solves the dual write problem. A service needs to update its database and publish an event, and if it does those
-  as two separate operations, one can succeed while the other fails. Either the order is saved but the OrderPlaced
-  event is lost, so downstream services never hear about it, or the event goes out for a transaction that later rolled
-  back. There is no transaction spanning PostgreSQL and Kafka, so the fix is to stop writing to two systems. In the same
-  local transaction as the business change I insert a row into an outbox table describing the event. Either both commit
-  or neither does. A separate relay then publishes outbox rows to Kafka, either a poller that selects unpublished rows
-  with for update skip locked, or better, change data capture with Debezium reading the write ahead log, which gives
-  low latency and no polling load. Delivery is at least once, since the relay can crash after publishing but before
-  marking the row, so consumers must be idempotent, typically with an inbox table of processed event ids written in
-  the same transaction as their side effect. I keep events ordered per aggregate by using the aggregate id as the
-  partition key, and I clean up old outbox rows so the table stays small.
+  It solves the dual write problem. A service needs to update its database and publish an event. If it does those as
+  two separate steps, one can succeed while the other fails. Either the order is saved but the OrderPlaced event is
+  lost, so downstream services never hear about it. Or the event goes out for a transaction that later rolled back.
+  There is no transaction that covers both PostgreSQL and Kafka. So the fix is to stop writing to two systems. In the
+  same local transaction as the business change, I insert a row into an outbox table that describes the event. Either
+  both commit, or neither does. A separate relay then publishes outbox rows to Kafka. It can be a poller that selects
+  unpublished rows with for update skip locked. Or better, it can be change data capture with Debezium reading the
+  write ahead log. That gives low latency and no polling load. Delivery is at least once, because the relay can crash
+  after publishing but before marking the row. So consumers must be idempotent. Usually they keep an inbox table of
+  processed event ids, written in the same transaction as their side effect. I keep events ordered per aggregate by
+  using the aggregate id as the partition key. And I clean up old outbox rows, so the table stays small.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-The outbox turns "write to the DB **and** publish to the broker" into "write to the DB", which is atomic. A relay process then moves committed outbox rows to the broker **at least once**. Consumers dedupe. You get: no lost events, no phantom events for rolled-back transactions, per-aggregate ordering, and no distributed transaction.
+The outbox turns "write to the DB **and** publish to the broker" into just "write to the DB". That single write is atomic. A relay process then moves committed outbox rows to the broker **at least once**. Consumers remove duplicates. What you get: no lost events, no phantom events for rolled-back transactions, ordering per aggregate, and no distributed transaction.
 
 ## The dual-write problem
 
@@ -35,15 +35,15 @@ public void place(Order order) {
 }
 ```
 
-Every ordering of these two operations has a failure mode:
+No matter how you order these two operations, something can go wrong:
 
 | Sequence | Failure | Result |
 |---|---|---|
-| Send inside tx, then commit | Commit fails (constraint, deadlock, node crash) | Event published for an order that does not exist |
-| Commit, then send | Broker unavailable, app crashes, send times out | Order exists, nobody downstream knows |
-| `@TransactionalEventListener(AFTER_COMMIT)` then send | App crashes after commit | Same as above, event lost |
+| Send inside the tx, then commit | The commit fails (constraint, deadlock, node crash) | An event is published for an order that does not exist |
+| Commit, then send | The broker is down, the app crashes, or the send times out | The order exists, but nobody downstream knows |
+| `@TransactionalEventListener(AFTER_COMMIT)` then send | The app crashes after the commit | Same as above, the event is lost |
 
-Retrying the send in memory does not help: the JVM can die at any moment, and the information "this event still needs sending" only lived in memory.
+Retrying the send in memory does not help. The JVM can die at any moment. And the fact "this event still needs sending" lived only in memory.
 
 ## How the outbox works
 
@@ -94,7 +94,7 @@ class OrderService {
 }
 ```
 
-The event is a **public contract**, not your JPA entity serialized. Version it and keep it backward compatible.
+The event is a **public contract**. It is not your JPA entity turned into JSON. Give it a version, and keep it backward compatible.
 
 ## Relay option 1: polling publisher
 
@@ -116,36 +116,36 @@ public void publishBatch() {
 }
 ```
 
-Caveats:
+Some caveats:
 
-- **Ordering with concurrent writers.** `created_at` order is not commit order; a transaction that started earlier can commit later. With `SKIP LOCKED` and multiple relays, two events for the same aggregate could be published out of order. Mitigate by partitioning relays by `hash(aggregate_id)`, or by a single active relay (leader), or by consumers checking aggregate versions.
-- **Load.** Polling every 200 ms is fine for hundreds of events per second; beyond that, CDC scales better.
-- **Cleanup.** Delete or partition-drop published rows (e.g. daily partitions, drop after 7 days). A bloated outbox with dead tuples slows the polling query.
+- **Ordering with concurrent writers.** `created_at` order is not commit order. A transaction that started earlier can commit later. With `SKIP LOCKED` and several relays, two events for the same aggregate could go out of order. You can fix this in a few ways. Split relays by `hash(aggregate_id)`. Or run a single active relay (a leader). Or have consumers check aggregate versions.
+- **Load.** Polling every 200 ms is fine for hundreds of events per second. Above that, CDC scales better.
+- **Cleanup.** Delete published rows, or drop old partitions (for example, daily partitions dropped after 7 days). A bloated outbox full of dead tuples slows down the polling query.
 
 ## Relay option 2: CDC with Debezium
 
-Debezium's PostgreSQL connector reads the **logical replication stream** (via a replication slot, `pgoutput` plugin) and turns each committed `INSERT` into the outbox into a Kafka record. The **Outbox Event Router** SMT routes by `aggregate_type`, uses `aggregate_id` as the key and `id` as an event id header.
+Debezium's PostgreSQL connector reads the **logical replication stream**. It uses a replication slot and the `pgoutput` plugin. It turns each committed `INSERT` into the outbox into a Kafka record. The **Outbox Event Router** SMT routes by `aggregate_type`. It uses `aggregate_id` as the key and `id` as an event id header.
 
-Advantages: events emitted in **commit order**, latency in the tens of milliseconds, no polling queries. The relay can even delete rows right after insert (Debezium still sees the insert in the WAL), so the table stays empty.
+The advantages: events go out in **commit order**, latency is in the tens of milliseconds, and there are no polling queries. The relay can even delete rows right after the insert. Debezium still sees the insert in the WAL, so the table stays empty.
 
-Costs and gotchas:
+The costs and gotchas:
 
-- You operate Kafka Connect (or Debezium Server).
-- A stalled connector keeps the **replication slot** from advancing, and PostgreSQL retains WAL until disk fills. Alert on slot lag (`pg_replication_slots`) and set `max_slot_wal_keep_size`.
-- Failover of the primary needs slot handling (PostgreSQL 17 adds logical slot failover support; check your managed service).
+- You have to run Kafka Connect (or Debezium Server).
+- If the connector stalls, the **replication slot** stops moving forward. PostgreSQL then keeps WAL until the disk fills. Alert on slot lag (`pg_replication_slots`), and set `max_slot_wal_keep_size`.
+- A failover of the primary needs slot handling. PostgreSQL 17 adds logical slot failover support, but check your managed service.
 
 | | Polling publisher | CDC (Debezium) |
 |---|---|---|
-| Latency | Poll interval (100 ms to seconds) | Tens of ms |
+| Latency | The poll interval (100 ms to seconds) | Tens of ms |
 | Ordering | Needs care with concurrent writers | Commit order |
-| DB load | Repeated queries + updates | Reads WAL, minimal |
-| Infra | None extra | Kafka Connect, replication slot |
+| DB load | Repeated queries + updates | Reads the WAL, minimal |
+| Infra | Nothing extra | Kafka Connect, a replication slot |
 | Throughput | Moderate | High |
-| Failure mode | Backlog in table | WAL retention growth |
+| Failure mode | A backlog in the table | WAL retention keeps growing |
 
 ## Consumer side: idempotency (the inbox)
 
-The relay is at least once by nature, and Kafka consumers are at least once too. So:
+The relay is at least once by nature. Kafka consumers are at least once too. So you do this:
 
 ```java
 @KafkaListener(topics = "order.events", groupId = "billing")
@@ -159,25 +159,25 @@ public void on(ConsumerRecord<String, String> rec) {
 }
 ```
 
-If the side effect is in another system (an email, a payment API), pass the event id as the **idempotency key** to that system instead.
+What if the side effect lives in another system, like an email or a payment API? Then pass the event id to that system as the **idempotency key**.
 
 ## Production story
 
-A marketplace had sellers complaining that new listings sometimes never appeared in search. The listing service committed to PostgreSQL and then called `kafkaTemplate.send()` without waiting; during broker maintenance and pod evictions, sends were dropped. Roughly 0.05% of listings, a few hundred a day, were missing. They introduced an outbox with Debezium and the Outbox Event Router, keyed by listing id, and an inbox in the search indexer. Missing listings went to zero, and a one-time backfill re-emitted events for all listings changed in the previous 30 days, which was safe precisely because the indexer was idempotent. The first week also produced a lesson: a paused connector grew WAL by 80 GB over a weekend, so slot lag alerts were added.
+On a marketplace, sellers complained that new listings sometimes never showed up in search. The listing service committed to PostgreSQL and then called `kafkaTemplate.send()` without waiting. During broker maintenance and pod evictions, those sends got dropped. About 0.05% of listings were missing, a few hundred a day. The team added an outbox with Debezium and the Outbox Event Router, keyed by listing id. They also added an inbox in the search indexer. Missing listings dropped to zero. A one-time backfill sent events again for all listings changed in the last 30 days. That was safe only because the indexer was idempotent. The first week also taught a lesson. A paused connector grew the WAL by 80 GB over a weekend, so the team added slot lag alerts.
 
 ## Common follow-ups
 
-- **"Why not Kafka transactions?"** They are atomic across Kafka partitions, not across PostgreSQL and Kafka.
-- **"Why not `@TransactionalEventListener`?"** Fine for in-process side effects, but the event lives in memory and is lost if the process dies after commit. Spring Modulith's event publication registry persists it, which is essentially an outbox.
-- **"Event sourcing?"** If the event store is the source of truth, publishing from it removes the dual write too; the outbox is the lighter option for state-stored services.
-- **"What goes in the payload?"** Enough for consumers to act without calling back (event-carried state transfer), but not internal fields you will want to change.
-- **"How do you handle schema changes?"** Version the event type, use a schema registry, keep changes additive.
+- **"Why not Kafka transactions?"** They are atomic across Kafka partitions. They are not atomic across PostgreSQL and Kafka.
+- **"Why not `@TransactionalEventListener`?"** It is fine for side effects inside the same process. But the event lives in memory, and it is lost if the process dies after the commit. Spring Modulith's event publication registry stores it, which is basically an outbox.
+- **"Event sourcing?"** If the event store is the source of truth, publishing from it also removes the dual write. The outbox is the lighter option for services that store state.
+- **"What goes in the payload?"** Enough for consumers to act without calling you back (event-carried state transfer). But leave out internal fields you will want to change.
+- **"How do you handle schema changes?"** Version the event type, use a schema registry, and keep changes additive.
 
 ## Pitfalls
 
-- Serializing JPA entities as events, leaking internal structure and lazy-loading issues.
-- Multiple polling relays without per-aggregate partitioning, causing reordering.
+- Serializing JPA entities as events. This leaks internal structure and causes lazy-loading issues.
+- Several polling relays without splitting by aggregate, which reorders events.
 - Never cleaning the outbox table.
 - Forgetting consumer idempotency because "we use an outbox".
 - Ignoring replication slot lag with Debezium until the disk fills.
-- Publishing to Kafka from inside the transaction "as well, just to be fast", which brings back phantom events.
+- Publishing to Kafka from inside the transaction "as well, just to be fast". That brings phantom events back.

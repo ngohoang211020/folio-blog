@@ -1,6 +1,6 @@
 ---
 title: "Modern Frontend Engineering (Part 1): Browser Rendering Pipeline & JS Event Loop"
-excerpt: "How browsers turn HTML, CSS, and JavaScript into 60fps frames (DOM, CSSOM, Layout, Paint, Compositing) and how the Event Loop schedules microtasks vs macrotasks."
+excerpt: "How browsers turn HTML, CSS, and JavaScript into 60fps frames (DOM, CSSOM, Layout, Paint, Compositing), and how the Event Loop schedules microtasks and macrotasks."
 category: "frontend"
 tags:
   - browser-internals
@@ -15,14 +15,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Every visual update runs through `DOM + CSSOM -> Render Tree -> Layout -> Paint -> Composite`. Keeping animations on GPU-composited properties (`transform`, `opacity`) and keeping JS tasks under 50ms keeps frames smooth.
+> **TL;DR:** Every visual update goes through `DOM + CSSOM -> Render Tree -> Layout -> Paint -> Composite`. Want smooth frames? Animate only properties the GPU can composite (`transform`, `opacity`). And keep each JS task under 50ms.
 
 ## The Critical Rendering Path
 
-1. **DOM & CSSOM**: HTML parses incrementally into the DOM, while `<link rel="stylesheet">` is **render-blocking** until the CSSOM completes. `<script>` tags without `defer` or `async` pause HTML parsing.
-2. **Render Tree**: Combines visible DOM nodes with computed styles (skipping `display: none`).
-3. **Layout (Reflow)**: Computes exact `(x, y, width, height)` boxes.
-4. **Paint & Composite**: Rasterizes layers and hands them to the GPU compositor. Animating `top`/`left` forces expensive **Layout + Paint** on every frame; animating `transform` and `opacity` runs purely on the **compositor thread**.
+1. **DOM & CSSOM**: The browser parses HTML into the DOM piece by piece. But a `<link rel="stylesheet">` is **render-blocking**. Nothing renders until the CSSOM is complete. A `<script>` tag without `defer` or `async` pauses HTML parsing.
+2. **Render Tree**: The browser combines the visible DOM nodes with their computed styles. It skips anything with `display: none`.
+3. **Layout (Reflow)**: The browser computes the exact `(x, y, width, height)` box for each element.
+4. **Paint & Composite**: The browser rasterizes the layers and hands them to the GPU compositor. If you animate `top` or `left`, the browser must redo **Layout + Paint** on every frame. That is expensive. If you animate `transform` and `opacity`, the work runs only on the **compositor thread**.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,7 @@ flowchart LR
 
 ## JavaScript Event Loop: Microtasks vs Macrotasks
 
-JavaScript executes synchronously on a single Call Stack. When the stack empties, the Event Loop drains **all** queued **Microtasks** (`Promise.then`, `queueMicrotask`, `MutationObserver`) before executing the next **Macrotask** (`setTimeout`, click handlers, I/O callbacks) or rendering a browser frame (`requestAnimationFrame`).
+JavaScript runs synchronously on a single Call Stack. When the stack is empty, the Event Loop runs **all** queued **Microtasks** (`Promise.then`, `queueMicrotask`, `MutationObserver`). Only after that does it run the next **Macrotask** (`setTimeout`, click handlers, I/O callbacks) or render a browser frame (`requestAnimationFrame`). Here's a quick test:
 
 ```typescript
 console.log("1: sync start");
@@ -47,8 +47,8 @@ console.log("2: sync end");
 
 ## Key Pitfalls & Takeaways
 
-- **Layout Thrashing**: Reading `el.offsetHeight` immediately after mutating `el.style.width` inside a loop forces synchronous forced reflows—batch DOM reads before writes.
-- **Long Tasks (> 50ms)**: Heavy synchronous JS blocks paint and input handling; break large work using `requestAnimationFrame` or `scheduler.yield()`.
+- **Layout Thrashing**: Say you change `el.style.width` and then read `el.offsetHeight` right away, inside a loop. Each read forces a synchronous reflow. Batch your DOM reads first, then do your writes.
+- **Long Tasks (> 50ms)**: Heavy synchronous JS blocks painting and input handling. Break big work into pieces with `requestAnimationFrame` or `scheduler.yield()`.
 
 ## Recommended Sources
 

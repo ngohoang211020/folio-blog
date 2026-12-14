@@ -2,13 +2,13 @@
 title: "Structured Concurrency & Backpressure in Production Services"
 part: "Part II: High-Throughput Concurrency"
 order: 3
-excerpt: "Combining bounded semaphores, timeouts, and structured task scopes so downstream slowness cannot exhaust upstream connections."
+excerpt: "How to combine bounded semaphores, timeouts, and structured task scopes, so a slow downstream service cannot use up all your upstream connections."
 status: "published"
 createdAt: "2026-11-18T11:00:00.000Z"
 updatedAt: "2026-11-18T11:00:00.000Z"
 ---
 
-Virtual threads make spawning a million concurrent tasks cheap, which exposes a new risk: without explicit **backpressure**, an API can overwhelm PostgreSQL connection pools or external payment gateways in milliseconds.
+With virtual threads, you can start a million concurrent tasks at very low cost. This brings a new risk. You need explicit **backpressure**, a way to slow down or reject work when downstream is full. Without it, your API can flood a PostgreSQL connection pool or an external payment gateway in milliseconds.
 
 ## Bounded Concurrency with Semaphores
 
@@ -56,4 +56,4 @@ sequenceDiagram
 ```
 
 > [!WARNING]
-> Always enforce strict per-hop timeouts (`connectTimeout`, `readTimeout`, JDBC `statement_timeout`). Unbounded waits turn minor slowdowns into cascading thread and socket exhaustion.
+> Always set strict timeouts on every hop (`connectTimeout`, `readTimeout`, JDBC `statement_timeout`). Waits with no limit let a small slowdown spread until threads and sockets run out.

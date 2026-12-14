@@ -6,31 +6,32 @@ difficulty: hard
 tags: [event-sourcing, cqrs, read-models, projections, ddd, eventual-consistency]
 order: 50
 spokenAnswer: >-
-  They are two separate ideas that are often used together. CQRS, command query responsibility segregation, splits the
-  write model that enforces business rules from one or more read models that are shaped for queries, like a denormalized
-  table or a search index kept up to date from events. Event sourcing is about storage. Instead of saving the current row,
-  I append the facts that happened, like AccountOpened and MoneyDeposited, and rebuild an aggregate by replaying its events,
-  with snapshots when streams get long. Concurrency is handled with an expected version on append, so two writers cannot
-  both extend the same stream. What I get is a perfect audit trail, time travel queries, and the ability to build new read
-  models later by replaying history. What I pay is eventual consistency between writes and reads, events that must stay
-  readable forever so I need versioning and upcasters, harder ad hoc queries, and a steep learning curve for the team. So
-  I use plain CQRS quite often, for example a reporting view fed by CDC. Full event sourcing I keep for domains where the
-  history is the business, like ledgers, payments, bookings or compliance heavy workflows, and only inside that bounded
-  context, not across the whole system.
+  They are two separate ideas that people often use together. CQRS means command query responsibility segregation. It
+  splits the write model, which enforces business rules, from one or more read models that are shaped for queries. A
+  read model can be a denormalized table or a search index, kept up to date from events. Event sourcing is about
+  storage. Instead of saving the current row, I append the facts that happened, like AccountOpened and MoneyDeposited.
+  I rebuild an aggregate by replaying its events, and I add snapshots when streams get long. I handle concurrency with
+  an expected version on append, so two writers cannot both extend the same stream. What I get is a perfect audit
+  trail, time travel queries, and the option to build new read models later by replaying history. What I pay is
+  eventual consistency between writes and reads. Events must stay readable forever, so I need versioning and upcasters.
+  Ad hoc queries get harder, and the team faces a steep learning curve. So I use plain CQRS quite often, for example a
+  reporting view fed by CDC. I keep full event sourcing for domains where the history is the business, like ledgers,
+  payments, bookings or compliance heavy workflows. And I use it only inside that bounded context, not across the whole
+  system.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-- **CQRS** (Command Query Responsibility Segregation) means the model you write through is not the model you read from. Commands go to a write model that guards invariants; queries hit read models optimized for each screen or API. It does *not* require event sourcing, separate databases or a message broker.
-- **Event Sourcing (ES)** means the source of truth is an append-only log of domain events per aggregate. Current state is a fold (left reduce) over those events.
-- They pair naturally: an event-sourced write model is terrible at queries ("find all accounts with balance > 1000"), so you project events into read models, which is CQRS.
-- Worth it when **history, auditability or temporal reasoning is a core requirement**. Not worth it for CRUD.
+- **CQRS** (Command Query Responsibility Segregation) means the model you write through is not the model you read from. Commands go to a write model that guards the business rules (invariants). Queries hit read models built for each screen or API. CQRS does *not* need event sourcing, separate databases, or a message broker.
+- **Event Sourcing (ES)** means the source of truth is an append-only log of domain events per aggregate. The current state is a fold (left reduce) over those events.
+- The two fit together naturally. An event-sourced write model is terrible at queries like "find all accounts with balance > 1000". So you project events into read models, and that is CQRS.
+- It is worth it when **history, auditability, or reasoning about time is a core requirement**. It is not worth it for CRUD.
 
 ## How event sourcing works
 
-An aggregate (say `Account`) is stored as a stream `account-42`:
+An aggregate (say `Account`) is stored as a stream called `account-42`:
 
 | version | type | data |
 |---|---|---|
@@ -40,10 +41,10 @@ An aggregate (say `Account`) is stored as a stream `account-42`:
 
 To handle a command:
 
-1. Load the stream and replay events to rebuild state (balance = 70, version = 3).
-2. Run the decision logic: is the withdrawal allowed?
-3. Produce new events (not state).
-4. Append them with **expected version = 3**. If someone else appended version 4 meanwhile, the store rejects the write (optimistic concurrency) and the command is retried or fails.
+1. Load the stream and replay the events to rebuild the state (balance = 70, version = 3).
+2. Run the decision logic. Is the withdrawal allowed?
+3. Produce new events (not new state).
+4. Append them with **expected version = 3**. If someone else appended version 4 in the meantime, the store rejects the write (optimistic concurrency). Then the command is retried, or it fails.
 
 ```mermaid
 sequenceDiagram
@@ -108,7 +109,7 @@ class WithdrawHandler {
 }
 ```
 
-A relational event store can be a single table with a unique constraint that implements optimistic concurrency for free:
+A relational event store can be a single table. Its unique constraint gives you optimistic concurrency for free:
 
 ```sql
 CREATE TABLE events (
@@ -122,47 +123,47 @@ CREATE TABLE events (
 );
 ```
 
-Dedicated options include EventStoreDB (now Kurrent), Axon Server, or Marten on Postgres. **Kafka is not a good primary event store** for aggregates: you cannot efficiently load "all events for aggregate 42", and there is no per-key optimistic concurrency on append. Kafka is great for *distributing* events after they are stored.
+Dedicated options include EventStoreDB (now Kurrent), Axon Server, or Marten on Postgres. **Kafka is not a good primary event store** for aggregates. You cannot load "all events for aggregate 42" in an efficient way. And there is no optimistic concurrency per key on append. Kafka is great for *distributing* events after you store them.
 
 ## Projections and read models
 
-A projector subscribes to the event log and maintains read models: a `account_balance` table, an Elasticsearch index, a monthly statements table. Key properties:
+A projector subscribes to the event log and keeps read models up to date. Examples: an `account_balance` table, an Elasticsearch index, a monthly statements table. The key properties:
 
-- **Idempotent and position-tracked.** Store the last processed `global_pos` in the same transaction as the read-model update, so a restart resumes cleanly.
-- **Rebuildable.** Need a new report? Write a new projector and replay from position 0. Bug in a projection? Fix, drop, replay. This is the superpower of ES.
-- **Eventually consistent.** The read model lags the write by milliseconds to seconds.
+- **Idempotent and position-tracked.** Store the last processed `global_pos` in the same transaction as the read-model update. Then a restart picks up cleanly.
+- **Rebuildable.** Need a new report? Write a new projector and replay from position 0. Found a bug in a projection? Fix it, drop the data, and replay. This is the superpower of ES.
+- **Eventually consistent.** The read model lags behind the write by milliseconds to seconds.
 
 ### Read-your-own-writes
 
-The common UX complaint: "I deposited money and the balance didn't change." Options:
+The common UX complaint goes like this: "I deposited money and the balance didn't change." Your options:
 
 | Technique | How |
 |---|---|
-| Return the result from the command | The command handler already knows the new state; return it |
-| Wait for version | Command returns version 4; the query waits (with timeout) until the projection has processed v4 |
-| Optimistic UI | Client updates locally and reconciles later |
-| Synchronous projection | Update the critical read model in the same transaction as the append (gives up some decoupling) |
+| Return the result from the command | The command handler already knows the new state, so return it |
+| Wait for version | The command returns version 4. The query waits (with a timeout) until the projection has processed v4 |
+| Optimistic UI | The client updates locally and reconciles later |
+| Synchronous projection | Update the critical read model in the same transaction as the append (you give up some decoupling) |
 
 ## Snapshots
 
-Replaying 50,000 events per command is slow. Store a snapshot (state + version) every N events, load the latest snapshot, then replay only newer events. Snapshots are a cache: they can be thrown away and rebuilt, so their schema can change freely. If aggregates need many snapshots, it is often a sign that the aggregate boundary is too big (a "closing the books" event that starts a new stream per period is a common fix).
+Replaying 50,000 events per command is slow. So store a snapshot (state + version) every N events. Load the latest snapshot, then replay only the newer events. Snapshots are a cache. You can throw them away and rebuild them, so their schema can change freely. If aggregates need many snapshots, the aggregate boundary is often too big. A common fix is a "closing the books" event that starts a new stream for each period.
 
 ## Event versioning
 
-Events are immutable and stored forever, so schema evolution is the long-term cost:
+Events are immutable and stored forever. So schema evolution is the long-term cost:
 
 - **Additive changes** with defaults are cheap.
-- **Upcasters** transform old event versions into the current shape when reading (`MoneyDeposited_v1` without currency becomes v2 with `currency = EUR`).
-- **Never edit history.** To correct a mistake, append a compensating event (`DepositCorrected`). For GDPR erasure, use **crypto-shredding**: encrypt personal data with a per-subject key and delete the key.
-- Separate **domain events** (internal, fine-grained) from **integration events** published to other services, so internal refactoring does not break consumers.
+- **Upcasters** turn old event versions into the current shape when you read them (`MoneyDeposited_v1` without a currency becomes v2 with `currency = EUR`).
+- **Never edit history.** To correct a mistake, append a compensating event (`DepositCorrected`). For GDPR erasure, use **crypto-shredding**. You encrypt personal data with a key per person, and then you delete the key.
+- Keep **domain events** (internal, fine-grained) separate from **integration events** that you publish to other services. Then internal refactoring does not break consumers.
 
 ## CQRS only vs CQRS + ES
 
 | | CQRS only | CQRS + Event Sourcing |
 |---|---|---|
-| Source of truth | current-state tables | event log |
+| Source of truth | current-state tables | the event log |
 | Audit/history | extra work (audit tables, CDC) | built in |
-| Rebuild read models | from DB or CDC | replay events |
+| Rebuild read models | from the DB or CDC | replay events |
 | Temporal queries ("balance on 1 March") | hard | natural |
 | Complexity | moderate | high (versioning, snapshots, upcasters, tooling) |
 | Good fit | reporting, cross-service views, read-heavy screens | ledgers, payments, bookings, compliance, collaborative domains |
@@ -181,21 +182,21 @@ flowchart LR
 
 ## Production story
 
-A payments team built a wallet service with event sourcing. Two benefits paid off quickly: a disputed transaction could be explained by replaying the exact sequence of events, and when finance asked for a new "daily settlement" report, the team wrote one projector and backfilled two years of data in an afternoon. The pain came from two places. First, they initially published their internal events straight to Kafka, so a field rename broke three consumer teams; they introduced an explicit integration-event contract. Second, one merchant account accumulated millions of events; they added snapshots every 500 events and split streams per settlement period.
+A payments team built a wallet service with event sourcing. Two benefits paid off fast. First, they could explain a disputed transaction by replaying the exact sequence of events. Second, when finance asked for a new "daily settlement" report, the team wrote one projector and backfilled two years of data in an afternoon. The pain came from two places. At first, they published their internal events straight to Kafka. So a field rename broke three consumer teams, and they added an explicit integration-event contract. Also, one merchant account piled up millions of events. They added snapshots every 500 events and split streams per settlement period.
 
 ## Common follow-ups
 
-- **How do you enforce uniqueness, like unique email, across aggregates?** ES does not help here. Use a separate reservation table with a unique constraint, or a dedicated "registry" aggregate, checked before or within the command.
-- **Is CQRS the same as two databases?** No. Two models can live in the same database; separate stores are an optimization.
-- **How do projections handle out-of-order events?** Within one stream, order is guaranteed by version. Across streams, process by global position or make projections commutative.
-- **Can you delete data?** Not by mutation. Use crypto-shredding or stream archival with a legal process.
-- **Relationship to sagas?** Sagas react to events and issue commands across aggregates; they work with or without ES.
+- **How do you enforce uniqueness across aggregates, like a unique email?** ES does not help here. Use a separate reservation table with a unique constraint, or a dedicated "registry" aggregate. Check it before or inside the command.
+- **Is CQRS the same as two databases?** No. Two models can live in the same database. Separate stores are an optimization.
+- **How do projections handle out-of-order events?** Inside one stream, the version guarantees order. Across streams, process by global position, or make projections commutative.
+- **Can you delete data?** Not by changing it. Use crypto-shredding, or archive the stream with a legal process.
+- **How does this relate to sagas?** Sagas react to events and send commands across aggregates. They work with or without ES.
 
 ## Pitfalls
 
 - Applying ES to the whole system instead of the one bounded context that needs it.
 - Using Kafka as the aggregate event store.
-- Events that are really CRUD in disguise (`AccountUpdated` with all fields) lose the business intent that makes ES valuable.
-- Side effects (emails, payments) inside `apply()`; replay would send them again. Side effects belong in reactors, not state rebuilding.
+- Events that are really CRUD in disguise (`AccountUpdated` with all fields). They lose the business intent that makes ES valuable.
+- Side effects (emails, payments) inside `apply()`. A replay would send them again. Side effects belong in reactors, not in state rebuilding.
 - Ignoring read-your-own-writes and confusing users.
 - No plan for versioning on day one.

@@ -1,6 +1,6 @@
 ---
 title: "Java & Spring Boot Mastery (Part 1): Collections Internals, Records, Sealed Types & Streams"
-excerpt: "How HashMap treeification, ArrayList growth, and ConcurrentHashMap work under the hood, plus modern Java 17/21 Records, Sealed classes, and Streams."
+excerpt: "How HashMap treeification, ArrayList growth, and ConcurrentHashMap work inside, plus modern Java 17/21 Records, Sealed classes, and Streams."
 category: "java"
 tags:
   - java
@@ -16,16 +16,16 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Know your Java collection internals (`HashMap` bins -> red-black trees at 8, `ConcurrentHashMap` CAS + bin locks), model immutable data with `record` + `sealed interface`, and avoid Streams when tight loops or checked exceptions hurt clarity.
+> **TL;DR:** Know how Java collections work inside. A `HashMap` bin turns into a red-black tree at 8 entries. `ConcurrentHashMap` uses CAS plus per-bin locks. Model immutable data with `record` plus `sealed interface`. And skip Streams when tight loops or checked exceptions make the code harder to read.
 
 ## Collection Internals Every Senior Java Dev Knows
 
 | Class | Backing Structure | Key Growth / Concurrency Mechanism | Pitfall |
 | :--- | :--- | :--- | :--- |
-| **`ArrayList`** | Contiguous `Object[]` | Grows `1.5x` (`old + (old >> 1)`) | Pre-size `new ArrayList<>(n)` when size known |
-| **`HashMap`** | Bucket array + linked list / tree | Resizes `2x` at `0.75` load; **treeifies bin to Red-Black Tree at >= 8** | Mutable keys breaking `equals`/`hashCode` lose entries! |
-| **`ConcurrentHashMap`** | CAS + `synchronized` per bucket head | Lock-free reads (`volatile`); fine-grained bin locks on writes | Never allows `null` keys or values |
-| **`ArrayDeque`** | Circular `Object[]` | Doubles capacity (`2x`) | Faster than `LinkedList` for both stacks and queues |
+| **`ArrayList`** | A contiguous `Object[]` | Grows by `1.5x` (`old + (old >> 1)`) | Pre-size it with `new ArrayList<>(n)` when you know the size |
+| **`HashMap`** | A bucket array plus linked lists or trees | Resizes `2x` at a `0.75` load factor; **turns a bin into a Red-Black Tree at >= 8** | If a key changes and breaks `equals`/`hashCode`, you lose that entry |
+| **`ConcurrentHashMap`** | CAS plus `synchronized` on each bucket head | Reads need no lock (`volatile`); writes lock only one bin | Never allows `null` keys or values |
+| **`ArrayDeque`** | A circular `Object[]` | Doubles its capacity (`2x`) | Faster than `LinkedList` for both stacks and queues |
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 
 ## Modern Java 17/21 Algebraic Data Types (`record` + `sealed`)
 
-Pair `sealed interface` with `record` and Java 21 pattern-matching `switch` for compiler-verified exhaustive domain modeling:
+Combine a `sealed interface` with `record` types and a Java 21 pattern-matching `switch`. Now the compiler checks that you handled every case of your domain model:
 
 ```java
 public sealed interface PaymentResult permits PaymentResult.Approved, PaymentResult.Declined {

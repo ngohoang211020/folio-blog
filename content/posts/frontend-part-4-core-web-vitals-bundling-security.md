@@ -1,6 +1,6 @@
 ---
 title: "Modern Frontend Engineering (Part 4): Core Web Vitals, Bundling & Web Security"
-excerpt: "Hitting Google's Core Web Vitals (LCP < 2.5s, INP < 200ms, CLS < 0.1), bundle tree-shaking, and defending against XSS, CSRF, and broken CSP headers."
+excerpt: "How to hit Google's Core Web Vitals (LCP < 2.5s, INP < 200ms, CLS < 0.1), tree-shake your bundles, and defend against XSS, CSRF, and broken CSP headers."
 category: "frontend"
 tags:
   - core-web-vitals
@@ -16,15 +16,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Measure real-user **LCP**, **INP**, and **CLS** (Google's Core Web Vitals), split heavy libraries lazily, and enforce `HttpOnly` cookies + strict Content Security Policy (CSP) + zero unsanitized `innerHTML`.
+> **TL;DR:** Measure **LCP**, **INP**, and **CLS** (Google's Core Web Vitals) for real users. Load heavy libraries lazily, in separate chunks. Use `HttpOnly` cookies, a strict Content Security Policy (CSP), and never put unsanitized data into `innerHTML`.
 
 ## Core Web Vitals (Google `web.dev` Benchmarks)
 
 | Metric | Measures | Good Target (p75) | Top Fix |
 | :--- | :--- | :--- | :--- |
-| **LCP** (Largest Contentful Paint) | Main hero content load time | `< 2.5s` | SSR/RSC HTML, `fetchPriority="high"` on hero image, AVIF/WebP, low TTFB |
-| **INP** (Interaction to Next Paint) | Input responsiveness across session | `< 200ms` | Shrink client JS, break up >50ms tasks, debounce heavy filters |
-| **CLS** (Cumulative Layout Shift) | Unexpected visual jumps | `< 0.1` | Always reserve `width`/`height` or `aspect-ratio`, preload self-hosted fonts |
+| **LCP** (Largest Contentful Paint) | How long the main hero content takes to load | `< 2.5s` | SSR/RSC HTML, `fetchPriority="high"` on the hero image, AVIF/WebP, low TTFB |
+| **INP** (Interaction to Next Paint) | How fast the page responds to input, over the whole session | `< 200ms` | Ship less client JS, break up tasks over 50ms, debounce heavy filters |
+| **CLS** (Cumulative Layout Shift) | Unexpected jumps in the layout | `< 0.1` | Always reserve `width`/`height` or `aspect-ratio`, preload self-hosted fonts |
 
 ```mermaid
 flowchart LR
@@ -35,13 +35,13 @@ flowchart LR
 
 ## Bundling & Code Splitting
 
-Use ES Modules (`import { x } from 'lib'`) so bundlers (**Turbopack / Vite / Rollup**) can **tree-shake** unused exports, and lazy-load heavy optional panels (`const DiagramModal = dynamic(() => import('./MermaidModal'))`) so initial page load stays tiny.
+Use ES Modules (`import { x } from 'lib'`). Then bundlers (**Turbopack / Vite / Rollup**) can **tree-shake**, which means they drop exports you never use. Also lazy-load heavy panels that users may never open (`const DiagramModal = dynamic(() => import('./MermaidModal'))`). This keeps the first page load tiny.
 
 ## Frontend Security Checklist
 
-1. **XSS (Cross-Site Scripting)**: React escapes JSX text automatically, **unless** you pass untrusted input into `dangerouslySetInnerHTML` or `javascript:` URLs. Sanitize any raw HTML with DOMPurify and enforce a strict **Content Security Policy (CSP)** header.
-2. **CSRF (Cross-Site Request Forgery)**: When authenticating via cookies, mark session cookies `HttpOnly; Secure; SameSite=Lax` (or `Strict`) and validate CSRF tokens on state-changing requests.
-3. **Never Store Secrets in Client Bundles**: `NEXT_PUBLIC_*` variables are shipped in plaintext JavaScript—keep API keys strictly on the server.
+1. **XSS (Cross-Site Scripting)**: React escapes JSX text for you. The exception is when you pass untrusted input into `dangerouslySetInnerHTML` or `javascript:` URLs. Clean any raw HTML with DOMPurify. And send a strict **Content Security Policy (CSP)** header.
+2. **CSRF (Cross-Site Request Forgery)**: If you authenticate with cookies, mark session cookies `HttpOnly; Secure; SameSite=Lax` (or `Strict`). Also check CSRF tokens on every request that changes state.
+3. **Never Store Secrets in Client Bundles**: `NEXT_PUBLIC_*` variables ship as plain text inside your JavaScript. Anyone can read them. Keep API keys on the server only.
 
 ## Recommended Sources
 

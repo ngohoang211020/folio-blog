@@ -8,45 +8,45 @@ order: 5
 leetcodeUrl: https://leetcode.com/problems/valid-parentheses/
 complexity: O(n) time · O(n) space
 spokenAnswer: >-
-  The string only has the six bracket characters, and it's valid when every opener is closed by the same type and in the
-  right nesting order. The natural structure is a stack, because the most recently opened bracket is the one that must
-  close first, which is exactly last in, first out. I scan left to right. On an opening bracket I push the closing
-  character I'll expect later, which saves a lookup table when I close. On a closing bracket the stack must be non-empty
-  and its top must equal this character, otherwise I return false immediately. At the end the stack must be empty, or
-  some opener was never closed. That's O of n time and O of n space in the worst case, like a long run of opening
-  brackets. A cheap early exit is an odd length, which can never be balanced. In Java I use ArrayDeque, not the legacy
-  Stack class, because Stack extends Vector and synchronizes every call. If the interviewer asks about only one bracket
-  type, I'd drop the stack and keep a single counter that must never go negative. And this is the same idea a JSON or
-  expression parser uses for nesting, so I'd mention guarding depth against malicious input.
+  The string has only the six bracket characters. It is valid when every opener is closed by the same type, in the
+  right nesting order. The natural structure is a stack. The bracket opened most recently is the one that must close
+  first. That is exactly last in, first out. I scan left to right. On an opening bracket, I push the closing character
+  I'll expect later. That saves me a lookup table when I close. On a closing bracket, the stack must not be empty, and
+  its top must equal this character. Otherwise I return false right away. At the end, the stack must be empty, or some
+  opener was never closed. That is O of n time, and O of n space in the worst case, like a long run of opening brackets.
+  A cheap early exit is an odd length, which can never be balanced. In Java I use ArrayDeque, not the old Stack class.
+  Stack extends Vector and synchronizes every call. If the interviewer asks about only one bracket type, I'd drop the
+  stack. I'd keep a single counter that must never go below zero. This is the same idea a JSON or expression parser uses
+  for nesting. So I'd also mention limiting the depth to protect against malicious input.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Brackets nest, and the **most recently opened** one must be the **first closed**: that is LIFO, so use a stack. Push the *expected closer* on every opener; on every closer, pop and compare. Valid iff no mismatch happens and the stack ends empty. O(n) time, O(n) space, `ArrayDeque` instead of `java.util.Stack`.
+Brackets nest. The bracket opened **most recently** must be the **first one closed**. That is LIFO, so use a stack. On every opener, push the *expected closer*. On every closer, pop and compare. The string is valid if and only if there is no mismatch and the stack ends empty. O(n) time, O(n) space. Use `ArrayDeque` instead of `java.util.Stack`.
 
 ## Problem in my own words
 
-You get a string made only of `(`, `)`, `[`, `]`, `{`, `}`. Decide whether it is well-formed: every opening bracket has a matching closing bracket of the same kind, pairs close in the reverse order they opened, and there are no stray closers. Length is up to roughly 10^4.
+You get a string made only of `(`, `)`, `[`, `]`, `{`, `}`. Decide if it is well-formed. That means three things. Every opening bracket has a matching closing bracket of the same kind. Pairs close in the reverse order they opened. And there are no stray closers. The length is up to about 10^4.
 
-Examples: `"([]{})"` is valid, `"(]"` is not (wrong type), `"([)]"` is not (wrong order), `"(("` is not (never closed), `"))"` is not (nothing to close).
+Examples: `"([]{})"` is valid. `"(]"` is not (wrong type). `"([)]"` is not (wrong order). `"(("` is not (never closed). `"))"` is not (nothing to close).
 
 ## Brute force → optimal
 
 | Approach | Time | Space | Comment |
 |---|---|---|---|
-| Repeatedly delete `()`, `[]`, `{}` until nothing changes | O(n²) | O(n) | Correct but each pass rebuilds the string |
-| Counter per bracket type | O(n) | O(1) | **Wrong**: accepts `"([)]"` because it ignores ordering |
+| Keep deleting `()`, `[]`, `{}` until nothing changes | O(n²) | O(n) | Correct, but each pass rebuilds the string |
+| Counter per bracket type | O(n) | O(1) | **Wrong**: accepts `"([)]"` because it ignores order |
 | **Stack of expected closers** | **O(n)** | **O(n)** | Correct and standard |
 
-The counter idea is a useful thing to *reject out loud*; it shows you know why ordering matters.
+It is useful to *reject the counter idea out loud*. It shows you know why order matters.
 
 ## Intuition
 
-Read `"{ [ ( ) ] }"` left to right. When you see `)`, the only bracket it can legally close is the latest unclosed one, `(`. Once that pair is gone, `]` must close `[`, and so on. The set of "currently open" brackets behaves like a stack: you only ever touch the top.
+Read `"{ [ ( ) ] }"` from left to right. When you see `)`, the only bracket it can legally close is the latest unclosed one, `(`. Once that pair is gone, `]` must close `[`, and so on. The set of "currently open" brackets acts like a stack. You only ever touch the top.
 
-Pushing the **closer** instead of the opener is a small trick: when a closer arrives you compare characters directly, no map from `)` to `(` needed.
+Pushing the **closer** instead of the opener is a small trick. When a closer arrives, you compare characters directly. You don't need a map from `)` to `(`.
 
 ```mermaid
 flowchart TD
@@ -93,11 +93,11 @@ class Solution {
 }
 ```
 
-`stack.pop()` returns a `Character`; comparing it with a `char` via `!=` unboxes it, so this is a value comparison, not a reference comparison. Comparing two `Character` objects with `!=` would be a bug outside the -128..127 cache range (all ASCII brackets are inside it, which is exactly why such bugs hide).
+`stack.pop()` returns a `Character`. When you compare it with a `char` using `!=`, Java unboxes it. So this is a value comparison, not a reference comparison. Comparing two `Character` objects with `!=` would be a bug outside the -128..127 cache range. All ASCII brackets are inside that range, which is exactly why such bugs stay hidden.
 
 ### Allocation-free version with a char array
 
-`Deque<Character>` boxes (cached boxes, so cheap) but still pointer-chases. A `char[]` used as a stack is faster and is what I would write in a parser hot path:
+`Deque<Character>` boxes values. The boxes are cached, so that is cheap, but it still chases pointers. A `char[]` used as a stack is faster. That is what I would write in the hot path of a parser:
 
 ```java
 class SolutionArray {
@@ -130,7 +130,7 @@ class SolutionArray {
 | Null elements | allowed | rejected (fail fast) |
 | API leakage | exposes `get(index)`, `insertElementAt` etc. | clean `Deque` contract |
 
-The Javadoc of `Stack` itself recommends `Deque` implementations. Uncontended locks are cheap on modern JVMs, but the inheritance from `Vector` breaks the stack abstraction and signals outdated Java to a reviewer.
+The Javadoc of `Stack` itself recommends `Deque` implementations instead. Locks with no contention are cheap on modern JVMs. But inheriting from `Vector` breaks the stack abstraction. It also tells a reviewer that your Java is out of date.
 
 ## Dry run
 
@@ -146,20 +146,20 @@ The Javadoc of `Stack` itself recommends `Deque` implementations. Uncontended lo
 | 5 | `}` | pop `}` equals c | empty |
 | end | | stack empty | **true** |
 
-`s = "([)]"`: push `)`, push `]`, then `)` arrives, pop gives `]`, mismatch, **false**.
+`s = "([)]"`: push `)`, push `]`. Then `)` arrives. Pop gives `]`. That is a mismatch, so the answer is **false**.
 
 ## Complexity
 
-- **Time:** O(n), each character is pushed and popped at most once.
-- **Space:** O(n) worst case. An input like `"(((())))"` legitimately holds n/2 entries at its peak; the optional "too many opens left" check caps the stack at about n/2 for invalid input too.
+- **Time:** O(n). Each character is pushed and popped at most once.
+- **Space:** O(n) in the worst case. An input like `"(((())))"` really does hold n/2 entries at its peak. The optional "too many opens left" check also caps the stack at about n/2 for invalid input.
 
 ## Edge cases
 
-- Empty string: valid (stack empty). Confirm with the interviewer; LeetCode's constraints say length is at least 1.
-- Leading closer like `")("`: stack empty on first char, false.
-- Only openers: loop finishes, stack non-empty, false.
-- Odd length: impossible to balance, early return.
-- Other characters (if the input were not restricted): decide whether to ignore or reject them. My `default` branch treats anything else as a closer, which would be wrong for letters, so in a general version I would add explicit cases.
+- Empty string: valid (the stack is empty). Confirm this with the interviewer. LeetCode's limits say the length is at least 1.
+- A leading closer, like `")("`: the stack is empty on the first char, so false.
+- Only openers: the loop finishes with a non-empty stack, so false.
+- Odd length: it can't balance, so return early.
+- Other characters (if the input were not restricted): decide whether to ignore or reject them. My `default` branch treats anything else as a closer. That would be wrong for letters. So in a general version, I would add explicit cases.
 
 ## Variants and follow-ups
 
@@ -167,7 +167,7 @@ The Javadoc of `Stack` itself recommends `Deque` implementations. Uncontended lo
 |---|---|
 | Single bracket type | Counter: `++` on `(`, `--` on `)`, fail if negative, end at zero. O(1) space |
 | Minimum additions to make valid (LC 921) | Counter of unmatched opens plus count of unmatched closes |
-| Minimum removals to make valid (LC 1249) | Stack of indices, remove leftover indices |
+| Minimum removals to make valid (LC 1249) | Stack of indices, remove the leftover indices |
 | Longest valid parentheses substring (LC 32) | Stack of indices with a sentinel `-1`, or two-pass counters |
 | Generate all valid strings (LC 22) | Backtracking with open/close counts |
 | Valid with `*` wildcards (LC 678) | Track a range [minOpen, maxOpen] greedily |
@@ -175,21 +175,21 @@ The Javadoc of `Stack` itself recommends `Deque` implementations. Uncontended lo
 
 ## Common follow-ups
 
-- **"How would you validate brackets in a huge file you can't load?"** Stream it character by character; memory is O(max nesting depth), not O(file size).
-- **"Can it be parallelized?"** Yes: each chunk reduces to a pair (unmatched closers prefix, unmatched openers suffix). Chunks combine associatively, so a parallel reduce works. For a single bracket type the summary is just two counts.
-- **"Where does this show up in real systems?"** JSON/XML parsers, template engines, SQL tokenizers. Jackson, for instance, has a configurable maximum nesting depth (via `StreamReadConstraints`, default 1000 in recent 2.x versions) precisely so deeply nested input cannot exhaust the stack or memory.
+- **"How would you check brackets in a huge file you can't load?"** Stream it one character at a time. Memory is O(max nesting depth), not O(file size).
+- **"Can it be parallelized?"** Yes. Each chunk shrinks to a pair: a prefix of unmatched closers and a suffix of unmatched openers. Chunks combine associatively, so a parallel reduce works. For a single bracket type, the summary is just two counts.
+- **"Where does this show up in real systems?"** JSON and XML parsers, template engines, and SQL tokenizers. Jackson, for example, has a configurable maximum nesting depth (through `StreamReadConstraints`, default 1000 in recent 2.x versions). It exists so that deeply nested input can't exhaust the stack or memory.
 
 ## How to talk through it in the interview
 
-1. Clarify the alphabet and whether empty is valid.
-2. Reject per-type counters with `"([)]"` as the counterexample.
+1. Ask about the allowed characters, and whether empty is valid.
+2. Reject per-type counters, with `"([)]"` as the counterexample.
 3. Introduce the stack and the push-the-closer trick.
-4. Code it, mention `ArrayDeque` vs `Stack` in one line.
-5. Dry-run a valid and an invalid input, state O(n)/O(n), offer the counter optimization for one bracket type.
+4. Code it. Mention `ArrayDeque` vs `Stack` in one line.
+5. Dry-run one valid and one invalid input. State O(n)/O(n). Offer the counter optimization for one bracket type.
 
 ## Pitfalls
 
 - Forgetting the final `isEmpty()` check, so `"(("` passes.
-- Calling `pop()` on an empty `ArrayDeque`, which throws `NoSuchElementException`, instead of returning false.
+- Calling `pop()` on an empty `ArrayDeque`. It throws `NoSuchElementException` instead of returning false.
 - Comparing two boxed `Character` objects with `==`.
-- Using a recursive descent parser without a depth limit on untrusted input.
+- Using a recursive descent parser with no depth limit on untrusted input.

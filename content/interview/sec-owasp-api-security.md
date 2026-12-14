@@ -6,39 +6,40 @@ difficulty: medium
 tags: [security, owasp, authorization, api, spring-security, bola, ssrf]
 order: 40
 spokenAnswer: >-
-  The OWASP API Security Top 10 from 2023 is dominated by authorization, not injection. Number one is broken object
-  level authorization: an endpoint like get order by ID checks that you're logged in but not that the order is yours,
-  so changing the ID in the URL leaks other customers' data. I prevent it by putting ownership into the query itself,
-  like find by ID and customer ID, or a method security check, and I write tests where user A tries to read user B's
-  resources. Then broken authentication, where I rely on Spring Security's OAuth2 resource server, validate issuer,
-  audience and expiry, and keep tokens short-lived. Broken property level authorization covers mass assignment and
-  oversharing, so I never bind requests to JPA entities, I use explicit request and response DTOs. Unrestricted resource
-  consumption means rate limits, max page sizes, body size limits and timeouts. Function level authorization means admin
-  endpoints are deny by default. Then sensitive business flows like checkout or OTP that need anti-automation, SSRF when
-  we fetch user-supplied URLs, security misconfiguration like exposed actuator endpoints or stack traces, poor inventory
-  of old API versions, and blindly trusting third-party APIs. On top I keep parameterized queries, dependency scanning
-  and secrets in a vault as baseline hygiene.
+  The OWASP API Security Top 10 from 2023 is mostly about authorization, not injection. Number one is broken object
+  level authorization. Think of an endpoint like get order by ID. It checks that you are logged in, but not that the
+  order is yours. So if you change the ID in the URL, you see other customers' data. I prevent this by putting
+  ownership into the query itself, like find by ID and customer ID, or by using a method security check. And I write
+  tests where user A tries to read user B's resources. Next is broken authentication. Here I rely on the Spring
+  Security OAuth2 resource server. I validate issuer, audience and expiry, and I keep tokens short lived. Broken
+  property level authorization covers mass assignment and oversharing. So I never bind requests to JPA entities. I use
+  explicit request and response DTOs. Unrestricted resource consumption means rate limits, max page sizes, body size
+  limits and timeouts. Function level authorization means admin endpoints are deny by default. Then there are
+  sensitive business flows, like checkout or OTP, that need anti automation. There is SSRF when we fetch URLs that
+  users give us. There is security misconfiguration, like exposed actuator endpoints or stack traces. There is poor
+  inventory of old API versions. And there is trusting third party APIs blindly. On top of that, I keep parameterized
+  queries, dependency scanning, and secrets in a vault as basic hygiene.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-APIs expose object IDs and business logic directly, so the top risks are **authorization failures**: object-level (BOLA), property-level (mass assignment, over-exposure) and function-level. Then **authentication** flaws, **resource consumption** (DoS and cost), **business-flow abuse**, **SSRF**, **misconfiguration**, **inventory** gaps and **unsafe consumption of third-party APIs**. In Spring: OAuth2 resource server, deny-by-default `SecurityFilterChain`, ownership in every query, explicit DTOs, limits everywhere, and tests that try to break authorization.
+APIs expose object IDs and business logic directly. So the top risks are **authorization failures**. They come at three levels: object-level (BOLA), property-level (mass assignment, over-exposure), and function-level. After that come **authentication** flaws, **resource consumption** (DoS and cost), **business-flow abuse**, **SSRF**, **misconfiguration**, **inventory** gaps, and **unsafe consumption of third-party APIs**. In Spring, the answer is: an OAuth2 resource server, a deny-by-default `SecurityFilterChain`, ownership in every query, explicit DTOs, limits everywhere, and tests that try to break authorization.
 
 ## The OWASP API Security Top 10 (2023)
 
 | # | Risk | Typical bug | Spring-side prevention |
 |---|---|---|---|
 | API1 | **Broken Object Level Authorization (BOLA)** | `GET /orders/{id}` returns any order | ownership in queries, `@PreAuthorize`/`@PostAuthorize`, tenant filters, cross-user tests |
-| API2 | Broken Authentication | unsigned/unvalidated JWT, no brute-force protection | `oauth2ResourceServer().jwt()`, validate `iss`/`aud`/`exp`, short-lived tokens, rate-limited login, MFA |
-| API3 | Broken Object Property Level Authorization | client sets `role` via JSON; response leaks `passwordHash` | separate request/response DTOs, `@JsonIgnore` is not enough as a strategy |
+| API2 | Broken Authentication | unsigned or unvalidated JWT, no brute-force protection | `oauth2ResourceServer().jwt()`, validate `iss`/`aud`/`exp`, short-lived tokens, rate-limited login, MFA |
+| API3 | Broken Object Property Level Authorization | the client sets `role` through JSON; the response leaks `passwordHash` | separate request/response DTOs; `@JsonIgnore` is not enough as a strategy |
 | API4 | Unrestricted Resource Consumption | `?size=1000000`, huge uploads, expensive SMS sends | max page size, body/multipart limits, timeouts, rate limits, cost quotas |
-| API5 | Broken Function Level Authorization | `/admin/users` reachable by normal users | deny by default, role checks per route and method, separate admin surface |
-| API6 | Unrestricted Access to Sensitive Business Flows | bots buying all stock, OTP or referral abuse | velocity limits, device fingerprinting, CAPTCHA/step-up at the flow level |
-| API7 | Server Side Request Forgery (SSRF) | "import from URL" fetches `http://169.254.169.254/` | allow-list hosts, block private ranges, resolve-then-validate, IMDSv2, egress proxy |
-| API8 | Security Misconfiguration | stack traces, permissive CORS, open actuator | Problem Details without internals, CORS allow-list, actuator locked down, headers |
-| API9 | Improper Inventory Management | forgotten `/v1` or staging API with weaker controls | API catalog, gateway-only exposure, retire old versions |
+| API5 | Broken Function Level Authorization | normal users can reach `/admin/users` | deny by default, role checks per route and method, a separate admin surface |
+| API6 | Unrestricted Access to Sensitive Business Flows | bots buy all the stock, OTP or referral abuse | velocity limits, device fingerprinting, CAPTCHA/step-up at the flow level |
+| API7 | Server Side Request Forgery (SSRF) | "import from URL" fetches `http://169.254.169.254/` | allow-list hosts, block private ranges, resolve then validate, IMDSv2, egress proxy |
+| API8 | Security Misconfiguration | stack traces, loose CORS, open actuator | Problem Details without internals, CORS allow-list, locked-down actuator, headers |
+| API9 | Improper Inventory Management | a forgotten `/v1` or staging API with weaker controls | an API catalog, exposure only through the gateway, retire old versions |
 | API10 | Unsafe Consumption of APIs | trusting partner responses, following redirects blindly | validate upstream data, timeouts, TLS verification, size limits |
 
 ## API1: BOLA in depth
@@ -58,7 +59,7 @@ sequenceDiagram
   Note over Att,DB: Authentication passed, authorization never checked ownership
 ```
 
-Random UUIDs make guessing harder but are **not** authorization; IDs leak through logs, referrers, shared links.
+Random UUIDs make guessing harder, but they are **not** authorization. IDs leak through logs, referrers, and shared links.
 
 ```java
 @RestController
@@ -81,7 +82,7 @@ interface OrderRepository extends JpaRepository<Order, UUID> {
 }
 ```
 
-For more complex rules (support agents, shared resources, tenants), centralize the decision:
+For more complex rules (support agents, shared resources, tenants), put the decision in one central place:
 
 ```java
 @Component("authz")
@@ -98,7 +99,7 @@ class OrderAuthz {
 public OrderView getForSupport(UUID id) { ... }
 ```
 
-Multi-tenant systems add a **tenant filter at the data layer** (Hibernate `@TenantId` / filters, or Postgres row-level security keyed by a session variable) so that a forgotten check in one endpoint doesn't leak across tenants.
+Multi-tenant systems add a **tenant filter at the data layer**. This can be Hibernate `@TenantId` / filters, or Postgres row-level security keyed by a session variable. Then a forgotten check in one endpoint doesn't leak data across tenants.
 
 ## Authentication and the filter chain
 
@@ -132,7 +133,7 @@ class SecurityConfig {
 }
 ```
 
-Note: disabling CSRF is correct only for APIs authenticated by `Authorization` headers. If the API uses session cookies (e.g. a BFF), keep CSRF protection.
+Note: disabling CSRF is correct only for APIs that authenticate with `Authorization` headers. If the API uses session cookies (for example, a BFF), keep CSRF protection on.
 
 ## API3: mass assignment and data exposure
 
@@ -161,7 +162,7 @@ server:
     connection-timeout: 5s
 ```
 
-Plus `@Max(100)` on page size, query timeouts (`spring.jpa.properties.jakarta.persistence.query.timeout`), rate limits per client at the gateway, per-user quotas on expensive operations (SMS, exports, LLM calls), and flow-level velocity checks (e.g. max 5 OTP attempts per phone per hour, fail closed).
+Add more on top. Put `@Max(100)` on the page size. Set query timeouts (`spring.jpa.properties.jakarta.persistence.query.timeout`). Add rate limits per client at the gateway. Add per-user quotas on expensive operations (SMS, exports, LLM calls). And add velocity checks at the flow level, for example max 5 OTP attempts per phone per hour, failing closed.
 
 ## API7: SSRF
 
@@ -178,17 +179,17 @@ URI validateOutbound(String raw) throws Exception {
 }
 ```
 
-On AWS, enforce **IMDSv2** (session tokens, hop limit 1) so a basic SSRF can't read instance credentials, and route outbound traffic through an egress proxy with an allow-list.
+On AWS, enforce **IMDSv2** (session tokens, hop limit 1). Then a basic SSRF can't read instance credentials. Also route outbound traffic through an egress proxy with an allow-list.
 
 ## API8: misconfiguration checklist
 
-- `server.error.include-stacktrace=never`, Problem Details without SQL or class names.
-- Actuator: expose only `health`, `info`, `prometheus`; put management on a separate port not reachable from the internet.
-- CORS: explicit origins, never `*` with credentials.
-- Security headers (HSTS, `X-Content-Type-Options`), TLS 1.2+ only.
-- No secrets in properties files or images; Vault / AWS Secrets Manager.
+- Set `server.error.include-stacktrace=never`, and return Problem Details without SQL or class names.
+- Actuator: expose only `health`, `info`, and `prometheus`. Put management on a separate port that the internet can't reach.
+- CORS: list origins explicitly. Never use `*` with credentials.
+- Add security headers (HSTS, `X-Content-Type-Options`). Allow TLS 1.2+ only.
+- Keep no secrets in properties files or images. Use Vault or AWS Secrets Manager.
 
-## Defence in depth
+## Defense in depth
 
 ```mermaid
 flowchart LR
@@ -199,24 +200,24 @@ flowchart LR
   S --> O["Outbound: egress allow-list, timeouts"]
 ```
 
-No single layer is enough: gateways can authenticate but rarely know who owns order 1002; that check must live in the service.
+No single layer is enough. A gateway can authenticate, but it rarely knows who owns order 1002. That check must live in the service.
 
 ## Production story
 
-A penetration test of a B2B invoicing API found that `GET /v1/invoices/{id}` checked only for a valid token. IDs were UUIDs, so the team considered it safe, but invoice URLs were embedded in emails that customers forwarded to accountants, and the accountants' tokens (from other companies) could fetch them. The fix: `findByIdAndTenantId` in all repositories, a Hibernate tenant filter as a safety net, and an automated test suite that logs in as tenant A and replays every recorded request against tenant B's resources, expecting 404. The suite caught two more endpoints, including an export job that had been overlooked.
+A penetration test of a B2B invoicing API found a problem. `GET /v1/invoices/{id}` only checked for a valid token. The IDs were UUIDs, so the team thought it was safe. But invoice URLs were in emails, and customers forwarded those emails to their accountants. The accountants' tokens (from other companies) could fetch the invoices. The fix had three parts. They used `findByIdAndTenantId` in all repositories. They added a Hibernate tenant filter as a safety net. And they built an automated test suite. It logs in as tenant A, replays every recorded request against tenant B's resources, and expects 404. The suite caught two more endpoints, including an export job that everyone had missed.
 
 ## Common follow-ups
 
-- **"Where should authorization live: gateway or service?"** Coarse checks (authenticated, scopes) at the gateway; object and field authorization in the service, close to the data.
-- **"JWT or opaque tokens?"** JWTs avoid a call per request but can't be revoked before expiry; keep them short-lived (minutes) and use refresh tokens, or use opaque tokens with introspection for high-risk APIs.
-- **"Is SQL injection still relevant?"** It moved down the list because ORMs and parameterized queries are standard, but string-built native queries and dynamic `ORDER BY` still cause it.
-- **"How do you test this continuously?"** Authorization tests in CI, DAST in staging, dependency scanning (OWASP Dependency-Check, Dependabot), and periodic pentests.
+- **"Where should authorization live: gateway or service?"** Do coarse checks (authenticated, scopes) at the gateway. Do object and field authorization in the service, close to the data.
+- **"JWT or opaque tokens?"** JWTs avoid a call on every request, but you can't revoke them before they expire. Keep them short-lived (minutes) and use refresh tokens. Or use opaque tokens with introspection for high-risk APIs.
+- **"Is SQL injection still relevant?"** It moved down the list, because ORMs and parameterized queries are now standard. But native queries built from strings, and dynamic `ORDER BY`, still cause it.
+- **"How do you test this all the time?"** Run authorization tests in CI, DAST in staging, and dependency scanning (OWASP Dependency-Check, Dependabot). Add regular pentests.
 
 ## Pitfalls
 
 - Treating authentication as authorization.
-- Relying on unguessable IDs instead of ownership checks.
+- Relying on IDs that can't be guessed, instead of ownership checks.
 - Binding request bodies directly to JPA entities.
-- Unbounded page sizes and uploads.
-- Exposing actuator endpoints or old API versions publicly.
-- Fetching user-supplied URLs with redirects enabled and no address checks.
+- No limit on page sizes and uploads.
+- Exposing actuator endpoints or old API versions to the public.
+- Fetching URLs that users give you, with redirects on and no address checks.

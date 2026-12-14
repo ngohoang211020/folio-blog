@@ -6,17 +6,17 @@ difficulty: hard
 tags: [virtual-threads, loom, os-threads, continuations, scheduling, pinning]
 order: 25
 spokenAnswer: >-
-  A platform thread is a thin wrapper over an operating system thread. It reserves a native stack, about one megabyte by
-  default on 64-bit Linux, the kernel schedules it preemptively, and creating one is a system call, so we pool them and a
-  service realistically runs a few thousand at most. A virtual thread is a Java object scheduled by the JVM. Its frames
-  live on the heap as stack chunks that grow and shrink, so an idle one costs on the order of a kilobyte. The JVM runs
-  virtual threads on a small ForkJoinPool of carrier threads, one per core by default. When a virtual thread hits a
-  blocking call such as a socket read, a lock, a queue take or sleep, the JDK code parks it: its continuation is
+  A platform thread is a thin wrapper over an operating system thread. It reserves a native stack, about one megabyte
+  by default on 64-bit Linux. The kernel schedules it preemptively, and creating one is a system call. So we pool them,
+  and a service can really run only a few thousand at most. A virtual thread is a Java object that the JVM schedules.
+  Its frames live on the heap as stack chunks that grow and shrink. So an idle one costs around a kilobyte. The JVM
+  runs virtual threads on a small ForkJoinPool of carrier threads, one per core by default. When a virtual thread hits
+  a blocking call, like a socket read, a lock, a queue take, or sleep, the JDK code parks it. Its continuation is
   unmounted, the frames stay on the heap, and the carrier picks up another virtual thread. When the IO is ready, the
-  poller reschedules it on any carrier. The catch is pinning: native frames, and synchronized blocks before JDK 24,
-  prevent unmounting and block the carrier. JEP 491 in JDK 24 fixed the synchronized case. So virtual threads give
-  thread-per-request code the scalability of async code for blocking workloads, but they do not make CPU-bound code
-  faster and they don't remove the need to limit concurrency against databases.
+  poller schedules it again on any carrier. The catch is pinning. Native frames, and synchronized blocks before JDK 24,
+  stop the unmount and block the carrier. JEP 491 in JDK 24 fixed the synchronized case. So virtual threads give
+  simple thread per request code the scalability of async code for blocking work. But they do not make CPU-bound code
+  faster. And you still need to limit concurrency against databases.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
@@ -25,35 +25,35 @@ updatedAt: 2026-12-13T17:00:00.000Z
 
 | | Platform thread | Virtual thread |
 |---|---|---|
-| Backed by | 1:1 OS thread | M:N, mounted on carrier platform threads |
-| Stack | native, fixed reservation (`-Xss`, 1 MB default on 64-bit Linux) | heap-allocated stack chunks, grow as needed |
-| Creation cost | OS call, tens of microseconds plus memory | object allocation, around a microsecond or less |
+| Backed by | 1:1 with an OS thread | M:N, mounted on carrier platform threads |
+| Stack | native, fixed reservation (`-Xss`, 1 MB default on 64-bit Linux) | stack chunks on the heap, grow as needed |
+| Creation cost | OS call, tens of microseconds plus memory | object allocation, about a microsecond or less |
 | Scheduler | OS kernel, preemptive, time-sliced | JVM `ForkJoinPool`, switches only at blocking points |
-| Context switch | kernel switch, cache and TLB effects | save/restore of Java frames in user space |
+| Context switch | kernel switch, with cache and TLB effects | save and restore of Java frames in user space |
 | Practical count | low thousands | millions |
 | Pool them? | yes | no, one per task |
 | `ThreadLocal` | fine | works, but multiplied by millions of threads |
 
-Both are `java.lang.Thread`. Same API, same debugger, same thread dumps (via `jcmd <pid> Thread.dump_to_file`). The difference is entirely in how the JVM maps them to the CPU.
+Both are `java.lang.Thread`. You get the same API, the same debugger, and the same thread dumps (via `jcmd <pid> Thread.dump_to_file`). The whole difference is in how the JVM maps them to the CPU.
 
 ## Platform threads: what you pay for
 
-When you call `new Thread(r).start()` the JVM calls `pthread_create` (Linux). The kernel allocates a task struct, the JVM reserves the stack (virtual memory, committed lazily as the stack grows) plus guard pages, and the kernel scheduler now time-slices this thread against every other runnable thread on the box.
+When you call `new Thread(r).start()`, the JVM calls `pthread_create` (on Linux). The kernel allocates a task struct. The JVM reserves the stack plus guard pages. This is virtual memory, and it gets committed lazily as the stack grows. From now on, the kernel scheduler time-slices this thread against every other runnable thread on the machine.
 
-Costs that matter at scale:
+Here are the costs that matter at scale:
 
-- **Memory**: the reservation is mostly virtual, but committed stack, thread-local allocation buffers, and kernel structures add up. Ten thousand threads is usually where things become painful.
-- **Context switches**: a few microseconds each, plus cold CPU caches. At tens of thousands of switches per second this is visible in CPU profiles.
-- **Blocking wastes the thread**: a thread waiting 200 ms on a downstream HTTP call holds its stack and its slot in your pool the whole time.
+- **Memory**: the reservation is mostly virtual. But committed stack, thread-local allocation buffers, and kernel structures add up. Things usually start to hurt at about ten thousand threads.
+- **Context switches**: each one costs a few microseconds, plus cold CPU caches. At tens of thousands of switches per second, you can see this in CPU profiles.
+- **Blocking wastes the thread**: say a thread waits 200 ms on a downstream HTTP call. For that whole time, it holds its stack and its slot in your pool.
 
-That is why classic servers cap the request pool (Tomcat's default `maxThreads` is 200) and why async/reactive frameworks exist.
+That is why classic servers cap the request pool (Tomcat's default `maxThreads` is 200). It is also why async and reactive frameworks exist.
 
 ## Virtual threads: continuation plus scheduler
 
 A virtual thread is two things glued together:
 
-1. A **continuation**: a resumable sequence of Java frames. When it yields, the frames are copied (lazily, in chunks) from the carrier's native stack into a `StackChunk` object on the heap.
-2. A **scheduler**: by default a dedicated FIFO-mode `ForkJoinPool`, parallelism equal to `availableProcessors()` (tunable with `jdk.virtualThreadScheduler.parallelism`), able to grow up to 256 carriers (`jdk.virtualThreadScheduler.maxPoolSize`) to compensate in some blocking cases.
+1. A **continuation**: a sequence of Java frames that you can pause and resume. When it yields, the frames are copied from the carrier's native stack into a `StackChunk` object on the heap. This copy happens lazily, in chunks.
+2. A **scheduler**: by default, a dedicated `ForkJoinPool` in FIFO mode. Its parallelism equals `availableProcessors()`, and you can tune it with `jdk.virtualThreadScheduler.parallelism`. In some blocking cases, it can grow up to 256 carriers (`jdk.virtualThreadScheduler.maxPoolSize`) to make up for lost ones.
 
 ```mermaid
 sequenceDiagram
@@ -71,7 +71,7 @@ sequenceDiagram
     C->>VT: frames restored, read() returns data
 ```
 
-The trick that makes this transparent is that the JDK's blocking APIs were rewritten. `Socket`, `ServerSocket`, NIO channels, `LockSupport.park`, `Thread.sleep`, `BlockingQueue`, `ReentrantLock`, `CompletableFuture.get`, `HttpClient` all check "am I on a virtual thread?" and, if so, park the continuation instead of the OS thread. Sockets are switched to non-blocking mode under the hood and registered with a poller.
+So how does this stay invisible to your code? The JDK's blocking APIs were rewritten. `Socket`, `ServerSocket`, NIO channels, `LockSupport.park`, `Thread.sleep`, `BlockingQueue`, `ReentrantLock`, `CompletableFuture.get`, and `HttpClient` all check "am I on a virtual thread?". If yes, they park the continuation instead of the OS thread. Under the hood, sockets switch to non-blocking mode and get registered with a poller.
 
 ```mermaid
 stateDiagram-v2
@@ -87,17 +87,17 @@ stateDiagram-v2
 
 ## Pinning: when unmounting cannot happen
 
-A virtual thread is **pinned** when its frames cannot be moved off the carrier, so a blocking call blocks the carrier itself:
+A virtual thread is **pinned** when its frames cannot move off the carrier. Then a blocking call blocks the carrier itself:
 
 | Cause | Status |
 |---|---|
 | Blocking inside `synchronized` or `Object.wait()` | pinned on JDK 21-23; **fixed in JDK 24 (JEP 491)** |
-| Native method or foreign function frame on the stack | still pins |
+| A native method or foreign function frame on the stack | still pins |
 | Blocking during class initialization (`<clinit>`) | still pins |
-| File IO (`FileInputStream`, most file system calls) | not unmountable; the scheduler temporarily adds a carrier to compensate |
-| DNS lookup via `InetAddress` | blocking native call, compensated similarly |
+| File IO (`FileInputStream`, most file system calls) | cannot unmount; the scheduler adds a carrier for a while to make up for it |
+| DNS lookup via `InetAddress` | blocking native call, handled the same way |
 
-Detection: the JFR event `jdk.VirtualThreadPinned` (enabled by default with a 20 ms threshold) shows the stack. On JDK 21-23 you can also run with `-Djdk.tracePinnedThreads=full`. With 8 carriers, 8 simultaneously pinned virtual threads freeze the whole virtual thread scheduler, which looks like a deadlock even when nothing is technically deadlocked.
+How do you detect it? The JFR event `jdk.VirtualThreadPinned` shows the stack. It is on by default, with a 20 ms threshold. On JDK 21-23 you can also run with `-Djdk.tracePinnedThreads=full`. Here is why it matters. With 8 carriers, 8 pinned virtual threads at the same time freeze the whole virtual thread scheduler. It looks like a deadlock, even when nothing is technically deadlocked.
 
 ## Creating and using them
 
@@ -123,33 +123,33 @@ try (ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor()) {
 
 ## Memory and throughput, roughly
 
-By Little's law, concurrency = throughput x latency. A service that must handle 5,000 RPS where each request waits 200 ms on IO needs about **1,000 concurrent requests in flight**. With platform threads that means a 1,000-thread pool (or reactive code). With virtual threads it is 1,000 cheap objects, and spikes to 20,000 are survivable. The CPU work per request is unchanged, so if CPU is your bottleneck, virtual threads give nothing.
+Little's law says concurrency = throughput x latency. Say a service must handle 5,000 RPS, and each request waits 200 ms on IO. Then it needs about **1,000 concurrent requests in flight**. With platform threads, that means a 1,000-thread pool (or reactive code). With virtual threads, it is 1,000 cheap objects, and you can survive spikes to 20,000. But the CPU work per request does not change. So if CPU is your bottleneck, virtual threads give you nothing.
 
 | Workload | Platform thread pool | Virtual threads |
 |---|---|---|
-| CPU-bound (hashing, JSON at scale, image resize) | best: size to cores | no gain, adds scheduling overhead |
+| CPU-bound (hashing, JSON at scale, image resize) | best: size it to the cores | no gain, adds scheduling overhead |
 | Blocking IO, high concurrency | limited by pool size | large throughput gain |
-| Long-held locks / heavy `synchronized` on JDK 21 | fine | pinning risk |
+| Long-held locks or heavy `synchronized` on JDK 21 | fine | pinning risk |
 | Very deep stacks, huge `ThreadLocal` caches | fine | memory multiplied per thread |
 
 ## Production story
 
-A team flipped `spring.threads.virtual.enabled=true` on a JDK 21 order service. Throughput tests looked great until a soak test hung for minutes at a time. JFR showed `jdk.VirtualThreadPinned` events from a legacy JDBC driver and a `synchronized` cache method that performed an HTTP call inside the lock. With 8 carriers, 8 pinned threads stalled every request. Fixes: upgrade the driver to a version that replaced `synchronized` with `ReentrantLock`, move the HTTP call outside the lock, and add a `Semaphore(40)` in front of the database because 5,000 concurrent virtual threads were now queuing on a HikariCP pool of 20, causing connection timeouts. Upgrading to JDK 25 later removed the `synchronized` pinning class of problems entirely.
+A team turned on `spring.threads.virtual.enabled=true` in a JDK 21 order service. Throughput tests looked great. Then a soak test hung for minutes at a time. JFR showed `jdk.VirtualThreadPinned` events from two places: a legacy JDBC driver, and a `synchronized` cache method that made an HTTP call inside the lock. With 8 carriers, 8 pinned threads stalled every request. The fixes were three. They upgraded the driver to a version that replaced `synchronized` with `ReentrantLock`. They moved the HTTP call outside the lock. And they added a `Semaphore(40)` in front of the database. Why? Because 5,000 concurrent virtual threads were now queuing on a HikariCP pool of 20, which caused connection timeouts. Later, the upgrade to JDK 25 removed the whole class of `synchronized` pinning problems.
 
 ## Common follow-ups
 
-- **Are virtual threads preemptive?** Not time-sliced. They yield only at blocking points, so a tight CPU loop holds its carrier until it finishes.
-- **Can a virtual thread be a daemon or have a priority?** They are always daemon threads; priority is ignored.
-- **Do virtual threads replace reactive programming?** For request/response IO concurrency, largely yes. Reactive still offers streaming, backpressure operators and fine-grained control.
-- **What about `ThreadLocal`?** Supported, but with a million threads every cached object is multiplied. Scoped values (final in JDK 25) are the intended replacement for passing context.
-- **Is `Thread.currentThread()` the carrier?** No, it returns the virtual thread. Carriers are hidden from Java code.
-- **How do you see virtual threads in a dump?** `jcmd <pid> Thread.dump_to_file -format=json out.json`; the classic `jstack` output lists only platform threads.
+- **Are virtual threads preemptive?** They are not time-sliced. They yield only at blocking points. So a tight CPU loop holds its carrier until it finishes.
+- **Can a virtual thread be a daemon or have a priority?** They are always daemon threads. Priority is ignored.
+- **Do virtual threads replace reactive programming?** For request/response IO concurrency, mostly yes. Reactive still gives you streaming, backpressure operators, and fine-grained control.
+- **What about `ThreadLocal`?** It is supported. But with a million threads, every cached object is multiplied. Scoped values (final in JDK 25) are the planned replacement for passing context.
+- **Is `Thread.currentThread()` the carrier?** No, it returns the virtual thread. Java code cannot see the carriers.
+- **How do you see virtual threads in a dump?** Use `jcmd <pid> Thread.dump_to_file -format=json out.json`. The classic `jstack` output lists only platform threads.
 
 ## Pitfalls
 
-- Pooling virtual threads in a fixed-size executor; that brings back the limit you wanted to remove.
-- Expecting lower latency for a single request; the gain is throughput under concurrency.
-- Ignoring downstream limits: the database pool becomes the queue.
+- Pooling virtual threads in a fixed-size executor. That brings back the limit you wanted to remove.
+- Expecting lower latency for a single request. The gain is throughput under concurrency.
+- Ignoring downstream limits. The database pool becomes the queue.
 - Blocking inside `synchronized` or native code on JDK 21-23.
-- CPU-heavy work on virtual threads starving other virtual threads of carriers.
-- Large per-thread caches in `ThreadLocal`.
+- Running CPU-heavy work on virtual threads, which starves other virtual threads of carriers.
+- Keeping large per-thread caches in `ThreadLocal`.

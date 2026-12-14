@@ -15,14 +15,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** LLMs convert text into subword **tokens** (BPE), apply parallel **self-attention** over context windows, and sample the next token autoregressively using a **KV-cache** and temperature/top-p decoding.
+> **TL;DR:** LLMs turn text into subword **tokens** (BPE). They run parallel **self-attention** over the context window. Then they pick the next token one at a time (autoregressive generation), using a **KV-cache** and temperature/top-p decoding.
 
 ## Tokenization & Model Architectures
 
-- **Subword Tokenization (BPE / WordPiece)**: Models never read raw characters or full words—they map frequent subword chunks to integer IDs (~3–4 English characters per token). Counting tokens accurately matters for context limits and cost!
+- **Subword Tokenization (BPE / WordPiece)**: Models never read raw characters or full words. Instead, they map common subword pieces to integer IDs. In English, one token is about 3 to 4 characters. Count tokens carefully. They set your context limit and your cost.
 - **Encoder vs Decoder vs Encoder-Decoder**:
-  - **Encoders** (`BERT`, embedding models): Bidirectional attention -> ideal for semantic embeddings, classification, reranking.
-  - **Decoders** (`Llama`, `Gemini`, `GPT`): Causal left-to-right attention -> ideal for text/code generation and reasoning.
+  - **Encoders** (`BERT`, embedding models): They use bidirectional attention (each token sees both sides). Great for semantic embeddings, classification, and reranking.
+  - **Decoders** (`Llama`, `Gemini`, `GPT`): They use causal, left-to-right attention. Great for text and code generation, and for reasoning.
 
 ```mermaid
 flowchart LR
@@ -33,8 +33,8 @@ flowchart LR
 
 ## Decoding Controls & KV-Cache
 
-- **Temperature**: `0.0` (greedy/deterministic, best for structured JSON/SQL extraction) vs `0.7+` (more creative sampling).
-- **Prefill vs Decode**: Processing the prompt (**prefill**) is compute-bound; generating tokens one-by-one (**decode**) is memory-bandwidth-bound by reading the **KV-Cache** (see [Transformer Self-Attention Math Explained](/posts/transformer-attention-math-explained)).
+- **Temperature**: A value of `0.0` means greedy, deterministic output. It is best for extracting structured JSON or SQL. `0.7+` gives more creative sampling.
+- **Prefill vs Decode**: The model works in two phases. Reading the prompt (**prefill**) is limited by compute. Generating tokens one by one (**decode**) is limited by memory bandwidth, because each step must read the **KV-Cache** (see [Transformer Self-Attention Math Explained](/posts/transformer-attention-math-explained)).
 
 ## Recommended Sources
 

@@ -8,44 +8,44 @@ order: 120
 leetcodeUrl: https://leetcode.com/problems/search-in-rotated-sorted-array/
 complexity: O(log n) time · O(1) space
 spokenAnswer: >-
-  The array started out sorted ascending with distinct values, then got rotated at some unknown point, so it looks like
-  two sorted runs glued together, for example four five six seven zero one two. I need to find a target in O of log n,
-  so it has to be binary search, and the question is what invariant still holds. The insight is that whenever I split
-  the current range at mid, at least one of the two halves is fully sorted, because the rotation point can only be in
-  one of them. I can tell which by comparing nums of lo with nums of mid. If nums of lo is less than or equal to nums of
-  mid, the left half is sorted, and then a simple range check tells me whether the target is inside it. If it is, I go
-  left, otherwise right. If the left half isn't sorted, then the right half must be, and I do the mirror check. Each
-  iteration halves the range, so it's O of log n time and constant space. The details I'm careful with are the less than
-  or equal when lo equals mid in a two element range, computing mid as lo plus half the distance, and keeping the bounds
-  inclusive consistently. If duplicates were allowed, that's problem 81, and the worst case degrades to O of n because
-  nums of lo, mid and hi can all be equal and I can't tell which side is sorted.
+  The array started out sorted ascending, with distinct values. Then it got rotated at some unknown point. So it looks
+  like two sorted runs glued together, for example four five six seven zero one two. I need to find a target in O of
+  log n. So it has to be binary search, and the question is which invariant still holds. Here is the key idea. Whenever
+  I split the current range at mid, at least one of the two halves is fully sorted. That is because the rotation point
+  can only be in one of them. I can tell which half by comparing nums of lo with nums of mid. If nums of lo is less than
+  or equal to nums of mid, the left half is sorted. Then a simple range check tells me if the target is inside it. If it
+  is, I go left. Otherwise I go right. If the left half is not sorted, the right half must be, and I do the mirror
+  check. Each step halves the range. So it is O of log n time and constant space. I'm careful with a few details. I use
+  less than or equal for the case where lo equals mid in a two element range. I compute mid as lo plus half the
+  distance. And I keep the bounds inclusive everywhere. If duplicates were allowed, that is problem 81. Then the worst
+  case drops to O of n, because nums of lo, mid and hi can all be equal, and I can't tell which side is sorted.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A rotated sorted array is two ascending runs. Split any range at `mid` and **at least one half is sorted**. Identify it with `nums[lo] <= nums[mid]`, check whether the target falls inside that sorted half's value range, and discard the other half. O(log n), O(1). With duplicates (LC 81) the worst case becomes O(n).
+A rotated sorted array is two ascending runs. Split any range at `mid`, and **at least one half is sorted**. Find out which with `nums[lo] <= nums[mid]`. Check if the target falls inside that sorted half's value range. Then throw away the other half. This is O(log n) time and O(1) space. With duplicates (LC 81), the worst case becomes O(n).
 
 ## Problem in my own words
 
-You have an array of *distinct* integers that was sorted ascending and then rotated left by some unknown amount k (possibly 0). Given a target, return its index or -1. Required: O(log n).
+You have an array of *distinct* integers. It was sorted ascending and then rotated left by some unknown amount k (maybe 0). Given a target, return its index, or -1 if it is not there. It must run in O(log n).
 
-Example: `[4, 5, 6, 7, 0, 1, 2]`, target `0` gives index 4; target `3` gives -1.
+Example: `[4, 5, 6, 7, 0, 1, 2]` with target `0` gives index 4. Target `3` gives -1.
 
 ## Brute force → optimal
 
 | Approach | Time | Space | Comment |
 |---|---|---|---|
 | Linear scan | O(n) | O(1) | Ignores the structure |
-| Find pivot with binary search, then binary search the correct run | O(log n) | O(1) | Two passes, very clear, easy to get right |
+| Find the pivot with binary search, then binary search the right run | O(log n) | O(1) | Two passes, very clear, easy to get right |
 | **Single modified binary search** | **O(log n)** | **O(1)** | One pass, the expected answer |
 
-The two-pass approach is a perfectly respectable interview answer; mention it if the one-pass invariant isn't clicking.
+The two-pass approach is a perfectly good interview answer. Mention it if the one-pass invariant is not clicking for you.
 
 ## Intuition
 
-Plot the values: a rising line, a cliff down, another rising line, with every value in the second run smaller than every value in the first. Any window `[lo, hi]` either contains the cliff or not. If you cut it at `mid`, the cliff is in at most one half, so the other half is a clean ascending segment, and in a clean ascending segment "is the target here?" is just `nums[start] <= target < nums[end]`.
+Plot the values. You get a rising line, then a cliff down, then another rising line. Every value in the second run is smaller than every value in the first. Any window `[lo, hi]` either contains the cliff or it doesn't. If you cut it at `mid`, the cliff sits in at most one half. So the other half is a clean ascending segment. And in a clean ascending segment, "is the target here?" is just `nums[start] <= target < nums[end]`.
 
 ```mermaid
 flowchart TD
@@ -96,9 +96,9 @@ class Solution {
 }
 ```
 
-**Why `<=` in `nums[lo] <= nums[mid]`?** When the range has two elements, `mid == lo`. The "left half" is the single element `nums[lo]`, trivially sorted. With a strict `<`, we would wrongly conclude the right half is sorted and could discard the target. Example: `[3, 1]`, target 1.
+**Why `<=` in `nums[lo] <= nums[mid]`?** When the range has two elements, `mid == lo`. The "left half" is just the single element `nums[lo]`, which is sorted by definition. With a strict `<`, we would wrongly decide that the right half is sorted. Then we could throw away the target. Example: `[3, 1]`, target 1.
 
-**Why `lo + (hi - lo) / 2`?** `(lo + hi) / 2` overflows when `lo + hi > Integer.MAX_VALUE`. This was a real bug in the JDK's own `Arrays.binarySearch` until it was fixed around 2006. `(lo + hi) >>> 1` is the other safe idiom.
+**Why `lo + (hi - lo) / 2`?** `(lo + hi) / 2` overflows when `lo + hi > Integer.MAX_VALUE`. This was a real bug in the JDK's own `Arrays.binarySearch` until it was fixed around 2006. `(lo + hi) >>> 1` is the other safe way to write it.
 
 ## Alternative: find the pivot, then search
 
@@ -136,7 +136,7 @@ class SolutionTwoPass {
 }
 ```
 
-Comparing with `a[hi]` (not `a[lo]`) in `minIndex` is deliberate: it works uniformly whether or not the array is rotated.
+In `minIndex`, we compare with `a[hi]` (not `a[lo]`) on purpose. That way it works the same whether the array is rotated or not.
 
 ## Dry run
 
@@ -148,21 +148,21 @@ Comparing with `a[hi]` (not `a[lo]`) in `minIndex` is deliberate: it works unifo
 | 4 | 6 | 5 | 1 | left [0..1] (nums[4]=0 <= 1) | 0 <= 0 < 1 yes | hi = 4 |
 | 4 | 4 | 4 | 0 | match | | return **4** |
 
-Target `3`: (0,6,mid 3, left sorted, 3 not in [4,7) so lo=4), (4,6,mid 5, left [0,1] sorted, 3 not in [0,1) so lo=6), (6,6,mid 6, value 2, left sorted trivially, 3 not in [2,2) so lo=7), loop ends, **-1**.
+Now target `3`. Step 1: (0,6), mid 3, left is sorted, 3 is not in [4,7), so lo=4. Step 2: (4,6), mid 5, left [0,1] is sorted, 3 is not in [0,1), so lo=6. Step 3: (6,6), mid 6, value 2, left is trivially sorted, 3 is not in [2,2), so lo=7. The loop ends and we return **-1**.
 
 ## Complexity
 
-- **Time:** O(log n), the range halves every iteration.
-- **Space:** O(1), iterative.
+- **Time:** O(log n), because the range halves on every iteration.
+- **Space:** O(1), since it is iterative.
 
 ## Edge cases
 
-- Single element, match or not.
-- No rotation (k = 0): left half is always sorted, behaves like plain binary search.
-- Rotation by n - 1: `[2, 3, 4, 5, 1]`, the cliff sits at the end.
-- Two elements in both orders, e.g. `[3, 1]` and `[1, 3]`, exercising the `<=`.
-- Target smaller than all or larger than all: returns -1.
-- Empty array: `hi = -1`, loop never runs, returns -1.
+- A single element, whether it matches or not.
+- No rotation (k = 0): the left half is always sorted, so it acts like plain binary search.
+- Rotation by n - 1: `[2, 3, 4, 5, 1]`, where the cliff sits at the end.
+- Two elements in both orders, such as `[3, 1]` and `[1, 3]`. These test the `<=`.
+- A target smaller than all values, or larger than all: returns -1.
+- Empty array: `hi = -1`, so the loop never runs and we return -1.
 
 ## Variants and follow-ups
 
@@ -172,27 +172,27 @@ Target `3`: (0,6,mid 3, left sorted, 3 not in [4,7) so lo=4), (4,6,mid 5, left [
 | LC 153, find minimum | Compare `mid` with `hi` |
 | LC 154, minimum with duplicates | On equality, `hi--`; worst case O(n) |
 | Find rotation count | Equals the index of the minimum |
-| LC 162, find peak element | Binary search on slope direction |
+| LC 162, find peak element | Binary search on the direction of the slope |
 | LC 875, Koko eating bananas | Binary search on the *answer space* with a monotonic predicate |
 
 ## Common follow-ups
 
-- **"Why can't duplicates be handled in O(log n)?"** With `[1,1,1,1,1,0,1]` and `[1,0,1,1,1,1,1]`, `nums[lo]`, `nums[mid]` and `nums[hi]` are identical, yet the cliff is on different sides. No constant number of probes distinguishes them, so an adversary forces linear work.
-- **"How do you avoid off-by-one errors in binary search generally?"** Pick one convention (inclusive `[lo, hi]` with `while (lo <= hi)`, or half-open `[lo, hi)` with `while (lo < hi)`) and state the loop invariant out loud. Every update must strictly shrink the range.
-- **"Does Java have a library function?"** `Arrays.binarySearch` and `Collections.binarySearch` assume fully sorted input; on a rotated array their result is undefined. You would search each run separately after finding the pivot.
+- **"Why can't you handle duplicates in O(log n)?"** Look at `[1,1,1,1,1,0,1]` and `[1,0,1,1,1,1,1]`. In both, `nums[lo]`, `nums[mid]` and `nums[hi]` are the same. Yet the cliff is on different sides. No fixed number of probes can tell them apart. So an adversary can force linear work.
+- **"How do you avoid off-by-one errors in binary search in general?"** Pick one convention and stick to it. Use inclusive `[lo, hi]` with `while (lo <= hi)`, or half-open `[lo, hi)` with `while (lo < hi)`. State the loop invariant out loud. Every update must make the range strictly smaller.
+- **"Does Java have a library function for this?"** `Arrays.binarySearch` and `Collections.binarySearch` expect fully sorted input. On a rotated array, their result is undefined. You would find the pivot first and then search each run on its own.
 
 ## How to talk through it in the interview
 
-1. Restate, confirm distinct values and the O(log n) requirement.
-2. Draw the two-runs picture and state the invariant "one half is always sorted".
-3. Code the one-pass version, explaining `<=` and the overflow-safe mid.
-4. Dry-run a hit and a miss.
+1. Restate the problem. Confirm the values are distinct and that O(log n) is required.
+2. Draw the two-runs picture. State the invariant: "one half is always sorted".
+3. Code the one-pass version. Explain the `<=` and the overflow-safe mid.
+4. Dry-run one hit and one miss.
 5. Discuss duplicates (LC 81) and why the worst case becomes linear.
 
 ## Pitfalls
 
-- Strict `<` when testing if the left half is sorted, failing on two-element ranges.
-- Using inclusive bounds on both ends of the range check (`target <= nums[mid]`), harmless only because `mid` was already tested, but a sign of unclear reasoning.
-- Mixing inclusive and half-open conventions, leading to infinite loops.
+- Using a strict `<` to test if the left half is sorted. This fails on two-element ranges.
+- Using inclusive bounds on both ends of the range check (`target <= nums[mid]`). It does no harm only because `mid` was already tested. But it shows unclear reasoning.
+- Mixing inclusive and half-open conventions, which leads to infinite loops.
 - `(lo + hi) / 2` overflow on huge arrays.
 - Calling `Arrays.binarySearch` on the whole rotated array.

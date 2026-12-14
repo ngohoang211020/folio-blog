@@ -1,9 +1,7 @@
 ---
 title: Engineering AI Discover
 excerpt: |-
-  The challenges and decisions behind AI Discover’s intelligence layer
-
-   By Varun Khaitan , Peng Ren , Gary Tang , Itay Teller , Atif Faheem , Nipun Kumar , Donnie DeBoer , Eduardo L
+  The challenges and choices behind the intelligence layer of AI Discover, Netflix's new way to find something to watch.
 category: ai
 tags:
   - radar
@@ -26,13 +24,13 @@ updatedAt: '2026-12-04T08:39:41.091Z'
 
 ## Overview
 
-The challenges and decisions behind AI Discover’s intelligence layer
+The challenges and decisions behind AI Discover’s intelligence layer.
 
- By Varun Khaitan , Peng Ren , Gary Tang , Itay Teller , Atif Faheem , Nipun Kumar , Donnie DeBoer , Eduardo Lundgren , Matteo Rinaldi , Raghav Bakshi
+ By Varun Khaitan , Peng Ren , Gary Tang , Itay Teller , Atif Faheem , Nipun Kumar , Donnie DeBoer , Eduardo Lundgren , Matteo Rinaldi , Raghav Bakshi
 
- We recently introduced AI Discover , a new tab in our TV app where a small group of members can try new ways to find something to watch. For years, our recommendations have worked in the background, inferring what a member might enjoy from their viewing history. AI Discover moves from that silent ranking toward steerable discovery. A member picks a theme, say “Quick Watches,” and gets a row of matching titles, a short note on why they fit and a few narrower themes to try next. From there, they can keep narrowing, head somewhere new or tune what they see.
+ Netflix recently launched AI Discover. It is a new tab in their TV app. A small group of members can use it to try new ways to find something to watch. For years, Netflix recommendations worked in the background. They guessed what a member might enjoy from their viewing history. AI Discover moves away from that silent ranking. Instead, members can steer the discovery themselves. A member picks a theme, say “Quick Watches.” They get a row of matching titles. They also get a short note on why each one fits, and a few narrower themes to try next. From there, they can keep narrowing, go somewhere new, or tune what they see.
 
- Building AI Discover raised a question many teams will recognize: how do you deliver a better member experience wi
+ Building AI Discover raised a question many teams will know well: how do you deliver a better member experience...? The excerpt stops here, so read the full article for the answer.
 
 ## Key Metadata
 
@@ -42,7 +40,7 @@ The challenges and decisions behind AI Discover’s intelligence layer
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

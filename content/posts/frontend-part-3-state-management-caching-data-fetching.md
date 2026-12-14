@@ -1,6 +1,6 @@
 ---
 title: "Modern Frontend Engineering (Part 3): State Management, Caching & Data Fetching"
-excerpt: "Separating client UI state from server cache state, TanStack Query stale-while-revalidate, avoiding Context re-render storms, and optimistic updates."
+excerpt: "Keep client UI state apart from server cache state, use TanStack Query stale-while-revalidate, avoid Context re-render storms, and do optimistic updates."
 category: "frontend"
 tags:
   - state-management
@@ -15,14 +15,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Most frontend state is actually **remote server cache**, not local UI state. Let specialized cache libraries (TanStack Query / SWR) handle deduplication, retries, and stale-while-revalidate instead of hand-rolling `useEffect` + Redux boilerplate.
+> **TL;DR:** Most frontend state is really a **remote server cache**, not local UI state. So don't hand-write `useEffect` plus Redux boilerplate. Let a cache library built for this (TanStack Query or SWR) handle deduplication, retries, and stale-while-revalidate.
 
 ## Four Distinct Types of Frontend State
 
-1. **URL State**: Search filters, pagination, active tab—belongs in URL query params (`useSearchParams`) so links are shareable and survive refresh.
-2. **Local UI State**: Modal open/closed, controlled input values—keep close to the component via `useState` / `useReducer`.
-3. **Global Client State**: Theme preference, multi-step wizard—use lightweight selector stores (`Zustand`) rather than monolithic Context providers that re-render every consumer on any field change.
-4. **Server Cache State**: Data owned by the backend API—requires caching, background refresh, request deduplication, and invalidation.
+1. **URL State**: Search filters, pagination, the active tab. This belongs in URL query params (`useSearchParams`). Then links can be shared, and the state survives a refresh.
+2. **Local UI State**: Is a modal open or closed? What is in a controlled input? Keep this close to the component with `useState` or `useReducer`.
+3. **Global Client State**: Theme preference, or a multi-step wizard. Use a small store with selectors (`Zustand`). Avoid one big Context provider. A Context re-renders every consumer whenever any field changes.
+4. **Server Cache State**: Data that the backend API owns. It needs caching, background refresh, request deduplication, and invalidation.
 
 ```mermaid
 flowchart LR
@@ -34,6 +34,8 @@ flowchart LR
 ```
 
 ## Practical Pattern: Optimistic Updates with Rollback
+
+With an optimistic update, you change the UI first and call the server second. If the call fails, you roll back to the saved snapshot:
 
 ```tsx
 const mutation = useMutation({
@@ -53,8 +55,8 @@ const mutation = useMutation({
 
 ## Key Pitfalls & Takeaways
 
-- **Pitfall:** Fetching data in `useEffect` without an `AbortController` causes race conditions when fast user clicks resolve out of order.
-- **Pitfall:** Storing derived values (`filteredItems`) in `useState` creates sync bugs—compute derived state inline or with `useMemo` when genuinely expensive.
+- **Pitfall:** You fetch data in `useEffect` without an `AbortController`. The user clicks fast, and the responses come back out of order. Now you have a race condition.
+- **Pitfall:** Storing derived values (`filteredItems`) in `useState` leads to sync bugs. Compute derived state inline. Use `useMemo` only when the work is really expensive.
 
 ## Recommended Sources
 

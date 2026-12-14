@@ -1,6 +1,6 @@
 ---
 title: "DevOps & SRE Playbook (Part 3): Observability (Logs, Metrics, Traces & OpenTelemetry)"
-excerpt: "Connecting structured JSON logs, Prometheus RED metrics, and distributed traces with W3C Trace Context and the OpenTelemetry Collector."
+excerpt: "How to connect structured JSON logs, Prometheus RED metrics, and distributed traces using W3C Trace Context and the OpenTelemetry Collector."
 category: "devops"
 tags:
   - observability
@@ -15,15 +15,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** **Metrics** tell you *something is broken*, **Traces** tell you *where latency/errors happen across hops*, and **Logs** tell you *why*—unified by **OpenTelemetry** and a shared `traceId`.
+> **TL;DR:** **Metrics** tell you *something is broken*. **Traces** tell you *where the latency or errors happen across hops*. **Logs** tell you *why*. **OpenTelemetry** and a shared `traceId` tie all three together.
 
 ## The Three Pillars of Observability
 
 | Pillar | What It Captures | Best Metric Pattern | Storage / Tooling |
 | :--- | :--- | :--- | :--- |
-| **Metrics** | Cheap numeric time-series aggregations | **RED** (**R**ate, **E**rrors, **D**uration) & **USE** | Prometheus, VictoriaMetrics, Grafana |
-| **Traces** | End-to-end request spans across services | W3C `traceparent` header propagation | Jaeger, Grafana Tempo |
-| **Logs** | High-detail structured JSON events | Always attach `traceId` & `spanId` | Loki, OpenSearch / Elasticsearch |
+| **Metrics** | Cheap numbers, aggregated over time (time series) | **RED** (**R**ate, **E**rrors, **D**uration) & **USE** | Prometheus, VictoriaMetrics, Grafana |
+| **Traces** | Spans for one request, end to end, across services | Pass the W3C `traceparent` header along | Jaeger, Grafana Tempo |
+| **Logs** | Detailed, structured JSON events | Always attach `traceId` & `spanId` | Loki, OpenSearch / Elasticsearch |
 
 ```mermaid
 flowchart LR
@@ -36,8 +36,8 @@ flowchart LR
 
 ## Cardinality Trap & Sampling
 
-- **Never put unbounded IDs (`userId`, `orderId`, `requestId`) into Prometheus metric labels!** High-cardinality labels explode time-series memory and crash Prometheus. Put high-cardinality IDs in **Logs** and **Trace span attributes** instead.
-- **Trace Sampling**: At high QPS, use head or tail-based sampling (`5%` baseline + `100%` of errors and slow >1s requests) in the OTel Collector.
+- **Never put unbounded IDs (`userId`, `orderId`, `requestId`) into Prometheus metric labels.** Here's why. Every unique label value creates a new time series. These are high-cardinality labels (labels with very many possible values). They make time-series memory explode, and Prometheus crashes. Put high-cardinality IDs in **Logs** and **Trace span attributes** instead.
+- **Trace Sampling**: At high QPS, you cannot keep every trace. Use head-based or tail-based sampling in the OTel Collector. A good setup keeps a `5%` baseline, plus `100%` of errors and slow requests (>1s).
 
 ```yaml
 # OpenTelemetry Collector Pipeline Snippet

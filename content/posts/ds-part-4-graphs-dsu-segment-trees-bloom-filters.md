@@ -1,6 +1,6 @@
 ---
 title: "Data Structures Mastery (Part 4): Graphs, DSU, Segment Trees & Bloom Filters"
-excerpt: "Graph representations, Union-Find (DSU) with path compression, Segment Trees for mutable range queries, and Bloom Filters for probabilistic membership."
+excerpt: "How to store graphs, Union-Find (DSU) with path compression, Segment Trees for range queries on changing data, and Bloom Filters for probabilistic membership checks."
 category: "data-structures"
 tags:
   - graphs
@@ -16,14 +16,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Use Adjacency Lists for sparse graphs, DSU for near-$O(1)$ dynamic connectivity, Segment Trees for mutable range updates/queries, and Bloom Filters to skip expensive disk/DB lookups.
+> **TL;DR:** Use Adjacency Lists for sparse graphs. Use DSU for near-$O(1)$ dynamic connectivity. Use Segment Trees for range updates and queries on data that changes. Use Bloom Filters to skip expensive disk or DB lookups.
 
 ## Advanced Structures Every Senior Engineer Knows
 
-1. **Graph Representations**: An **Adjacency List** (`List<List<int[]>>`) takes $O(V + E)$ space and wins for sparse real-world graphs; an **Adjacency Matrix** takes $O(V^2)$ space for dense graphs or $O(1)$ edge existence checks.
-2. **Disjoint Set Union (Union-Find)**: Tracks connected components under dynamic edge merges. Combining **Path Compression** + **Union by Rank/Size** yields $O(\alpha(n)) \approx O(1)$ amortized operations.
-3. **Segment Tree / Fenwick Tree (BIT)**: Answers range sum/min/max queries and point/range updates in **$O(\log n)$** when the array mutates dynamically.
-4. **Bloom Filter**: A bit array + $k$ hash functions that tests membership in $O(k)$ time and tiny RAM. **Zero false negatives** (if a bit is 0, the key is definitely absent); configurable false-positive rate (used in RocksDB SSTables, CDNs, and duplicate URL filters).
+1. **Graph Representations**: An **Adjacency List** (`List<List<int[]>>`) takes $O(V + E)$ space. It wins for sparse graphs, which is most real-world graphs. An **Adjacency Matrix** takes $O(V^2)$ space. Use it for dense graphs, or when you need $O(1)$ checks for whether an edge exists.
+2. **Disjoint Set Union (Union-Find)**: It tracks connected components while you keep merging edges. Combine **Path Compression** with **Union by Rank/Size**. Then each operation is $O(\alpha(n)) \approx O(1)$ amortized.
+3. **Segment Tree / Fenwick Tree (BIT)**: Your array keeps changing, and you still need fast answers. These trees answer range sum, min, or max queries in **$O(\log n)$**. They also handle point and range updates in **$O(\log n)$**.
+4. **Bloom Filter**: A bit array plus $k$ hash functions. It tests membership in $O(k)$ time and uses very little RAM. It has **zero false negatives**: if a bit is 0, the key is surely not there. You can tune the false-positive rate. You see it in RocksDB SSTables, CDNs, and duplicate URL filters.
 
 ```mermaid
 flowchart LR
@@ -64,8 +64,8 @@ class UnionFind {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Using an Adjacency Matrix for $10^5$ nodes allocates $10^{10}$ cells and crashes with `OutOfMemoryError`.
-- **LeetCode / NeetCode Classics:** *Redundant Connection*, *Number of Connected Components*, *Accounts Merge*, *Range Sum Query - Mutable* (Segment/Fenwick Tree).
+- **Pitfall:** An Adjacency Matrix for $10^5$ nodes needs $10^{10}$ cells. Your program crashes with `OutOfMemoryError`.
+- **LeetCode / NeetCode Classics:** *Redundant Connection*, *Number of Connected Components*, *Accounts Merge*, *Range Sum Query - Mutable* (Segment or Fenwick Tree).
 
 ## Recommended Sources
 

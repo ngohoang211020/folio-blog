@@ -16,15 +16,17 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Use **short-lived JWTs (5–15m) + rotating HttpOnly Refresh Tokens** (or Redis opaque sessions) for auth, and verify **object-level ownership (`ownerId == callerId`)** on every endpoint to defeat OWASP #1 API bug: **BOLA**.
+> **TL;DR:** For auth, use **short-lived JWTs (5 to 15 minutes) + rotating HttpOnly Refresh Tokens**. Opaque sessions in Redis also work. Then, on every endpoint, check **object-level ownership (`ownerId == callerId`)**. This stops the #1 OWASP API bug: **BOLA**.
 
 ## Sessions vs JWTs
 
+Both approaches work. They make different trade-offs.
+
 | Dimension | Stateful Server Session (Redis) | Stateless Signed JWT (`RS256` / `ES256`) |
 | :--- | :--- | :--- |
-| **Instant Revocation** | Immediate (`DEL session:xyz`) | Hard until `exp` expires (keep `exp` short!) |
-| **Microservice Verification** | Calls auth/Redis store | Local cryptographic signature check (offline) |
-| **Payload Size** | Tiny opaque ID cookie | Larger `Authorization: Bearer ...` header |
+| **Instant Revocation** | Right away (`DEL session:xyz`) | Hard until `exp` passes (so keep `exp` short!) |
+| **Microservice Verification** | Each service calls the auth service or Redis store | Each service checks the signature locally (works offline) |
+| **Payload Size** | A tiny cookie with an opaque ID | A bigger `Authorization: Bearer ...` header |
 
 ```mermaid
 flowchart LR
@@ -35,9 +37,9 @@ flowchart LR
 
 ## OWASP API Security Top 10 Essentials
 
-1. **API1 — Broken Object Level Authorization (BOLA / IDOR)**: Never trust `GET /orders/{orderId}` just because the JWT is valid! Always enforce `WHERE id = :orderId AND customer_id = :authenticatedUserId`.
-2. **API3 — Broken Object Property Authorization (Mass Assignment)**: Never bind JPA `@Entity` classes directly to `@RequestBody`; bind explicit DTO `record`s containing only allowed fields (`role` / `isAdmin` excluded!).
-3. **API4 — Unrestricted Resource Consumption**: Bound request payload sizes, pagination `pageSize` max (`<= 100`), and enforce rate limiting (see [Designing a Distributed Rate Limiter](/posts/designing-distributed-rate-limiter)).
+1. **API1: Broken Object Level Authorization (BOLA / IDOR)**: A valid JWT is not enough to trust `GET /orders/{orderId}`! The token says who the user is. It does not say they own this order. Always enforce `WHERE id = :orderId AND customer_id = :authenticatedUserId`.
+2. **API3: Broken Object Property Authorization (Mass Assignment)**: Never bind JPA `@Entity` classes directly to `@RequestBody`. Bind explicit DTO `record`s that hold only the allowed fields. Fields like `role` or `isAdmin` must stay out!
+3. **API4: Unrestricted Resource Consumption**: Put limits on request payload size. Cap the pagination `pageSize` (`<= 100`). And enforce rate limiting (see [Designing a Distributed Rate Limiter](/posts/designing-distributed-rate-limiter)).
 
 ```java
 // Enforce object-level ownership directly inside the query

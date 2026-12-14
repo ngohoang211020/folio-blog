@@ -1,6 +1,6 @@
 ---
 title: "System Design Interview Roadmap (Part 3): Snowflake IDs, Consistent Hashing & Distributed Locks"
-excerpt: "Core distributed building blocks: 64-bit time-sortable Snowflake IDs, Consistent Hashing rings with virtual nodes, and safe Redis fencing tokens."
+excerpt: "Three core building blocks for distributed systems: 64-bit Snowflake IDs you can sort by time, Consistent Hashing rings with virtual nodes, and safe Redis fencing tokens."
 category: "system-design"
 tags:
   - consistent-hashing
@@ -15,15 +15,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** **Snowflake IDs** generate time-ordered unique 64-bit integers without a central DB bottleneck; **Consistent Hashing** moves only $\approx 1/N$ keys on node scaling; **Distributed Locks** require **fencing tokens** to stay safe under GC pauses.
+> **TL;DR:** **Snowflake IDs** create unique 64-bit integers in time order, with no central DB as a bottleneck. **Consistent Hashing** moves only $\approx 1/N$ of the keys when you add or remove a node. **Distributed Locks** need **fencing tokens** to stay safe during GC pauses.
 
 ## 1. Snowflake 64-Bit Distributed IDs
 
-Random UUIDv4 keys fragment B-Tree indexes on insert. **Snowflake** packs a `41-bit` millisecond timestamp + `10-bit` worker ID + `12-bit` per-ms sequence (`4,096` IDs/ms per node) into a single sortable `BIGINT` (`long`). (Alternatively, **UUIDv7** achieves sortable timestamps in standard 128-bit UUIDs.)
+Random UUIDv4 keys fragment your B-Tree indexes, because every insert lands in a random spot. **Snowflake** fixes this. It packs three parts into one sortable `BIGINT` (`long`): a `41-bit` millisecond timestamp, a `10-bit` worker ID, and a `12-bit` sequence per millisecond. That gives you `4,096` IDs per ms on each node. (Another option is **UUIDv7**. It gives you sortable timestamps inside standard 128-bit UUIDs.)
 
 ## 2. Consistent Hashing Ring
 
-Modulo hashing (`hash(key) % N`) remaps almost every key when $N$ changes. **Consistent Hashing** places servers (using **virtual nodes** for even balance) and keys onto a `[0, 2^32 - 1]` ring—each key belongs to the first node clockwise, so adding a node moves only $\approx 1/N$ of keys.
+With modulo hashing (`hash(key) % N`), almost every key moves to a new server when $N$ changes. **Consistent Hashing** fixes that. It places both servers and keys on a `[0, 2^32 - 1]` ring. Servers use **virtual nodes**, so the load stays even. Each key belongs to the first node you meet going clockwise. So when you add a node, only $\approx 1/N$ of the keys move.
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,7 @@ flowchart LR
 
 ## 3. Distributed Locks & Fencing Tokens
 
-Never rely purely on Redis `SET key val NX PX 10000` for correctness-critical mutual exclusion: if Worker A freezes in a 15-second GC pause, its lock expires, Worker B acquires the lock, and Worker A wakes up and corrupts storage! Always attach a monotonically increasing **Fencing Token** checked by the downstream database (`WHERE last_fence_token < :incoming`).
+When correctness matters, never rely only on Redis `SET key val NX PX 10000` for mutual exclusion. Here's why. Worker A freezes in a 15-second GC pause. Its lock expires. Worker B takes the lock. Then Worker A wakes up and corrupts your storage! So always attach a **Fencing Token** that only goes up. The downstream database checks it on every write (`WHERE last_fence_token < :incoming`).
 
 ## Recommended Sources
 

@@ -6,42 +6,42 @@ difficulty: easy
 tags: [object, collections, equals, hashcode, records, jpa]
 order: 20
 spokenAnswer: >-
-  The core rule is that if two objects are equal according to equals, they must return the same hashCode. The reverse
-  is not required, unequal objects are allowed to collide, it just costs performance. equals itself must be
-  reflexive, symmetric, transitive, consistent over time, and return false for null. The classic break is overriding
-  equals but not hashCode: I put a Point into a HashSet, then ask contains with an equal Point and get false, because
-  the second instance has a different identity hash and the set looks in the wrong bucket, so it never even calls
-  equals. The second classic break is using mutable fields in hashCode: if I change a field after putting the object
-  in a HashSet, the entry is stranded in the old bucket and I can neither find it nor remove it, which is also a
-  memory leak. Inheritance is the third trap, because a subclass that adds a field cannot keep equals symmetric, so I
-  prefer composition or final classes. In modern Java I use records for value types, which generate both methods from
-  the same components. For JPA entities I either use a business key or an id assigned at construction, or, with
-  generated ids, compare by id and return a constant hashCode per class so the hash never changes after persist.
+  The core rule is this. If two objects are equal according to equals, they must return the same hashCode. The reverse
+  is not required. Unequal objects may collide. It just costs performance. Equals itself must be reflexive, symmetric,
+  transitive, and consistent over time, and it must return false for null. The classic break is overriding equals but
+  not hashCode. I put a Point into a HashSet. Then I call contains with an equal Point and get false. The second
+  instance has a different identity hash, so the set looks in the wrong bucket. It never even calls equals. The second
+  classic break is using mutable fields in hashCode. If I change a field after putting the object in a HashSet, the
+  entry is stuck in the old bucket. I can't find it and I can't remove it. That is also a memory leak. Inheritance is
+  the third trap. A subclass that adds a field can't keep equals symmetric. So I prefer composition or final classes. In
+  modern Java I use records for value types. They generate both methods from the same components. For JPA entities, I
+  use a business key or an id assigned at construction. With generated ids, I compare by id and return a constant
+  hashCode per class. That way the hash never changes after persist.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-`equals` defines **logical identity**; `hashCode` is a **fast pre-filter** that hash-based collections use to decide which bucket to search. If equal objects can produce different hashes, `HashMap`, `HashSet`, `ConcurrentHashMap` and caches silently lose entries. Generate both from the **same, immutable** fields, prefer records for value objects, and be deliberate with JPA entities and inheritance.
+`equals` defines **logical identity**. `hashCode` is a **fast pre-filter**. Hash-based collections use it to decide which bucket to search. If equal objects can produce different hashes, `HashMap`, `HashSet`, `ConcurrentHashMap`, and caches silently lose entries. Build both methods from the **same, immutable** fields. Prefer records for value objects. And be careful with JPA entities and inheritance.
 
-## The contract (from `Object` javadoc, paraphrased)
+## The contract (from `Object` javadoc, in our words)
 
 **equals** must be:
 
 | Property | Meaning | Typical violation |
 |---|---|---|
 | Reflexive | `x.equals(x)` is true | rare, e.g. comparing a `NaN` field with `==` |
-| Symmetric | `x.equals(y) == y.equals(x)` | subclass adds a field, or comparing with a different type (`CaseInsensitiveString` vs `String`) |
-| Transitive | `x=y` and `y=z` implies `x=z` | mixed-type equality across a hierarchy |
+| Symmetric | `x.equals(y) == y.equals(x)` | a subclass adds a field, or you compare with a different type (`CaseInsensitiveString` vs `String`) |
+| Transitive | `x=y` and `y=z` means `x=z` | mixed-type equality across a hierarchy |
 | Consistent | repeated calls give the same result if nothing used in equals changed | equality based on network lookups or time |
 | Null-safe | `x.equals(null)` is false | throwing NPE |
 
 **hashCode** must:
 
-1. Return the same value on repeated calls while the fields used by `equals` are unchanged.
+1. Return the same value on repeated calls, as long as the fields used by `equals` don't change.
 2. Return equal values for equal objects.
-3. Not *need* to differ for unequal objects, but should, for performance.
+3. It doesn't *have to* differ for unequal objects. But it should, for performance.
 
 ## Why hashCode matters: how a lookup works
 
@@ -56,7 +56,7 @@ flowchart TD
     E -- none --> F
 ```
 
-`HashMap` compares the **stored hash** first and only calls `equals` when hashes match. So if `hashCode` is wrong, `equals` is never even consulted.
+`HashMap` compares the **stored hash** first. It only calls `equals` when the hashes match. So if `hashCode` is wrong, `equals` never even gets a chance.
 
 ## Break #1: equals without hashCode
 
@@ -75,7 +75,7 @@ set.add(new Point(1, 2));
 set.contains(new Point(1, 2)); // false (almost always): different identity hash, different bucket
 ```
 
-It is "almost always" because two identity hashes can collide by chance, which makes the bug intermittent and even harder to diagnose. The same issue hits `Map` keys, `distinct()` in streams, `Collectors.groupingBy` and caches like Caffeine.
+Why "almost always"? Two identity hashes can collide by chance. That makes the bug come and go, so it is even harder to find. The same problem hits `Map` keys, `distinct()` in streams, `Collectors.groupingBy`, and caches like Caffeine.
 
 ## Break #2: mutable fields in hashCode
 
@@ -88,7 +88,7 @@ s.remove(key);           // false: cannot remove it either -> memory leak
 s.size();                // still 1
 ```
 
-Rule: fields used in `hashCode` must not change while the object is inside a hash-based collection. The simplest way to guarantee it is immutability.
+The rule: fields used in `hashCode` must not change while the object is inside a hash-based collection. The simplest way to guarantee this is immutability.
 
 ## Break #3: inheritance and symmetry
 
@@ -102,11 +102,11 @@ p.equals(cp);  // true  (cp is a Point)
 cp.equals(p);  // false (p is not a ColorPoint) -> symmetry broken
 ```
 
-There is no way to extend an instantiable class, add a value component, and keep the contract (Effective Java's point). Options:
+You can't extend a class you can instantiate, add a value field, and still keep the contract. That is a point from Effective Java. Your options:
 
 | Approach | Effect | Trade-off |
 |---|---|---|
-| `getClass() != o.getClass()` | Only exact same class can be equal | Breaks Liskov: a harmless subclass (or a Hibernate proxy!) is never equal |
+| `getClass() != o.getClass()` | Only the exact same class can be equal | Breaks Liskov: a harmless subclass (or a Hibernate proxy!) is never equal |
 | `instanceof` + `final` class | Clean and symmetric | No subclassing |
 | Composition (`ColorPoint` *has a* `Point`) | Recommended | A bit more code |
 | `canEqual` pattern (Scala style) | Allows controlled subclass equality | Rarely worth it in Java |
@@ -119,7 +119,7 @@ There is no way to extend an instantiable class, add a value component, and keep
 public record Point(int x, int y) {}  // equals, hashCode, toString from components
 ```
 
-Record `equals` compares each component (primitives by `==` semantics with special handling for floating point via `Float.compare`/`Double.compare`, references via `Objects.equals`). Note records are shallowly immutable: a `List` component can still be mutated and change the hash, so copy it with `List.copyOf` in the compact constructor.
+Record `equals` compares each component. Primitives use `==` semantics, with special handling for floating point through `Float.compare`/`Double.compare`. References use `Objects.equals`. Note that records are only shallowly immutable. A `List` component can still change and change the hash. So copy it with `List.copyOf` in the compact constructor.
 
 ### Hand-written class
 
@@ -146,18 +146,18 @@ public final class Money {
 }
 ```
 
-`Objects.hash` allocates a varargs array; in a hot path write `31 * amount.hashCode() + currency.hashCode()` instead. The multiplier 31 is an odd prime that the JIT can turn into `(h << 5) - h`.
+`Objects.hash` allocates a varargs array. In a hot path, write `31 * amount.hashCode() + currency.hashCode()` instead. The multiplier 31 is an odd prime, and the JIT can turn it into `(h << 5) - h`.
 
 ## JPA entities: the hard case
 
-Entities have identity that changes over the lifecycle: before `persist` a `@GeneratedValue` id is `null`; after it is set. Hibernate may also hand you a **proxy subclass**.
+An entity's identity changes during its lifecycle. Before `persist`, a `@GeneratedValue` id is `null`. After it, the id is set. Hibernate may also give you a **proxy subclass**.
 
 | Strategy | equals | hashCode | Notes |
 |---|---|---|---|
 | Natural / business key (ISBN, email) | compare key | hash of key | Best if a truly immutable key exists |
-| UUID assigned in the constructor | compare id | hash of id | Stable from birth; good default in new systems (UUIDv7 for index locality) |
-| Generated id | `id != null && id.equals(other.id)` | constant, e.g. `getClass().hashCode()` | Hash never changes, but all entities of a type share a bucket in a set |
-| Default `Object` identity | identity | identity | Works within one persistence context only |
+| UUID assigned in the constructor | compare id | hash of id | Stable from birth; a good default in new systems (UUIDv7 for index locality) |
+| Generated id | `id != null && id.equals(other.id)` | constant, e.g. `getClass().hashCode()` | The hash never changes, but all entities of a type share one bucket in a set |
+| Default `Object` identity | identity | identity | Works only within one persistence context |
 
 ```java
 @Entity
@@ -173,25 +173,25 @@ public class Order {
 }
 ```
 
-Never put lazy associations in `equals`, `hashCode` or `toString`: you trigger lazy loading or `LazyInitializationException`, and bidirectional relations cause infinite recursion (Lombok `@Data` on entities is a famous source).
+Never put lazy associations in `equals`, `hashCode`, or `toString`. You trigger lazy loading or a `LazyInitializationException`. And bidirectional relations cause infinite recursion. Lombok `@Data` on entities is a famous source of this.
 
 ## Production story
 
-A pricing service cached computed quotes in a `ConcurrentHashMap<QuoteKey, Quote>`. `QuoteKey` was a Lombok `@Data` class, and a later change reused the key object and set a `timestamp` field on it after insertion. Hit rate dropped to near zero and the map kept growing because the old entries were stranded in buckets nobody could reach. Heap grew until the pod was OOM-killed every few hours. A heap dump showed millions of `QuoteKey` instances retained by the map. The fix: turn `QuoteKey` into a record without the timestamp, plus a bounded Caffeine cache instead of a raw map. Lesson: mutable keys are both a correctness bug and a memory leak.
+A pricing service cached computed quotes in a `ConcurrentHashMap<QuoteKey, Quote>`. `QuoteKey` was a Lombok `@Data` class. A later change reused the key object and set a `timestamp` field on it after insertion. The hit rate dropped to near zero. The map kept growing, because the old entries were stuck in buckets nobody could reach. The heap grew until the pod was OOM-killed every few hours. A heap dump showed millions of `QuoteKey` instances held by the map. The fix had two parts. `QuoteKey` became a record without the timestamp. And a bounded Caffeine cache replaced the raw map. The lesson: mutable keys are both a correctness bug and a memory leak.
 
 ## Common follow-ups
 
-- **"Is it OK if all objects return the same hashCode?"** It is legal but every lookup degrades into a scan of one bucket. Since Java 8 a large bucket becomes a red-black tree, which helps only if keys are `Comparable`.
-- **"Why compare hashes before equals in HashMap?"** Integer comparison is cheap; `equals` can be expensive (strings, deep objects).
-- **"What does `Object.hashCode` return?"** An identity hash generated lazily and stored in the object header (HotSpot uses a thread-local random scheme by default), not the memory address.
-- **"equals for arrays?"** Arrays inherit identity equality; use `Arrays.equals` / `Arrays.hashCode`. A record with an array component also compares by reference.
-- **"compareTo consistent with equals?"** `TreeSet`/`TreeMap` use `compareTo`, not `equals`. `BigDecimal` is the classic inconsistency: `new BigDecimal("1.0")` and `"1.00"` are not equal but compare as 0, so a `HashSet` holds two and a `TreeSet` holds one.
+- **"Is it OK if all objects return the same hashCode?"** It is legal. But every lookup turns into a scan of one bucket. Since Java 8, a large bucket becomes a red-black tree. That only helps if the keys are `Comparable`.
+- **"Why compare hashes before equals in HashMap?"** Comparing integers is cheap. `equals` can be expensive (strings, deep objects).
+- **"What does `Object.hashCode` return?"** An identity hash. It is created lazily and stored in the object header (HotSpot uses a thread-local random scheme by default). It is not the memory address.
+- **"equals for arrays?"** Arrays inherit identity equality. Use `Arrays.equals` / `Arrays.hashCode`. A record with an array component also compares it by reference.
+- **"compareTo consistent with equals?"** `TreeSet`/`TreeMap` use `compareTo`, not `equals`. `BigDecimal` is the classic mismatch. `new BigDecimal("1.0")` and `"1.00"` are not equal, but they compare as 0. So a `HashSet` holds two, and a `TreeSet` holds one.
 
 ## Pitfalls
 
-- Overriding `equals(Point p)` instead of `equals(Object o)`: that is an overload, not an override. Always use `@Override`.
-- Different field sets in `equals` and `hashCode`.
+- Writing `equals(Point p)` instead of `equals(Object o)`. That is an overload, not an override. Always use `@Override`.
+- Different sets of fields in `equals` and `hashCode`.
 - Using mutable or lazily loaded fields.
-- Including floating-point fields with `==` (NaN, -0.0); use `Double.compare`.
+- Comparing floating-point fields with `==` (NaN, -0.0). Use `Double.compare`.
 - Lombok `@Data` / `@EqualsAndHashCode` on JPA entities.
-- Relying on `hashCode` for anything persistent; it is not stable across JVM runs for most classes.
+- Relying on `hashCode` for anything persistent. For most classes, it is not stable across JVM runs.

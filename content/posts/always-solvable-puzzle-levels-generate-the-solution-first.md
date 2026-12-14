@@ -24,7 +24,7 @@ updatedAt: '2026-12-04T08:37:57.093Z'
 
 ## Overview
 
-Random level generators have one classic failure: they produce a level that cannot be solved. For a...
+Random level generators have one classic problem. Sometimes they make a level that nobody can solve. The fix in this post's title is simple: generate the solution first, then build the level around it. (The source preview stops here, so read the full article for the details.)
 
 ## Key Metadata
 
@@ -34,7 +34,7 @@ Random level generators have one classic failure: they produce a level that cann
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your key architecture lessons and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

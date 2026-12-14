@@ -8,42 +8,42 @@ order: 150
 leetcodeUrl: https://leetcode.com/problems/binary-tree-level-order-traversal/
 complexity: O(n) time · O(width) space
 spokenAnswer: >-
-  The problem wants the node values grouped by depth, top to bottom and left to right inside each depth, so the natural
-  tool is breadth-first search with a queue. I push the root, then loop while the queue is not empty. At the start of
-  each iteration I snapshot the queue size, because that number is exactly how many nodes belong to the current level.
-  I poll that many nodes, collect their values into a level list, and enqueue their non-null children, which all belong
-  to the next level. When the inner loop ends I append the level list to the result. Every node is enqueued and dequeued
-  once, so time is O of n, and the queue holds at most one full level plus part of the next, so space is O of the
-  maximum width, which is about n over two for a complete tree. I would also mention the DFS alternative, where I pass
-  the depth down the recursion and append to result at that index, which uses O of height stack instead. The
-  level-size snapshot is the reusable trick, and the same template solves right side view, zigzag order, level
-  averages and minimum depth with a one-line change.
+  The problem wants the node values grouped by depth. They go top to bottom, and left to right inside each depth. So
+  the natural tool is breadth-first search with a queue. I push the root, then loop while the queue is not empty. At
+  the start of each round, I take a snapshot of the queue size. That number is exactly how many nodes belong to the
+  current level. I poll that many nodes and collect their values into a level list. I also add their non-null children
+  to the queue, and those all belong to the next level. When the inner loop ends, I add the level list to the result.
+  Every node goes into the queue once and out once, so time is O of n. The queue holds at most one full level plus part
+  of the next. So space is O of the maximum width, which is about n over two for a complete tree. I would also mention
+  the DFS option. There I pass the depth down the recursion and add to the result at that index. It uses O of height
+  stack instead. The level size snapshot is the trick you can reuse. The same template solves right side view, zigzag
+  order, level averages, and minimum depth with a one line change.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Use **BFS with an `ArrayDeque`** and take a **snapshot of `queue.size()`** at the start of every outer iteration. That snapshot is the number of nodes on the current level; poll exactly that many, collect their values, and enqueue their children. O(n) time, O(w) extra space where w is the widest level. A **DFS that carries the depth** is the equally valid alternative and is worth mentioning, because it trades O(width) queue memory for O(height) stack memory.
+Use **BFS with an `ArrayDeque`**, and take a **snapshot of `queue.size()`** at the start of every outer round. That snapshot is the number of nodes on the current level. Poll exactly that many, collect their values, and enqueue their children. You get O(n) time and O(w) extra space, where w is the widest level. A **DFS that carries the depth** is an equally valid option, and it is worth mentioning. It trades O(width) queue memory for O(height) stack memory.
 
 ## Problem restatement
 
-You get the root of a binary tree. Return a list of lists: the first inner list holds the root's value, the second holds the values of the root's children from left to right, the third the grandchildren, and so on. An empty tree returns an empty list.
+You get the root of a binary tree. Return a list of lists. The first inner list holds the root's value. The second holds the values of the root's children, from left to right. The third holds the grandchildren, and so on. An empty tree returns an empty list.
 
-Example: the tree `3 → (9, 20)`, `20 → (15, 7)` produces `[[3], [9, 20], [15, 7]]`.
+Example: the tree `3 → (9, 20)`, `20 → (15, 7)` gives `[[3], [9, 20], [15, 7]]`.
 
 ## Brute force to optimal
 
 | Approach | Idea | Time | Extra space | Notes |
 |---|---|---|---|---|
-| Height + per-level DFS | Compute height h, then for each depth d run a DFS that collects nodes at depth d | O(n·h), O(n²) on a skewed tree | O(h) | Classic textbook version, wasteful |
-| BFS with marker | Enqueue a sentinel after each level | O(n) | O(w) | Works, but sentinel handling is fiddly |
-| **BFS with size snapshot** | Read `queue.size()` before processing a level | O(n) | O(w) | Cleanest, what interviewers expect |
-| DFS with depth index | Preorder recursion, `result.get(depth).add(val)` | O(n) | O(h) stack | Good for wide trees, risks stack overflow on very deep ones |
+| Height + per-level DFS | Compute the height h, then for each depth d run a DFS that collects the nodes at depth d | O(n·h), O(n²) on a skewed tree | O(h) | Classic textbook version, wasteful |
+| BFS with marker | Enqueue a sentinel after each level | O(n) | O(w) | Works, but handling the sentinel is fiddly |
+| **BFS with size snapshot** | Read `queue.size()` before you process a level | O(n) | O(w) | Cleanest, and what interviewers expect |
+| DFS with depth index | Preorder recursion, `result.get(depth).add(val)` | O(n) | O(h) stack | Good for wide trees, but can overflow the stack on very deep ones |
 
 ## Intuition
 
-A FIFO queue processes nodes in the order they were discovered. If you start with only the root, then everything you enqueue while processing level d is on level d+1, and all of it lands behind the remaining level-d nodes. So at the moment you begin a level, the queue contains **exactly** that level and nothing else. Reading the size at that instant gives you a clean boundary without any sentinel.
+A FIFO queue handles nodes in the order you found them. Say you start with only the root. Then everything you enqueue while you process level d is on level d+1. And all of it lands behind the level-d nodes that are still waiting. So when you begin a level, the queue holds **exactly** that level and nothing else. If you read the size at that moment, you get a clean boundary. No sentinel needed.
 
 ```mermaid
 flowchart TD
@@ -86,7 +86,7 @@ class Solution {
 }
 ```
 
-Why `ArrayDeque` and not `LinkedList`? It is a circular array, so it avoids allocating a node object per element and has better cache locality. It also rejects `null`, which is a feature here: we only enqueue non-null children, so a stray null would be a bug that should fail fast.
+Why `ArrayDeque` and not `LinkedList`? It is a circular array. So it does not allocate a node object per element, and it has better cache locality. It also rejects `null`, which is actually helpful here. We only enqueue non-null children, so a stray null would be a bug, and it should fail fast.
 
 ## Java solution (DFS with depth)
 
@@ -108,7 +108,7 @@ class Solution {
 }
 ```
 
-Preorder visits the left subtree before the right one, so within any given depth, values are appended left to right even though the recursion jumps between levels.
+Preorder visits the left subtree before the right one. So inside any depth, values are added left to right, even though the recursion jumps between levels.
 
 ## Dry run
 
@@ -123,16 +123,16 @@ Tree: `3 → (9, 20)`, `20 → (15, 7)`.
 
 ## Complexity
 
-- **Time:** O(n). Each node is offered once and polled once, each O(1) amortized for `ArrayDeque`.
-- **Space:** O(w) for the queue, where w is the maximum width. For a complete binary tree the last level holds about n/2 nodes, so the worst case is O(n). For a skewed tree w = 1. The output itself is O(n) but is usually not counted as extra space.
-- **DFS variant:** O(n) time, O(h) recursion stack. h is about log n for a balanced tree and n for a skewed one.
+- **Time:** O(n). Each node is offered once and polled once. Each of those is O(1) amortized for `ArrayDeque`.
+- **Space:** O(w) for the queue, where w is the maximum width. In a complete binary tree, the last level holds about n/2 nodes, so the worst case is O(n). In a skewed tree, w = 1. The output itself is O(n), but people usually do not count it as extra space.
+- **DFS variant:** O(n) time and O(h) recursion stack. h is about log n for a balanced tree and n for a skewed one.
 
 ## Edge cases
 
 - `root == null` returns `[]`, not `[[]]`.
-- Single node returns `[[val]]`.
-- Fully skewed tree (every node only has a right child): each level has one element. BFS is fine; recursive DFS on around 10⁵ nodes can throw `StackOverflowError` with a default thread stack, so mention that.
-- Negative or duplicate values do not matter; we never compare values.
+- A single node returns `[[val]]`.
+- A fully skewed tree (every node only has a right child): each level has one element. BFS is fine. But recursive DFS on around 10⁵ nodes can throw `StackOverflowError` with a default thread stack, so mention that.
+- Negative or duplicate values do not matter. We never compare values.
 
 ## Variants and follow-ups
 
@@ -140,39 +140,39 @@ The size snapshot template solves a whole family of problems with small changes:
 
 | Problem | Change to the template |
 |---|---|
-| 107 Level Order II (bottom-up) | Reverse the result at the end (avoid `add(0, …)` on `ArrayList`, which shifts every time) |
-| 103 Zigzag | Alternate a flag; use a `Deque` per level and `addFirst` on odd levels |
-| 199 Right Side View | Record only the value when `i == size - 1` |
-| 637 Average of Levels | Sum as `long` to avoid overflow, divide by `size` |
-| 111 Minimum Depth | Return depth at the first leaf you poll; BFS stops early, DFS cannot |
+| 107 Level Order II (bottom-up) | Reverse the result at the end (avoid `add(0, …)` on `ArrayList`, which shifts everything each time) |
+| 103 Zigzag | Flip a flag each level; use a `Deque` per level and `addFirst` on odd levels |
+| 199 Right Side View | Record the value only when `i == size - 1` |
+| 637 Average of Levels | Sum as a `long` to avoid overflow, then divide by `size` |
+| 111 Minimum Depth | Return the depth at the first leaf you poll; BFS stops early, DFS cannot |
 | 515 Largest per row | Track a max instead of a list |
-| 116 Populating Next Pointers | Link `prev.next = node` within the level |
+| 116 Populating Next Pointers | Link `prev.next = node` inside the level |
 | 429 N-ary tree | Loop over `node.children` instead of left/right |
 
 ## Common follow-ups
 
-- **"Can you do it without the size variable?"** Yes, with two lists (current and next) swapped each level, or with a sentinel marker. Both are O(n); the snapshot is just the cleanest.
-- **"BFS or DFS, which do you prefer?"** BFS maps directly to the definition and never overflows the stack. DFS uses less memory on wide, shallow trees. In Java production code on untrusted, possibly deep structures, I prefer iterative BFS.
-- **"What if the tree does not fit in memory?"** Then it is really a graph stored somewhere, like an org chart in a database. You do level-by-level queries: fetch children of all IDs on level d in one `WHERE parent_id = ANY(?)` batch, which is the same BFS but with one round trip per level instead of per node. PostgreSQL's `WITH RECURSIVE` CTE performs a similar breadth-first expansion server-side.
-- **"Return levels lazily?"** Implement an `Iterator<List<Integer>>` that keeps the queue as state and produces one level per `next()` call.
+- **"Can you do it without the size variable?"** Yes. You can use two lists (current and next) and swap them each level. Or you can use a sentinel marker. Both are O(n). The snapshot is just the cleanest.
+- **"BFS or DFS, which do you prefer?"** BFS maps directly to the definition, and it never overflows the stack. DFS uses less memory on wide, shallow trees. In Java production code on untrusted structures that may be deep, I prefer iterative BFS.
+- **"What if the tree does not fit in memory?"** Then it is really a graph stored somewhere, like an org chart in a database. You run level-by-level queries. Fetch the children of all IDs on level d in one `WHERE parent_id = ANY(?)` batch. It is the same BFS, but with one round trip per level instead of one per node. PostgreSQL's `WITH RECURSIVE` CTE does a similar breadth-first expansion on the server.
+- **"Return levels lazily?"** Write an `Iterator<List<Integer>>` that keeps the queue as its state and produces one level per `next()` call.
 
 ## Production story
 
-On an internal admin tool we rendered a company org chart from an `employees` table with a `manager_id` column. The first version loaded each manager's reports with a separate query inside a recursive DFS, which generated thousands of queries for large departments and was painfully slow. Rewriting it as a level-order BFS changed it to one query per level: collect all IDs on the current level, `SELECT ... WHERE manager_id = ANY(?)`, and those rows form the next level. An org of a few thousand people is only around eight to ten levels deep, so thousands of round trips became about ten, and the UI got natural "expand to level N" behavior for free. Same size-snapshot idea, with the queue replaced by a batch of IDs.
+On an internal admin tool, we drew a company org chart from an `employees` table with a `manager_id` column. The first version loaded each manager's reports with a separate query inside a recursive DFS. For large departments, that meant thousands of queries, and it was painfully slow. We rewrote it as a level-order BFS, which made it one query per level. You collect all IDs on the current level and run `SELECT ... WHERE manager_id = ANY(?)`. Those rows form the next level. An org of a few thousand people is only about eight to ten levels deep. So thousands of round trips became about ten. And the UI got natural "expand to level N" behavior for free. It is the same size-snapshot idea, with the queue replaced by a batch of IDs.
 
 ## How to talk through it in the interview
 
-1. Restate: values grouped by depth, left to right.
-2. Say "level by level means BFS", and name the key trick, the size snapshot, before coding.
-3. Code the BFS, calling out the null root check and `ArrayDeque`.
-4. Dry run on the example tree, showing the queue contents per level.
-5. State complexity, being precise that space is O(width), not O(height).
-6. Offer the DFS alternative and the variant table to show pattern recognition.
+1. Restate it: values grouped by depth, left to right.
+2. Say "level by level means BFS", and name the key trick (the size snapshot) before you code.
+3. Code the BFS, and point out the null root check and `ArrayDeque`.
+4. Dry run on the example tree, and show the queue contents for each level.
+5. State the complexity. Be precise that space is O(width), not O(height).
+6. Offer the DFS option and the variant table, to show you recognize the pattern.
 
 ## Pitfalls
 
-- Using `queue.size()` directly in the `for` condition: the size changes as you enqueue children, so you mix levels. Snapshot it first.
-- Forgetting the null root check and returning `[[]]` or throwing an NPE.
+- Using `queue.size()` directly in the `for` condition. The size changes as you enqueue children, so you mix levels. Take the snapshot first.
+- Forgetting the null root check, and then returning `[[]]` or throwing an NPE.
 - Enqueuing null children into a `LinkedList` (which allows nulls) and then dereferencing them.
-- Using `result.add(0, level)` in a loop for the bottom-up variant, which quietly adds quadratic shifting.
-- Claiming space is O(log n): that is the height, not the width. A complete tree's last level is about n/2 nodes.
+- Using `result.add(0, level)` in a loop for the bottom-up variant. That quietly adds quadratic shifting.
+- Claiming space is O(log n). That is the height, not the width. A complete tree's last level has about n/2 nodes.

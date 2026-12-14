@@ -6,43 +6,43 @@ difficulty: medium
 tags: [ai, copilot, claude, productivity, prompting, coding-agents, context-engineering]
 order: 10
 spokenAnswer: >-
-  I treat the assistant like a very fast pair programmer who has read a lot of code but knows nothing about my system
-  and is sometimes confidently wrong. So the quality of what I get back depends mostly on the context I give it. Before
-  asking for code I point it at the relevant classes, our conventions, the constraints, and what done looks like, ideally
-  as a failing test. For anything bigger than a small function I ask for a plan first, I correct the plan, and only then
-  let it implement in small steps that I can compile, test and review one at a time. When something breaks I feed back
-  the real compiler error or test output rather than saying it does not work. Where it really shines for me is writing
-  tests and fixtures, mechanical refactors and upgrades, reading unfamiliar legacy code, SQL and scripts, and first drafts
-  of docs. Where I slow down is concurrency, transactions, security, performance-critical paths and newer library APIs,
-  because that is where it hallucinates or produces code that looks right and is subtly wrong. And I own every line I
-  merge, so if I cannot explain it, it does not go in.
+  I treat the assistant like a very fast pair programmer. It has read a lot of code, but it knows nothing about my
+  system, and it is sometimes confidently wrong. So what I get back depends mostly on the context I give it. Before I
+  ask for code, I point it at the relevant classes, our conventions, the constraints, and what done looks like. Ideally
+  that is a failing test. For anything bigger than a small function, I ask for a plan first. I correct the plan. Only
+  then do I let it implement in small steps that I can compile, test, and review one at a time. When something breaks,
+  I give it the real compiler error or test output. I don't just say it does not work. It really shines at writing
+  tests and fixtures, mechanical refactors and upgrades, reading unfamiliar legacy code, SQL and scripts, and first
+  drafts of docs. I slow down for concurrency, transactions, security, performance critical paths, and newer library
+  APIs. That is where it makes things up, or writes code that looks right but is subtly wrong. And I own every line I
+  merge. If I cannot explain it, it does not go in.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-An AI assistant is a **force multiplier on your judgment**, not a replacement for it. Senior engineers get good results by:
+An AI assistant **multiplies your judgment**. It does not replace it. Senior engineers get good results by:
 
-- **Engineering the context** — files, conventions, constraints, acceptance criteria.
-- **Plan → review → implement in small steps**, each one verifiable.
+- **Engineering the context**: files, conventions, constraints, and acceptance criteria.
+- **Plan, review, then implement in small steps**, where you can check each step.
 - **Using tests as the contract** and real tool output as feedback.
-- **Choosing tasks well** — high leverage where verification is cheap, extra caution where errors are subtle.
-- **Owning the result** — same review bar as any PR.
+- **Choosing tasks well**: lean on it where checking is cheap, and take extra care where errors are subtle.
+- **Owning the result**: it gets the same review bar as any PR.
 
 ## How it works under the hood (and why that matters for how you use it)
 
-You don't need to be an ML engineer, but a few mechanics explain most good and bad behaviour:
+You don't need to be an ML engineer. But a few mechanics explain most of the good and bad behavior:
 
 | Mechanic | Consequence | What you do about it |
 |---|---|---|
-| The model predicts likely next tokens from training data plus your context | It produces *plausible* code, which is not the same as *correct* code | Verify with compiler, tests, and review |
-| Training data has a cutoff and is dominated by older versions | It may use `javax.*`, `WebSecurityConfigurerAdapter`, or deprecated APIs | State versions explicitly: "Spring Boot 3.4, Java 21" |
-| It only knows what's in the context window | It reinvents utilities you already have | Point at existing classes, keep an instruction file |
-| Long contexts dilute attention | Very long sessions drift and forget early constraints | Start fresh sessions per task, restate key rules |
-| Agents can run tools (build, tests, grep) | Feedback loops make output much better | Give agents a reliable `./mvnw verify` and let them iterate |
+| The model predicts likely next tokens from training data plus your context | It writes *plausible* code, and plausible is not the same as *correct* | Check it with the compiler, tests, and review |
+| Training data has a cutoff, and older versions dominate it | It may use `javax.*`, `WebSecurityConfigurerAdapter`, or deprecated APIs | Name the versions: "Spring Boot 3.4, Java 21" |
+| It only knows what's in the context window | It reinvents utilities you already have | Point it at existing classes and keep an instruction file |
+| Long contexts spread its attention thin | Very long sessions drift and forget early constraints | Start a fresh session per task and restate key rules |
+| Agents can run tools (build, tests, grep) | Feedback loops make the output much better | Give agents a reliable `./mvnw verify` and let them iterate |
 
-The practical takeaway: **the bottleneck is context and verification, not typing speed.**
+The practical lesson: **the bottleneck is context and verification, not typing speed.**
 
 ## The workflow I actually use
 
@@ -69,17 +69,17 @@ A weak prompt: *"Add caching to the product service."*
 
 A strong prompt:
 
-> In `ProductQueryService` (Spring Boot 3.4, Java 21), add read-through caching for `findBySku`. Use the existing `CacheConfig` with Caffeine, max 10k entries, 5-minute TTL. Cache misses must not be cached when the product is not found. Evict in `ProductCommandService.update`. Follow the test style in `OrderQueryServiceTest`. First propose a plan; don't write code yet.
+> In `ProductQueryService` (Spring Boot 3.4, Java 21), add read-through caching for `findBySku`. Use the existing `CacheConfig` with Caffeine, max 10k entries, 5-minute TTL. Do not cache misses when the product is not found. Evict in `ProductCommandService.update`. Follow the test style in `OrderQueryServiceTest`. First propose a plan; don't write code yet.
 
-Notice what it includes: location, versions, existing infrastructure to reuse, exact behaviour, edge case, where to evict, a style reference, and "plan first".
+Look at what it includes. It has the location, the versions, existing infrastructure to reuse, the exact behavior, an edge case, where to evict, a style reference, and "plan first".
 
 ### 2. Plan, then implement in small steps
 
-For a multi-file change I want the plan as a list of files and changes. Reviewing a 15-line plan is far cheaper than reviewing a 500-line diff built on a wrong assumption.
+For a change across many files, I want the plan as a list of files and changes. Reviewing a 15-line plan is far cheaper than reviewing a 500-line diff built on a wrong assumption.
 
 ### 3. Tests as the contract
 
-Writing (or at least specifying) the test first gives the model an unambiguous target and gives me a way to verify it:
+Write the test first, or at least describe it. That gives the model a clear target. It also gives me a way to check the result:
 
 ```java
 @SpringBootTest
@@ -116,7 +116,7 @@ class ProductQueryServiceCacheTest {
 }
 ```
 
-Then the implementation it proposes should look like this, and I can check every annotation against the tests:
+The implementation it proposes should then look like this. I can check every annotation against the tests:
 
 ```java
 @Service
@@ -137,15 +137,15 @@ public class ProductQueryService {
 }
 ```
 
-The comment shows the kind of subtle detail I double-check myself: Spring's cache abstraction unwraps `Optional`, so `#result` refers to the contained value. Assistants often get this wrong one way or the other, and the `notFoundIsNotCached` test is what proves it.
+The comment shows the kind of subtle detail I check myself. Spring's cache abstraction unwraps `Optional`, so `#result` refers to the value inside. Assistants often get this wrong in one direction or the other. The `notFoundIsNotCached` test is what proves it.
 
 ### 4. Feedback with real signals
 
-Paste the actual compiler error, stack trace, failing assertion, `EXPLAIN ANALYZE` output, or profiler flame graph summary. "It doesn't work" gives the model nothing; a stack trace gives it a precise target.
+Paste the actual compiler error, stack trace, failing assertion, `EXPLAIN ANALYZE` output, or a summary of the profiler flame graph. "It doesn't work" gives the model nothing. A stack trace gives it a precise target.
 
 ### 5. Self-review the whole diff
 
-Before opening a PR I read the full diff as if a colleague wrote it: does it duplicate something, add an unnecessary dependency, swallow exceptions, change behaviour outside the scope?
+Before I open a PR, I read the full diff as if a colleague wrote it. Does it duplicate something? Does it add a dependency we don't need? Does it swallow exceptions? Does it change behavior outside the scope?
 
 ## Where it helps and where to be careful
 
@@ -156,9 +156,9 @@ Before opening a PR I read the full diff as if a colleague wrote it: does it dup
 | Mechanical refactors and version upgrades | AuthN/AuthZ, crypto, input validation |
 | Explaining legacy code, generating sequence diagrams | Performance-critical loops and queries |
 | SQL drafts, regex, shell and build scripts | Very new or niche library APIs |
-| Docs, runbooks, ADR first drafts | Business rules that were never written down |
+| Docs, runbooks, first drafts of ADRs | Business rules that nobody ever wrote down |
 
-A useful heuristic: **use AI where being wrong is loud** (fails to compile, test goes red) and **slow down where being wrong is quiet** (race condition, missing authorization check, N+1 query).
+Here's a useful rule of thumb. **Use AI where being wrong is loud** (it fails to compile, a test goes red). **Slow down where being wrong is quiet** (a race condition, a missing authorization check, an N+1 query).
 
 ## Chat assistant vs autocomplete vs agent
 
@@ -166,26 +166,26 @@ A useful heuristic: **use AI where being wrong is loud** (fails to compile, test
 |---|---|---|
 | Inline autocomplete | Small local completions, repetitive code | Accepting without reading |
 | Chat | Explaining code, designing, drafting a function | Copy-pasting code out of context |
-| Coding agent (edits files, runs commands) | Multi-file changes with a test suite to iterate against | Large diffs, scope creep, needs sandbox and clear stop conditions |
+| Coding agent (edits files, runs commands) | Changes across many files, with a test suite to iterate against | Large diffs and scope creep; it needs a sandbox and clear stop conditions |
 
 ## Production story
 
-I had to migrate a service from Spring Boot 2.7 to 3.x: `javax` to `jakarta`, Spring Security's new lambda DSL, Hibernate 6 query changes, and the move to Micrometer Observation. I wrote a short plan with the agent, then let it do one concern per commit, running `./mvnw verify` after each. The mechanical parts — imports, security config, property renames — were done in an afternoon. Where it struggled was exactly where I expected: two HQL queries whose semantics changed under Hibernate 6, and an implicit behaviour change in trailing-slash matching. Integration tests with Testcontainers caught both. The total migration took about two days instead of the week we had estimated, and none of the time saved came from skipping review.
+I had to migrate a service from Spring Boot 2.7 to 3.x. That meant `javax` to `jakarta`, Spring Security's new lambda DSL, Hibernate 6 query changes, and the move to Micrometer Observation. I wrote a short plan with the agent. Then I let it handle one concern per commit and run `./mvnw verify` after each one. The mechanical parts (imports, security config, property renames) were done in an afternoon. It struggled exactly where I expected. Two HQL queries had changed meaning under Hibernate 6. And there was a hidden behavior change in trailing-slash matching. Integration tests with Testcontainers caught both. The whole migration took about two days instead of the week we had estimated. None of the saved time came from skipping review.
 
 ## Common follow-ups
 
-- **How do you prevent hallucinated APIs?** State exact versions, ask it to cite the class it uses, and let the compiler and dependency resolution be the judge. Never add a dependency you haven't checked exists and is maintained.
-- **Do you let it write the tests and the code?** Yes, but I review the tests first, because tests that mirror the implementation prove nothing. For critical code I add mutation testing.
+- **How do you prevent hallucinated APIs?** State exact versions. Ask it to name the class it uses. Let the compiler and dependency resolution be the judge. Never add a dependency until you've checked that it exists and is maintained.
+- **Do you let it write the tests and the code?** Yes, but I review the tests first. Tests that just mirror the implementation prove nothing. For critical code, I add mutation testing.
 - **How do you keep the team consistent?** Shared instruction files in the repo, a small library of proven prompts, and the same CI gates for everyone.
-- **What do you never paste into it?** Secrets, credentials, customer data, production dumps — even with an enterprise plan.
-- **Has it made you faster?** On well-scoped work with good tests, noticeably. On ambiguous design problems the speed-up is smaller; there it's more useful as a sparring partner than an author.
+- **What do you never paste into it?** Secrets, credentials, customer data, and production dumps. This holds even with an enterprise plan.
+- **Has it made you faster?** On well-scoped work with good tests, yes, clearly. On unclear design problems, the speed-up is smaller. There it works better as a sparring partner than as an author.
 
 ## Pitfalls
 
-- Asking for a whole feature in one prompt and then reviewing a giant diff.
+- Asking for a whole feature in one prompt, then reviewing a giant diff.
 - Not stating library and language versions.
 - Accepting tests that assert nothing meaningful.
-- Letting the assistant introduce new dependencies or patterns that conflict with the codebase.
-- Continuing one very long session until the model forgets your constraints.
-- Measuring productivity in generated lines rather than delivered, working outcomes.
+- Letting the assistant bring in new dependencies or patterns that clash with the codebase.
+- Running one very long session until the model forgets your constraints.
+- Measuring productivity in generated lines instead of delivered, working outcomes.
 - Losing the ability to debug the code because you never understood it.

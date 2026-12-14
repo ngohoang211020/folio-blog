@@ -1,10 +1,9 @@
 ---
 title: 'Fragments: November 20'
 excerpt: >-
-  Marcus Borg recounts an experiment to investigate if healthy code was cheaper
-  for agents to review .
-
-   Between a typical unhealthy pull request (CodeHealth 2.8) and a typical healt
+  Marcus Borg ran an experiment to see if healthy code is cheaper for agents to
+  review. Between a typical unhealthy pull request and a typical healthy one,
+  the gap adds up to 22 to 35%.
 category: ai
 tags:
   - radar
@@ -23,19 +22,19 @@ updatedAt: '2026-12-04T08:37:55.751Z'
 
 ## Overview
 
-Marcus Borg recounts an experiment to investigate if healthy code was cheaper for agents to review .
+Marcus Borg describes an experiment. He wanted to find out if healthy code is cheaper for agents to review.
 
- Between a typical unhealthy pull request (CodeHealth 2.8) and a typical healthy one (9.7), that adds up to 22 to 35%.
+ Compare a typical unhealthy pull request (CodeHealth 2.8) with a typical healthy one (9.7). The gap between them adds up to 22 to 35%.
 
- The measures of health come from CodeScene. The experiment looked at three LLMs, 465 pull requests on 246 open source repositories. Each pull request was put through a review and fix pipeline involving five agents. They also looked at which code smells led to increased costs: they highlighted Complex Method and Complex Conditional from the smells identified by CodeScene.
+ The health scores come from CodeScene. The experiment used three LLMs and 465 pull requests from 246 open source repositories. Each pull request went through a review-and-fix pipeline with five agents. The team also looked at which code smells raised the costs. Out of the smells CodeScene finds, they pointed to two: Complex Method and Complex Conditional.
 
- Another drop of evidence that good quality code matters in agentic engineering.
+ So here is one more drop of evidence: good quality code matters in agentic engineering.
 
-  ❄                ❄                ❄                ❄                ❄
+  ❄                ❄                ❄                ❄                ❄
 
  Gergely Orosz:
 
- One usage for AI: for these 100-page-long terms-and-service agreements you NEED to agree to, to eg play the game / sign up for a 
+ One use for AI: those 100-page terms-of-service agreements you MUST accept, for example to play a game or to sign up for a... (the excerpt stops here; read the full post for the rest).
 
 ## Key Metadata
 
@@ -45,7 +44,7 @@ Marcus Borg recounts an experiment to investigate if healthy code was cheaper fo
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

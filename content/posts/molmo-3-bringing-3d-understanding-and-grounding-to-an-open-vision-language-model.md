@@ -2,7 +2,7 @@
 title: >-
   Molmo 3: Bringing 3D understanding and grounding to an open vision-language
   model
-excerpt: Curated from Hugging Face Blog
+excerpt: Picked for you from the Hugging Face Blog
 category: ai
 tags:
   - radar
@@ -19,7 +19,7 @@ updatedAt: '2026-12-04T09:32:23.187Z'
 
 ## Overview
 
-Automatically curated engineering article from Hugging Face Blog matching your subscribed "AI" topic.
+We picked this engineering article from the Hugging Face Blog for you automatically. It matches the "AI" topic you follow.
 
 ## Key Metadata
 
@@ -29,7 +29,7 @@ Automatically curated engineering article from Hugging Face Blog matching your s
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

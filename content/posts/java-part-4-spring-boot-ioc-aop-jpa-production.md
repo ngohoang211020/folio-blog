@@ -1,6 +1,6 @@
 ---
 title: "Java & Spring Boot Mastery (Part 4): IoC, AOP Proxies, JPA N+1 & Production Setup"
-excerpt: "How Spring IoC & AOP dynamic proxies break on self-invocation, eliminating Hibernate N+1 queries, Flyway migrations, and Micrometer observability."
+excerpt: "Why Spring AOP proxies break on self-invocation, how to remove Hibernate N+1 queries, and how to set up Flyway migrations and Micrometer monitoring."
 category: "java"
 tags:
   - spring-boot
@@ -16,11 +16,11 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Spring wraps beans in **AOP proxies** so `@Transactional` and `@Cacheable` silently fail on `this.method()` self-invocation. Keep `open-in-view: false`, fetch associations explicitly to kill N+1 queries, and manage schemas via Flyway.
+> **TL;DR:** Spring wraps your beans in **AOP proxies**. Because of this, `@Transactional` and `@Cacheable` silently do nothing when you call `this.method()` on the same bean (self-invocation). Keep `open-in-view: false`. Fetch associations explicitly to stop N+1 queries. And manage your schema with Flyway.
 
 ## Spring IoC & Proxy Traps
 
-Spring constructs beans through the `ApplicationContext`, injects dependencies (prefer **constructor injection** for immutability and easy unit testing), and wraps annotated beans in **CGLIB / JDK Dynamic Proxies**.
+Spring builds your beans through the `ApplicationContext` and injects their dependencies. Prefer **constructor injection**, because it keeps fields immutable and makes unit tests easy. Finally, Spring wraps annotated beans in **CGLIB / JDK Dynamic Proxies**.
 
 ```mermaid
 flowchart LR
@@ -29,13 +29,13 @@ flowchart LR
     Target -.->|"this.helper() bypasses proxy! (@Transactional ignored)"| Helper["Self-Invocation Trap"]
 ```
 
-- **Self-Invocation Bug**: Calling `this.saveChild()` inside the same bean bypasses the AOP proxy—`@Transactional(propagation = REQUIRES_NEW)` or `@Async` does **not** run! Extract the inner method into a separate Spring bean.
+- **Self-Invocation Bug**: Say you call `this.saveChild()` inside the same bean. That call skips the AOP proxy. So `@Transactional(propagation = REQUIRES_NEW)` or `@Async` does **not** run. The fix is simple: move the inner method into a separate Spring bean.
 
 ## Killing Hibernate / JPA N+1 Queries
 
-Loading 50 orders (`1` query) and iterating `order.getItems()` lazily fires `50` additional SQL queries!
-1. Set `spring.jpa.open-in-view=false` so lazy loading outside transactions fails fast in tests rather than leaking DB connections during JSON serialization.
-2. Fetch required associations explicitly with `@EntityGraph` or `JOIN FETCH`:
+You load 50 orders with `1` query. Then you loop over `order.getItems()`, which loads lazily. That fires `50` more SQL queries! To fix it:
+1. Set `spring.jpa.open-in-view=false`. Now lazy loading outside a transaction fails fast in your tests. Without it, the app quietly holds DB connections open during JSON serialization.
+2. Fetch the associations you need explicitly, with `@EntityGraph` or `JOIN FETCH`:
 
 ```java
 public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
@@ -48,8 +48,8 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
 
 ## Production Spring Boot Checklist
 
-- **Migrations**: Disable `hibernate.ddl-auto=update` in production; set `validate` and manage every table/index change with **Flyway** (`V1__init.sql`, `V2__add_outbox.sql`).
-- **Actuator & Micrometer**: Expose `/actuator/health/readiness`, `/actuator/health/liveness`, and `/actuator/prometheus` on a separate management port or restricted internal network.
+- **Migrations**: Turn off `hibernate.ddl-auto=update` in production. Set it to `validate` instead. Then manage every table and index change with **Flyway** (`V1__init.sql`, `V2__add_outbox.sql`).
+- **Actuator & Micrometer**: Expose `/actuator/health/readiness`, `/actuator/health/liveness`, and `/actuator/prometheus`. Put them on a separate management port, or on a restricted internal network.
 
 ## Recommended Sources
 

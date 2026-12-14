@@ -7,23 +7,24 @@ tags: [scenario, retries, backoff, retry-budget, jitter, load-shedding, deadline
 order: 20
 spokenAnswer: >-
   Retries multiply across layers. If A tries B three times and B tries C three times, one user request can become nine
-  calls to C, and with four layers it's eighty-one. Worse, retries fire exactly when the system is weakest. B is
-  CPU-exhausted, so it's slow, so A's calls time out, so A retries, which adds more work to B, which makes it slower.
-  Meanwhile B keeps working on requests that A already gave up on, so its CPU is spent on answers nobody reads. That
-  feedback loop can keep the system down even after the original trigger is gone, which is called a metastable failure,
-  and it spreads to anything sharing B's nodes, connection pools or database. To stop it, I retry at one layer only,
-  usually the one closest to the user, and inner services fail fast. I use exponential backoff with full jitter so
-  retries don't synchronise. I cap retries with a budget, for example retries may be at most ten or twenty percent of
-  normal traffic, like Envoy's retry budget or gRPC retry throttling. I only retry idempotent, transient failures and
-  respect 429, 503 and Retry-After. I propagate deadlines so B drops work the caller has abandoned. And on B itself I add
-  load shedding and a circuit breaker on the callers, so overload produces fast rejections instead of slow timeouts.
+  calls to C. With four layers, it's eighty-one. Worse, retries fire exactly when the system is weakest. B is out of
+  CPU, so it's slow. So A's calls time out, and A retries. That adds more work to B, which makes it even slower.
+  Meanwhile, B keeps working on requests that A already gave up on. Its CPU goes to answers nobody reads. This feedback
+  loop can keep the system down even after the original trigger is gone. That is called a metastable failure. And it
+  spreads to anything that shares B's nodes, connection pools, or database. To stop it, I retry at one layer only,
+  usually the one closest to the user. Inner services fail fast. I use exponential backoff with full jitter, so retries
+  don't line up. I cap retries with a budget. For example, retries may be at most ten or twenty percent of normal
+  traffic, like Envoy's retry budget or gRPC retry throttling. I only retry idempotent, transient failures. I respect
+  429, 503, and Retry After. I pass deadlines along, so B drops work the caller has abandoned. And on B itself, I add
+  load shedding, plus a circuit breaker on the callers. That way overload gives fast rejections instead of slow
+  timeouts.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A retry is extra load you add to a system that has just told you it's struggling. Locally it looks harmless ("just three attempts"), but retries at several layers **multiply**, timeouts turn slowness into more requests, and servers keep computing responses for callers who have already left. The result is a positive feedback loop that can outlast its trigger. The defence is a set of rules applied consistently: retry at one layer, back off with jitter, cap retries with a budget, retry only what is safe, honour back-pressure signals, propagate deadlines, and shed load early on the overloaded service.
+A retry is extra load. You add it to a system that has just told you it's struggling. Locally it looks harmless ("just three attempts"). But retries at several layers **multiply**. Timeouts turn slowness into more requests. And servers keep computing answers for callers who have already left. The result is a positive feedback loop that can outlast its trigger. The defense is a set of rules that you apply everywhere. Retry at one layer. Back off with jitter. Cap retries with a budget. Retry only what is safe. Respect back-pressure signals. Pass deadlines along. And shed load early on the overloaded service.
 
 ## The amplification
 
@@ -46,16 +47,16 @@ flowchart LR
   B3 --> C3["C x3"]
 ```
 
-The amplification is worst at the deepest layer, which is often a shared database or a single critical service.
+The amplification is worst at the deepest layer. That is often a shared database or a single critical service.
 
 ## Why it takes the cluster down
 
-1. **B saturates.** CPU at 100%, run queue grows, every request slows from 50 ms to 2 s.
-2. **Callers time out.** A's timeout is 1 s, so every call now fails and is retried. Offered load to B roughly triples.
-3. **Wasted work.** B keeps processing the timed-out requests; the client is gone but the CPU is still spent. Useful throughput ("goodput") collapses even though B is busy.
-4. **Synchronised retries.** Fixed delays line up retries from thousands of clients into waves.
-5. **Spread.** B's slowness holds A's threads and connections; A's other endpoints starve (see bulkheads). B's retries to C push C over. Shared infrastructure (DB, nodes, service mesh) degrades for unrelated services.
-6. **Metastability.** Once the trigger (a deploy, a traffic spike, a GC storm) is gone, the retry load alone keeps B above capacity. The system stays down until someone cuts load manually.
+1. **B saturates.** CPU is at 100%. The run queue grows. Every request slows from 50 ms to 2 s.
+2. **Callers time out.** A's timeout is 1 s, so every call now fails and gets retried. The load offered to B roughly triples.
+3. **Wasted work.** B keeps processing the timed-out requests. The client is gone, but the CPU is still spent. Useful throughput ("goodput") collapses, even though B is busy.
+4. **Synchronized retries.** Fixed delays line up retries from thousands of clients into waves.
+5. **Spread.** B's slowness holds A's threads and connections, so A's other endpoints starve (see bulkheads). B's retries to C push C over the edge. Shared infrastructure (DB, nodes, service mesh) gets worse for unrelated services too.
+6. **Metastability.** The trigger goes away (a deploy, a traffic spike, a GC storm). But the retry load alone keeps B above capacity. The system stays down until someone cuts load by hand.
 
 ```mermaid
 flowchart LR
@@ -69,15 +70,15 @@ flowchart LR
 
 | Measure | What it fixes | Notes |
 |---|---|---|
-| Retry at **one** layer | Multiplication | Usually the edge or the caller nearest the user; inner layers fail fast |
-| Exponential backoff + **full jitter** | Synchronised waves | `sleep = random(0, min(cap, base * 2^attempt))` |
-| **Retry budget** | Unbounded extra load | Retries at most 10 to 20% of requests; Envoy `retry_budget`, gRPC `retryThrottling`, Finagle budgets |
+| Retry at **one** layer | Multiplication | Usually the edge, or the caller nearest the user; inner layers fail fast |
+| Exponential backoff + **full jitter** | Synchronized waves | `sleep = random(0, min(cap, base * 2^attempt))` |
+| **Retry budget** | Extra load with no limit | Retries are at most 10 to 20% of requests; Envoy `retry_budget`, gRPC `retryThrottling`, Finagle budgets |
 | Retry only idempotent, transient errors | Duplicate side effects, pointless retries | Connect failures, 503, 429 with care; never 400/422 |
-| Honour `429`/`503` and `Retry-After` | Cooperative back-pressure | Server tells clients when to come back |
+| Respect `429`/`503` and `Retry-After` | Cooperative back-pressure | The server tells clients when to come back |
 | **Deadline propagation** | Wasted work | gRPC deadlines, or a header like `X-Request-Deadline`; B checks it before doing work |
-| Circuit breaker on callers | Calls to a clearly failing dependency | Fail fast, fallback |
-| **Load shedding** on B | Overload turning into slowness | Reject early with 503 when queue or concurrency is high |
-| Adaptive concurrency limits | Unknown capacity | Limit derived from latency (Netflix concurrency-limits, Envoy adaptive concurrency) |
+| Circuit breaker on callers | Calls to a clearly failing dependency | Fail fast, use a fallback |
+| **Load shedding** on B | Overload that turns into slowness | Reject early with 503 when the queue or concurrency is high |
+| Adaptive concurrency limits | Unknown capacity | The limit comes from latency (Netflix concurrency-limits, Envoy adaptive concurrency) |
 
 ### Backoff with jitter in Resilience4j
 
@@ -95,7 +96,7 @@ RetryConfig cfg = RetryConfig.custom()
 
 ### A simple client-side retry budget
 
-Resilience4j has no built-in budget, so teams either rely on the mesh or write a small token bucket:
+Resilience4j has no built-in budget. So teams either rely on the mesh or write a small token bucket:
 
 ```java
 /** Allows retries only while retries stay under `ratio` of first attempts. */
@@ -125,7 +126,7 @@ public final class RetryBudget {
 }
 ```
 
-In a mesh, Envoy gives you this declaratively:
+In a mesh, Envoy gives you this as config:
 
 ```yaml
 retry_policy:
@@ -154,25 +155,25 @@ public class DeadlineFilter extends OncePerRequestFilter {
 }
 ```
 
-Combine with a concurrency limit (a Resilience4j `Bulkhead` with `maxWaitDuration: 0`, or Tomcat's `server.tomcat.accept-count` kept small) so excess requests are rejected in microseconds rather than queued for seconds.
+Combine this with a concurrency limit. Use a Resilience4j `Bulkhead` with `maxWaitDuration: 0`, or keep Tomcat's `server.tomcat.accept-count` small. Then extra requests are rejected in microseconds instead of waiting in a queue for seconds.
 
 ## Production story
 
-A ride-hailing style system had a mobile app retrying 3 times, an API gateway retrying 2 times, a trip service retrying 3 times to a pricing service, and a JDBC driver retrying on connection failure. A pricing deploy with a slow cache warm-up made pricing take 3 s for a minute. Total amplification was up to 18 calls per user action at pricing. Pricing's CPU stayed pinned long after warm-up completed; the team had to scale pricing to 4x and temporarily block the mobile app's retries via a feature flag. Postmortem actions: retries removed from the gateway and the trip service, the client SDK switched to full-jitter backoff with a budget, pricing added deadline checks and load shedding, and dashboards gained a "retry ratio" panel per service.
+Picture a ride-hailing style system. The mobile app retried 3 times. The API gateway retried 2 times. The trip service retried 3 times to a pricing service. And the JDBC driver retried on connection failure. A pricing deploy had a slow cache warm-up, so pricing took 3 s for a minute. Total amplification at pricing was up to 18 calls per user action. Pricing's CPU stayed pinned long after the warm-up finished. The team had to scale pricing to 4x. They also turned off the mobile app's retries for a while with a feature flag. Postmortem actions: retries removed from the gateway and the trip service, the client SDK switched to full-jitter backoff with a budget, pricing added deadline checks and load shedding, and dashboards got a "retry ratio" panel per service.
 
 ## Common follow-ups
 
-- **"Which layer should retry?"** The one with the most context: usually the edge (knows the user is still waiting) or the direct caller of a flaky dependency, but not both.
-- **"Are retries ever good?"** Yes, for genuinely transient blips (a pod restart, a dropped connection). Budgets keep them cheap in the good case and harmless in the bad case.
-- **"Full jitter vs equal jitter?"** Full jitter spreads load best; equal jitter guarantees a minimum wait. Both beat fixed delays.
-- **"What about non-idempotent calls?"** Use idempotency keys so retries are safe, or don't retry.
-- **"How do you detect a retry storm?"** Ratio of attempts to unique requests per edge, rising while success rate falls; request rate to the deepest service far above user traffic.
+- **"Which layer should retry?"** The one with the most context. Usually that is the edge (it knows the user is still waiting) or the direct caller of a flaky dependency. But not both.
+- **"Are retries ever good?"** Yes, for truly transient blips (a pod restart, a dropped connection). Budgets keep them cheap in the good case and harmless in the bad case.
+- **"Full jitter vs equal jitter?"** Full jitter spreads load best. Equal jitter guarantees a minimum wait. Both beat fixed delays.
+- **"What about non-idempotent calls?"** Use idempotency keys so retries are safe. Or don't retry.
+- **"How do you detect a retry storm?"** Watch the ratio of attempts to unique requests per edge. It rises while the success rate falls. Also, the request rate to the deepest service is far above user traffic.
 
 ## Pitfalls
 
-- Retries configured at the HTTP client, the framework, the mesh and the SDK simultaneously.
-- Timeouts longer at inner layers than outer ones, so inner work continues after the outer caller gave up.
+- Retries set at the HTTP client, the framework, the mesh, and the SDK, all at once.
+- Inner layers with longer timeouts than outer ones. Inner work then goes on after the outer caller gave up.
 - Retrying on every exception, including validation errors and `CallNotPermittedException`.
 - Fixed retry delays with no jitter.
-- Autoscaling as the only defence; new pods take minutes while the storm takes seconds.
-- No metric for retry counts, so the amplification is invisible.
+- Autoscaling as the only defense. New pods take minutes, while the storm takes seconds.
+- No metric for retry counts, so you can't see the amplification.

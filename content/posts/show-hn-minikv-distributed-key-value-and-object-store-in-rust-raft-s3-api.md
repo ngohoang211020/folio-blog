@@ -3,8 +3,8 @@ title: >-
   Show HN: Minikv – Distributed key-value and object store in Rust (Raft, S3
   API)
 excerpt: >-
-  Trending Hacker News engineering discussion (71 points, 38 comments). Curated
-  automatically via Algolia HN API.
+  A popular engineering discussion on Hacker News (71 points, 38 comments).
+  Picked automatically with the Algolia HN API.
 category: system-design
 tags:
   - radar
@@ -23,7 +23,7 @@ updatedAt: '2026-12-04T12:11:45.754Z'
 
 ## Overview
 
-Trending Hacker News engineering discussion (71 points, 38 comments). Curated automatically via Algolia HN API.
+This is a popular engineering discussion on Hacker News right now (71 points, 38 comments). We picked it for you automatically with the Algolia HN API.
 
 ## Key Metadata
 
@@ -33,7 +33,7 @@ Trending Hacker News engineering discussion (71 points, 38 comments). Curated au
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

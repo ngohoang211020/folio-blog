@@ -25,7 +25,9 @@ updatedAt: '2026-12-04T08:39:41.093Z'
 
 ## Overview
 
-Cognition gave its AI software engineer, Devin, a cloud Mac. Each Devin session gets a fresh macOS VM on Amazon EC2 Mac bare metal hosts, so Devin can build, run, and test iOS and macOS apps. Learn how Cognition built it with disk snapshots, a user-space network gateway, prepared guest images, and accessibility-based control.
+Cognition makes Devin, an AI software engineer. They gave Devin its own Mac in the cloud. Each Devin session gets a fresh macOS VM (virtual machine). These VMs run on Amazon EC2 Mac bare metal hosts. This lets Devin build, run, and test iOS and macOS apps.
+
+The article shows how Cognition built this setup. It uses four main pieces: disk snapshots, a network gateway that runs in user space, prepared guest images, and control through the macOS accessibility features.
 
 ## Key Metadata
 
@@ -35,7 +37,7 @@ Cognition gave its AI software engineer, Devin, a cloud Mac. Each Devin session 
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your key architecture lessons and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

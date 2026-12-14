@@ -1,6 +1,6 @@
 ---
 title: "Java & Spring Boot Mastery (Part 3): Concurrency, JMM, CompletableFuture & Virtual Threads"
-excerpt: "Mastering the Java Memory Model (volatile, happens-before), ReentrantLock vs synchronized, CompletableFuture fan-out, and Java 21 Virtual Threads."
+excerpt: "A guide to the Java Memory Model (volatile, happens-before), ReentrantLock vs synchronized, CompletableFuture fan-out, and Java 21 Virtual Threads."
 category: "java"
 tags:
   - java-concurrency
@@ -15,13 +15,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Understand `happens-before` visibility (`volatile` is not atomic `count++`!), prefer `CompletableFuture` timeouts or Java 21 Virtual Threads for I/O concurrency, and swap `synchronized` around I/O for `ReentrantLock`.
+> **TL;DR:** Understand `happens-before` visibility. `volatile` does not make `count++` atomic. For I/O concurrency, prefer `CompletableFuture` with timeouts, or Java 21 Virtual Threads. And if a lock wraps I/O, use `ReentrantLock` instead of `synchronized`.
 
 ## Java Memory Model (JMM) in 3 Rules
 
-1. **Visibility vs Atomicity**: `volatile` guarantees cross-thread memory visibility and prevents instruction reordering via a **happens-before** edge, but `volatile int count; count++;` is still a non-atomic read-modify-write race—use `AtomicInteger` or `LongAdder` instead!
-2. **Thread Pools**: Always bound `ThreadPoolExecutor` queues and thread counts—never use unbounded `Executors.newCachedThreadPool()` or `newFixedThreadPool()` blindly under spikes.
-3. **Virtual Threads (Java 21+)**: Lightweight heap-mounted continuations (`spring.threads.virtual.enabled=true`). Never pool virtual threads; use semaphores for downstream concurrency limits (see [Java Virtual Threads Deep Dive](/posts/java-virtual-threads-deep-dive)).
+1. **Visibility vs Atomicity**: `volatile` makes sure other threads see the latest value. Its **happens-before** edge stops instruction reordering. But `volatile int count; count++;` is still a race. The `++` is a read, a change, and a write, and it is not atomic. Use `AtomicInteger` or `LongAdder` instead.
+2. **Thread Pools**: Always set limits on `ThreadPoolExecutor` queues and thread counts. Under traffic spikes, don't blindly use unbounded `Executors.newCachedThreadPool()` or `newFixedThreadPool()`.
+3. **Virtual Threads (Java 21+)**: Lightweight continuations that live on the heap (`spring.threads.virtual.enabled=true`). Never pool virtual threads. To limit how many calls hit a downstream service, use semaphores (see [Java Virtual Threads Deep Dive](/posts/java-virtual-threads-deep-dive)).
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,8 @@ flowchart LR
 ```
 
 ## Practical Pattern: Bounded Parallel Fan-Out with `CompletableFuture`
+
+Two calls run in parallel, each with a timeout. A failed orders call gives an empty list:
 
 ```java
 public DashboardView loadDashboard(UUID userId, Executor ioExecutor) {

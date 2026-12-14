@@ -1,9 +1,8 @@
 ---
 title: How Netflix Turns Low-Fidelity Media into Production-Grade HDR with GlowNet
 excerpt: >-
-  Leo Isikdogan , Adam Davis, Francesco Luigi Giardiello, Benjamin Babcock,
-  Carolyn Soo, Ananya Poddar, Nagendra Kamath, Patrick Hulce, Dao Mi, Pablo
-  Delgado, Joseph McCormick, Paul
+  GlowNet is a Netflix model that turns compressed, low-fidelity SDR media into
+  high-fidelity, scene-referred images ready for HDR production work.
 category: infra
 tags:
   - radar
@@ -26,11 +25,11 @@ updatedAt: '2026-12-04T08:37:55.745Z'
 
 ## Overview
 
-Leo Isikdogan , Adam Davis, Francesco Luigi Giardiello, Benjamin Babcock, Carolyn Soo, Ananya Poddar, Nagendra Kamath, Patrick Hulce, Dao Mi, Pablo Delgado, Joseph McCormick, Paul Debevec
+Leo Isikdogan , Adam Davis, Francesco Luigi Giardiello, Benjamin Babcock, Carolyn Soo, Ananya Poddar, Nagendra Kamath, Patrick Hulce, Dao Mi, Pablo Delgado, Joseph McCormick, Paul Debevec
 
- Image quality is often reduced to one number: resolution. But in professional media production, more pixels barely scratch the surface. It’s only one dimension of improving an image. Each pixel also needs enough bit depth, dynamic range, and color information to survive compositing, color grading, and HDR finishing.
+ People often judge image quality by one number: resolution. But in professional media production, more pixels are only a small part of the story. Resolution is just one way to improve an image. Each pixel also needs enough bit depth, dynamic range, and color information. Without that, it cannot survive compositing, color grading, and HDR finishing.
 
- GlowNet is an image and video enhancement model that helps us meet those real production needs. It takes compressed, low-fidelity, display-referred SDR media and reconstructs an uncompressed, high-fidelity, scene-referred representation. Using a single workflow, it cleans up compression artifacts, increases bit depth from 8-bit to 16-bit, expands dynamic range and color gamut, and upscal
+ GlowNet is an image and video enhancement model. Netflix uses it to meet these real production needs. It takes SDR media that is compressed, low-fidelity, and display-referred. Then it rebuilds an uncompressed, high-fidelity, scene-referred version. All of this happens in a single workflow. It cleans up compression artifacts. It raises bit depth from 8-bit to 16-bit. It expands the dynamic range and the color gamut. And it upscales... (the excerpt stops here; read the full article for the rest).
 
 ## Key Metadata
 
@@ -40,7 +39,7 @@ Leo Isikdogan , Adam Davis, Francesco Luigi Giardiello, Benjamin Babcock, Caroly
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

@@ -16,13 +16,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Exhaust indexing, connection pooling (PgBouncer), caching, and read replicas **before** sharding. Partitioning splits huge tables inside one node; sharding splits data horizontally across independent machines.
+> **TL;DR:** Use up every other option **before** you shard: indexing, connection pooling (PgBouncer), caching, and read replicas. Know the difference between two terms. Partitioning splits a huge table inside one node. Sharding splits data horizontally across separate machines.
 
 ## Scaling Ladder: Don't Shard Too Early
 
-1. **Read Replicas (Leader-Follower Replication)**: Leader streams WAL changes to replicas. Offloads read-heavy analytics/feeds; watch **replication lag** (route read-your-own-writes back to Leader!).
-2. **Table Partitioning (Single Instance)**: Declaratively split a 500M-row table by month (`PARTITION BY RANGE (created_at)`). Queries prune irrelevant partitions and dropping old months is an instant metadata drop instead of slow `DELETE`.
-3. **Horizontal Sharding (Multi-Node)**: Distribute rows across independent shards by a high-cardinality shard key (`tenant_id`, `user_id`) so transactional queries stay single-shard (avoiding cross-shard JOINs and 2PC).
+1. **Read Replicas (Leader-Follower Replication)**: The leader streams WAL changes to the replicas. This takes read-heavy work, like analytics and feeds, off the leader. Watch out for **replication lag**. When a user must see their own recent writes, send that read back to the leader!
+2. **Table Partitioning (Single Instance)**: Split a 500M-row table by month in a declarative way (`PARTITION BY RANGE (created_at)`). Queries skip partitions they don't need (this is called pruning). And removing an old month becomes an instant metadata drop, not a slow `DELETE`.
+3. **Horizontal Sharding (Multi-Node)**: Spread rows across separate shards using a shard key with many distinct values (`tenant_id`, `user_id`). This keeps each transactional query on a single shard. So you avoid cross-shard JOINs and 2PC (two-phase commit).
 
 ```mermaid
 flowchart LR
@@ -33,12 +33,14 @@ flowchart LR
 
 ## Choosing SQL vs NoSQL Objectively
 
+Pick the store based on your workload, not on trends.
+
 | Workload Profile | Recommended Store | Why |
 | :--- | :--- | :--- |
-| Financial ledgers, orders, relational invariants | **PostgreSQL / MySQL** | Full ACID, constraints, rich joins, `JSONB` hybrid |
-| Sub-millisecond caching, rate limits, leaderboards | **Redis** | In-memory atomic structures, sorted sets, Lua |
-| High-write IoT / time-series logs across regions | **Cassandra / ScyllaDB** | Masterless LSM write throughput, tunable quorum |
-| Flexible catalog documents / high read scale | **MongoDB / DynamoDB** | Predictable key-value/document partition scaling |
+| Financial ledgers, orders, relational rules that must hold | **PostgreSQL / MySQL** | Full ACID, constraints, rich joins, and `JSONB` for hybrid data |
+| Caching under 1 ms, rate limits, leaderboards | **Redis** | Atomic in-memory structures, sorted sets, Lua |
+| High-write IoT or time-series logs across regions | **Cassandra / ScyllaDB** | High write throughput from a masterless LSM design, plus tunable quorum |
+| Flexible catalog documents, high read scale | **MongoDB / DynamoDB** | Predictable scaling through key-value or document partitions |
 
 ## Recommended Sources
 

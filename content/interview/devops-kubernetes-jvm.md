@@ -6,17 +6,18 @@ difficulty: medium
 tags: [kubernetes, jvm, autoscaling, probes, container-memory, hpa, keda, graceful-shutdown]
 order: 20
 spokenAnswer: >-
-  I start with memory, because that is where Java on Kubernetes usually goes wrong. I set the memory request equal to the
-  limit, since exceeding the limit means the kernel OOM kills the container with exit code 137 and no heap dump. Inside
-  that limit I size the heap with MaxRAMPercentage around seventy to seventy five percent, leaving room for metaspace,
-  thread stacks, code cache, GC structures and direct buffers used by Netty or Kafka clients. For CPU I always set a
-  request, but I usually avoid a tight limit, because CFS throttling hurts tail latency and GC pauses, and the JVM uses
-  the CPU quota to size GC threads and the common pool, so with less than two CPUs it even falls back to Serial GC. For
-  probes, readiness uses the actuator readiness group so traffic only arrives after warm up and stops during shutdown,
-  liveness only checks that the process itself is healthy and never checks the database or Kafka, otherwise a database
-  outage restarts every pod at once. A startup probe covers slow starts. I enable graceful shutdown with a short preStop
-  sleep. For scaling, an HPA on CPU works for request driven services, but for queue consumers I scale on consumer lag
-  with KEDA. Finally a PodDisruptionBudget and topology spread across zones keep it available during node maintenance.
+  I start with memory, because that is where Java on Kubernetes usually goes wrong. I set the memory request equal to
+  the limit. If the container goes over the limit, the kernel kills it with exit code 137, and you get no heap dump.
+  Inside that limit, I size the heap with MaxRAMPercentage at around seventy to seventy five percent. That leaves room
+  for metaspace, thread stacks, code cache, GC structures, and direct buffers used by Netty or Kafka clients. For CPU, I
+  always set a request, but I usually avoid a tight limit. CFS throttling hurts tail latency and GC pauses. The JVM also
+  uses the CPU quota to size GC threads and the common pool. With less than two CPUs, it even falls back to Serial GC.
+  For probes, readiness uses the actuator readiness group. So traffic only arrives after warm up, and it stops during
+  shutdown. Liveness only checks that the process itself is healthy. It never checks the database or Kafka. Otherwise a
+  database outage restarts every pod at once. A startup probe covers slow starts. I turn on graceful shutdown with a
+  short preStop sleep. For scaling, an HPA on CPU works for request driven services. For queue consumers, I scale on
+  consumer lag with KEDA. Finally, a PodDisruptionBudget and topology spread across zones keep the service available
+  during node maintenance.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
@@ -25,29 +26,29 @@ updatedAt: 2026-12-13T17:00:00.000Z
 
 | Area | Recommendation |
 |---|---|
-| Memory | request = limit; heap via `-XX:MaxRAMPercentage=70..75`; budget non-heap explicitly |
+| Memory | request = limit; heap via `-XX:MaxRAMPercentage=70..75`; plan non-heap memory on purpose |
 | CPU | set requests; avoid tight limits (or set generous ones); ≥ 2 CPUs or force `-XX:+UseG1GC` |
-| Probes | startup for boot, readiness for traffic, liveness for "process is wedged" only |
+| Probes | startup for boot, readiness for traffic, liveness only for "the process is stuck" |
 | Shutdown | `server.shutdown=graceful`, `preStop` sleep, `terminationGracePeriodSeconds` > drain time |
-| Scaling | HPA on CPU or RPS for APIs; KEDA on lag/queue depth for consumers; tune stabilization windows |
+| Scaling | HPA on CPU or RPS for APIs; KEDA on lag or queue depth for consumers; tune stabilization windows |
 | Availability | ≥ 3 replicas, PDB, topology spread across zones, anti-affinity |
-| Config | ConfigMap + Secret / External Secrets, never baked into the image |
+| Config | ConfigMap + Secret / External Secrets, never built into the image |
 
 ## Memory: why JVMs get OOMKilled
 
-The container limit is enforced by the kernel's cgroup. When the **process RSS** exceeds it, the container is killed with exit code 137 and reason `OOMKilled`. There is no `OutOfMemoryError`, no heap dump, no stack trace. The JVM's heap is only part of RSS:
+The kernel's cgroup enforces the container limit. When the **process RSS** goes over it, the kernel kills the container. You get exit code 137 and the reason `OOMKilled`. There is no `OutOfMemoryError`, no heap dump, and no stack trace. And here's the thing: the JVM heap is only one part of RSS.
 
 | Component | Typical size | Controlled by |
 |---|---|---|
 | Heap | the big one | `-Xmx` or `-XX:MaxRAMPercentage` |
 | Metaspace | 80–250 MB for a Spring Boot app | `-XX:MaxMetaspaceSize` |
-| Code cache | up to 240 MB reserved by default, typically less used | `-XX:ReservedCodeCacheSize` |
+| Code cache | up to 240 MB reserved by default, usually less used | `-XX:ReservedCodeCacheSize` |
 | Thread stacks | ~1 MB reserved each (`-Xss`), platform threads only | thread count |
 | Direct / NIO buffers | Netty, Kafka clients, gRPC | `-XX:MaxDirectMemorySize` (defaults to max heap) |
 | GC structures | a few % of heap (G1 remembered sets) | GC choice |
 | Native libraries, malloc arenas | varies | `MALLOC_ARENA_MAX`, allocator choice |
 
-Since JDK 10 (and backported to 8u191), the JVM is container-aware: it reads cgroup v1 or v2 limits, and percentage flags apply to the container limit, not the node's RAM. Defaults are conservative (`MaxRAMPercentage` defaults to 25%), which wastes memory, so set it explicitly.
+Since JDK 10 (also backported to 8u191), the JVM is container-aware. It reads cgroup v1 or v2 limits. Percentage flags apply to the container limit, not to the node's RAM. The defaults are careful (`MaxRAMPercentage` defaults to 25%). That wastes memory, so set it yourself.
 
 ```yaml
 resources:
@@ -67,18 +68,18 @@ env:
       -XX:NativeMemoryTracking=summary
 ```
 
-Why request = limit for memory: memory is not compressible. If you request 1 GiB and limit 2 GiB, the scheduler packs pods assuming 1 GiB, and under node pressure your pod is an eviction candidate or the node's OOM killer picks it. Equal values also give the Guaranteed QoS class when CPU also has request = limit; otherwise it is Burstable but still predictable.
+Why set request = limit for memory? Because memory is not compressible. Say you request 1 GiB and set the limit to 2 GiB. The scheduler packs pods as if you need 1 GiB. Under node pressure, your pod becomes an eviction candidate, or the node's OOM killer picks it. Equal values also give you the Guaranteed QoS class, if CPU also has request = limit. Otherwise the class is Burstable, but it is still predictable.
 
-Debugging native memory: `jcmd <pid> VM.native_memory summary` with NMT enabled shows where non-heap memory went. Container metric `container_memory_working_set_bytes` is what the kubelet compares against the limit.
+Debugging native memory: turn on NMT and run `jcmd <pid> VM.native_memory summary`. It shows where the non-heap memory went. The container metric `container_memory_working_set_bytes` is the number the kubelet compares against the limit.
 
 ## CPU: requests, limits and the JVM
 
 - **Requests** reserve CPU for scheduling and set the cgroup weight. Always set them.
-- **Limits** cap usage via CFS quota per 100 ms period. A JVM with 8 GC threads and a quota of 1 CPU can burn its whole quota in 12 ms of a parallel GC phase, then sit **throttled** for 88 ms. That shows up as mysterious p99 latency spikes. Watch `container_cpu_cfs_throttled_periods_total`.
+- **Limits** cap usage with a CFS quota per 100 ms period. Picture a JVM with 8 GC threads and a quota of 1 CPU. It can burn its whole quota in 12 ms of a parallel GC phase. Then it sits **throttled** for 88 ms. You see this as strange p99 latency spikes. Watch `container_cpu_cfs_throttled_periods_total`.
 
-The JVM derives `availableProcessors()` from the CPU quota (or `-XX:ActiveProcessorCount`). That number sizes GC threads, JIT compiler threads, `ForkJoinPool.commonPool()`, and many framework pools. With fewer than 2 processors and under ~1792 MB of memory, ergonomics treat the machine as "client class" and select **SerialGC**, which means single-threaded stop-the-world pauses. Either give the pod at least 2 CPUs worth of quota or set `-XX:+UseG1GC` explicitly.
+The JVM gets `availableProcessors()` from the CPU quota (or from `-XX:ActiveProcessorCount`). That number sizes GC threads, JIT compiler threads, `ForkJoinPool.commonPool()`, and many framework pools. With fewer than 2 processors and under about 1792 MB of memory, ergonomics treat the machine as "client class". It then picks **SerialGC**, which means single-threaded stop-the-world pauses. So either give the pod at least 2 CPUs of quota, or set `-XX:+UseG1GC` yourself.
 
-Many teams therefore set a CPU request and no CPU limit (letting pods burst into idle node capacity), or a limit at 2 to 4 times the request. Some platforms mandate limits; then set `-XX:ActiveProcessorCount` deliberately so thread pools match the quota.
+Because of this, many teams set a CPU request and no CPU limit. That lets pods burst into idle node capacity. Others set a limit at 2 to 4 times the request. Some platforms require limits. In that case, set `-XX:ActiveProcessorCount` on purpose, so thread pools match the quota.
 
 ## Probes
 
@@ -122,13 +123,13 @@ spring.lifecycle.timeout-per-shutdown-phase=25s
 
 Rules:
 
-- **Liveness must not include downstream dependencies.** If the database is down, restarting every pod fixes nothing and creates a thundering herd on recovery. Spring Boot's liveness group, by default, reflects only the application's internal `LivenessState`.
-- **Readiness** removes the pod from Service endpoints. Spring flips it to `REFUSING_TRAFFIC` at shutdown. Including a database check in readiness is debatable: if all pods share the same DB, all go unready together and you return connection errors instead of fast, meaningful 503s.
-- **Startup probes** replace large `initialDelaySeconds` values; they protect slow Spring contexts and JIT warm-up without delaying failure detection later.
+- **Liveness must not include downstream dependencies.** If the database is down, restarting every pod fixes nothing. It also creates a thundering herd when the database comes back. By default, Spring Boot's liveness group only reflects the app's internal `LivenessState`.
+- **Readiness** removes the pod from the Service endpoints. Spring flips it to `REFUSING_TRAFFIC` at shutdown. Should readiness include a database check? People disagree. If all pods share the same DB, they all go unready together. Then you return connection errors instead of fast, clear 503s.
+- **Startup probes** replace large `initialDelaySeconds` values. They protect slow Spring contexts and JIT warm-up, and they don't slow down failure detection later.
 
 ## Graceful shutdown
 
-When a pod is deleted, Kubernetes sends SIGTERM and **concurrently** starts removing the pod from endpoints. Load balancers and kube-proxy take a few seconds to catch up, so requests can still arrive after SIGTERM.
+When you delete a pod, Kubernetes sends SIGTERM. **At the same time**, it starts removing the pod from the endpoints. Load balancers and kube-proxy need a few seconds to catch up. So requests can still arrive after SIGTERM.
 
 ```yaml
 lifecycle:
@@ -137,7 +138,7 @@ lifecycle:
 terminationGracePeriodSeconds: 45                 # > preStop + Spring shutdown timeout
 ```
 
-Sequence: preStop sleep (endpoints propagate) → SIGTERM → Spring stops accepting new requests, finishes in-flight ones, closes Kafka consumers (committing offsets), closes pools → exit. If the grace period expires, SIGKILL.
+The order goes like this. First, the preStop sleep runs while the endpoint change spreads. Then SIGTERM arrives. Spring stops taking new requests and finishes the ones in flight. It closes Kafka consumers (and commits offsets). It closes pools. Then the process exits. If the grace period runs out first, the pod gets SIGKILL.
 
 ## Autoscaling
 
@@ -156,12 +157,12 @@ spec:
     scaleDown: { stabilizationWindowSeconds: 300, policies: [ { type: Percent, value: 20,  periodSeconds: 60 } ] }
 ```
 
-- CPU utilization is relative to the **request**, so a wrong request makes HPA wrong.
-- JVM startup and JIT warm-up burn CPU, which can trigger further scale-up; consider CDS/AppCDS, Spring AOT, CRaC, or GraalVM native images for faster starts, and readiness that waits for warm-up.
-- **Memory is a poor HPA signal** for the JVM: heap grows to its max and rarely shrinks, regardless of load.
-- For consumers, scale on **work waiting**: KEDA's Kafka scaler on consumer-group lag, or SQS/RabbitMQ queue depth. Remember Kafka parallelism is capped by partition count: 12 partitions means more than 12 consumers in a group sit idle.
-- **VPA** in recommendation mode helps right-size requests; avoid running VPA and HPA on the same CPU metric.
-- Cluster Autoscaler or Karpenter adds nodes when pods are unschedulable.
+- CPU utilization is measured against the **request**. So a wrong request makes the HPA wrong too.
+- JVM startup and JIT warm-up burn CPU. That can trigger even more scale-up. For faster starts, look at CDS/AppCDS, Spring AOT, CRaC, or GraalVM native images. Also make readiness wait for warm-up.
+- **Memory is a poor HPA signal** for the JVM. The heap grows to its max and rarely shrinks, no matter the load.
+- For consumers, scale on **work that is waiting**. Use KEDA's Kafka scaler on consumer-group lag, or SQS/RabbitMQ queue depth. Remember that partition count caps Kafka parallelism. With 12 partitions, any consumers past 12 in a group sit idle.
+- **VPA** in recommendation mode helps you pick the right requests. Don't run VPA and HPA on the same CPU metric.
+- Cluster Autoscaler or Karpenter adds nodes when pods can't be scheduled.
 
 ## Availability
 
@@ -180,25 +181,25 @@ topologySpreadConstraints:
     labelSelector: { matchLabels: { app: orders } }
 ```
 
-PDBs protect against voluntary disruptions (node drains, upgrades), not crashes. Spread across zones so one zone outage leaves capacity.
+PDBs protect you from voluntary disruptions, like node drains and upgrades. They don't protect you from crashes. Spread pods across zones, so one zone outage still leaves you capacity.
 
 ## Production story
 
-A Spring Boot service with Kafka consumers and Netty-based HTTP clients ran with a 1 GiB limit and `-Xmx768m`. Every few days pods restarted with `OOMKilled` and no heap dump; heap graphs looked healthy at around 60%. NMT showed metaspace around 150 MB, a code cache near 60 MB, about 200 platform threads, and Netty direct buffers growing under bursts. Heap plus non-heap simply exceeded 1 GiB. The fix was switching to `MaxRAMPercentage=65` with a 1.5 GiB limit, capping `MaxDirectMemorySize`, and reducing an oversized thread pool. Separately, p99 latency spikes disappeared after removing a 1-CPU limit that was causing heavy CFS throttling during G1 concurrent phases.
+A Spring Boot service had Kafka consumers and Netty-based HTTP clients. It ran with a 1 GiB limit and `-Xmx768m`. Every few days, pods restarted with `OOMKilled` and no heap dump. The heap graphs looked healthy, at around 60%. NMT told the real story. Metaspace was around 150 MB. The code cache was near 60 MB. There were about 200 platform threads. And Netty direct buffers grew during bursts. Heap plus non-heap simply went over 1 GiB. The fix: switch to `MaxRAMPercentage=65` with a 1.5 GiB limit, cap `MaxDirectMemorySize`, and shrink a thread pool that was too big. In a separate fix, p99 latency spikes went away after the team removed a 1-CPU limit. That limit caused heavy CFS throttling during G1 concurrent phases.
 
 ## Common follow-ups
 
-- **"Xmx or MaxRAMPercentage?"** Percentage adapts when someone changes the limit; `-Xmx` is explicit and easier to reason about. Either works if non-heap is budgeted.
-- **"Do virtual threads change sizing?"** They reduce platform thread stacks (virtual thread stacks live on the heap and are small), so memory per concurrent request drops, but heap use rises slightly. Re-measure.
-- **"Why did my pod restart with no error in logs?"** Check `kubectl describe pod` for `OOMKilled` or liveness failures; check previous container logs with `kubectl logs --previous`.
-- **"How do you get a heap dump in Kubernetes?"** `-XX:+HeapDumpOnOutOfMemoryError` to a mounted volume, or `jcmd <pid> GC.heap_dump` via `kubectl exec`, then copy it out. It will not help for cgroup OOM kills.
+- **"Xmx or MaxRAMPercentage?"** The percentage adapts when someone changes the limit. `-Xmx` is explicit and easier to reason about. Either works if you plan for non-heap memory.
+- **"Do virtual threads change sizing?"** They cut down platform thread stacks. Virtual thread stacks live on the heap and are small. So memory per concurrent request drops, but heap use goes up a little. Measure again.
+- **"Why did my pod restart with no error in logs?"** Run `kubectl describe pod` and look for `OOMKilled` or liveness failures. Check the previous container's logs with `kubectl logs --previous`.
+- **"How do you get a heap dump in Kubernetes?"** Use `-XX:+HeapDumpOnOutOfMemoryError` and write to a mounted volume. Or run `jcmd <pid> GC.heap_dump` through `kubectl exec`, then copy the file out. Neither helps with cgroup OOM kills.
 
 ## Pitfalls
 
-- Heap set to 100% of the limit, or limit far above request.
-- Liveness probe calling the database or another service.
-- Tight CPU limits on latency-sensitive JVMs without watching throttling.
-- No startup probe, so slow boots are killed in a restart loop.
+- Heap set to 100% of the limit, or a limit far above the request.
+- A liveness probe that calls the database or another service.
+- Tight CPU limits on latency-sensitive JVMs, with nobody watching throttling.
+- No startup probe, so slow boots get killed in a restart loop.
 - HPA on memory.
-- Missing `preStop`, causing 502s on every deploy.
-- Consumers scaled beyond the partition count.
+- No `preStop`, which causes 502s on every deploy.
+- Consumers scaled past the partition count.

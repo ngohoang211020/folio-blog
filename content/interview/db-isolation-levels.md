@@ -6,38 +6,39 @@ difficulty: hard
 tags: [transactions, isolation, mvcc, anomalies, write-skew, postgres, mysql]
 order: 20
 spokenAnswer: >-
-  The SQL standard defines four levels by which anomalies they allow. Read uncommitted allows dirty reads, seeing data
-  another transaction has not committed. Read committed, the Postgres and Oracle default, only shows committed data, but
-  each statement takes a fresh snapshot, so reading the same row twice can give different values, a non-repeatable read,
-  and a re-run query can return new rows, a phantom. Repeatable read, the InnoDB default, keeps one snapshot for the whole
-  transaction. In Postgres that is real snapshot isolation, which also prevents phantoms and turns a concurrent update of
-  the same row into a serialization error. In InnoDB, plain selects read the snapshot but locking reads and updates see
-  the latest version and take gap locks. What snapshot isolation still allows is write skew. The classic example is two
-  doctors who each check that someone else is on call and both go off call. Serializable prevents everything; Postgres
-  implements it with serializable snapshot isolation, which detects dangerous patterns and aborts one transaction with
-  SQL state 40001, so the application must retry the whole transaction. In practice the anomaly I hit most is the lost
-  update from read, modify, write in application code, and I fix it with an atomic update statement, SELECT FOR UPDATE or
-  a version column, rather than raising the isolation level globally.
+  The SQL standard defines four levels, based on which anomalies they allow. Read uncommitted allows dirty reads. That
+  means seeing data another transaction has not committed yet. Read committed is the Postgres and Oracle default. It
+  only shows committed data. But each statement takes a fresh snapshot. So reading the same row twice can give two
+  values, which is a non-repeatable read. And running a query again can return new rows, which is a phantom.
+  Repeatable read is the InnoDB default. It keeps one snapshot for the whole transaction. In Postgres, that is real
+  snapshot isolation. It also prevents phantoms, and it turns a concurrent update of the same row into a serialization
+  error. In InnoDB, plain selects read the snapshot. But locking reads and updates see the latest version and take gap
+  locks. What snapshot isolation still allows is write skew. The classic example is two doctors. Each one checks that
+  someone else is on call, and both go off call. Serializable prevents everything. Postgres builds it with serializable
+  snapshot isolation. It detects dangerous patterns and aborts one transaction with SQL state 40001. So the app must
+  retry the whole transaction. In practice, the anomaly I hit most is the lost update, from read, modify, write in app
+  code. I fix it with an atomic update statement, select for update, or a version column. I do not raise the isolation
+  level for everything.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Isolation defines **what a transaction can observe of other concurrent transactions**. The four ANSI levels (Read Uncommitted, Read Committed, Repeatable Read, Serializable) are defined by which **anomalies** they forbid, but real databases implement them with **MVCC snapshots and locks**, so the same name behaves differently in PostgreSQL, MySQL and Oracle. Know the anomalies, know your database's default, and fix specific races (lost update, write skew) with targeted techniques instead of cranking the global level.
+Isolation defines **what a transaction can see of other transactions running at the same time**. The four ANSI levels are Read Uncommitted, Read Committed, Repeatable Read, and Serializable. Each is defined by which **anomalies** it forbids. But real databases build them with **MVCC snapshots and locks**. So the same name behaves differently in PostgreSQL, MySQL, and Oracle. Know the anomalies. Know your database's default. And fix specific races (lost update, write skew) with targeted techniques, instead of turning up the global level.
 
 ## The anomalies
 
 | Anomaly | What happens | Example |
 |---|---|---|
-| Dirty read | read another tx's uncommitted write | see a balance that is later rolled back |
-| Non-repeatable read | same row read twice gives different values | price changes between validation and charge |
-| Phantom | same predicate query returns different rows | `count(*) where room=7` changes mid-tx |
-| Read skew | see parts of two different states | transfer half-applied across two reads |
-| Lost update | two read-modify-write cycles, one overwrites the other | two clerks both add 10 to stock, result +10 |
-| Write skew | two txs read overlapping data, write disjoint rows, invariant broken | both doctors go off call |
+| Dirty read | you read another tx's uncommitted write | you see a balance that is later rolled back |
+| Non-repeatable read | the same row, read twice, gives different values | the price changes between validation and charge |
+| Phantom | the same predicate query returns different rows | `count(*) where room=7` changes in the middle of the tx |
+| Read skew | you see parts of two different states | a transfer looks half-applied across two reads |
+| Lost update | two read-modify-write cycles, one overwrites the other | two clerks both add 10 to stock, the result is +10 |
+| Write skew | two txs read overlapping data, write different rows, and break an invariant | both doctors go off call |
 
-## Standard definition vs real behaviour
+## Standard definition vs real behavior
 
 | Level | Dirty read | Non-repeatable | Phantom | Lost update | Write skew |
 |---|---|---|---|---|---|
@@ -50,10 +51,10 @@ Isolation defines **what a transaction can observe of other concurrent transacti
 
 Notes on real engines:
 
-- **PostgreSQL** has three distinct behaviours: Read Uncommitted is treated as Read Committed. Repeatable Read is snapshot isolation: if you try to update a row that a concurrent transaction changed and committed after your snapshot, you get `ERROR: could not serialize access due to concurrent update` (SQLSTATE `40001`). Serializable is **SSI** (serializable snapshot isolation, since 9.1): it tracks read/write dependencies and aborts one transaction when a dangerous cycle could form.
-- **MySQL InnoDB** Repeatable Read (the default): plain `SELECT`s read a consistent snapshot created at the first read. But `UPDATE`, `DELETE` and `SELECT ... FOR UPDATE` operate on the **latest committed** version and take **next-key locks** (row + gap) to block phantom inserts. So a transaction can `SELECT` a value from its snapshot, then `UPDATE ... SET x = x + 1` based on the current value, and lost updates via application read-modify-write are not detected. InnoDB Serializable implicitly turns plain selects into shared-locking reads when autocommit is off.
-- **Oracle** offers Read Committed (default) and "Serializable", which is actually snapshot isolation and permits write skew.
-- **SQL Server** defaults to locking Read Committed; `READ_COMMITTED_SNAPSHOT` switches it to MVCC, and `SNAPSHOT` is snapshot isolation.
+- **PostgreSQL** has three distinct behaviors. Read Uncommitted is treated as Read Committed. Repeatable Read is snapshot isolation. Say you try to update a row that another transaction changed and committed after your snapshot. You get `ERROR: could not serialize access due to concurrent update` (SQLSTATE `40001`). Serializable is **SSI** (serializable snapshot isolation, since 9.1). It tracks read/write dependencies and aborts one transaction when a dangerous cycle could form.
+- **MySQL InnoDB** Repeatable Read (the default): plain `SELECT`s read a consistent snapshot, created at the first read. But `UPDATE`, `DELETE`, and `SELECT ... FOR UPDATE` work on the **latest committed** version. They take **next-key locks** (row + gap) to block phantom inserts. So a transaction can `SELECT` a value from its snapshot, then run `UPDATE ... SET x = x + 1` on the current value. This means lost updates from application read-modify-write are not detected. InnoDB Serializable quietly turns plain selects into shared-locking reads when autocommit is off.
+- **Oracle** offers Read Committed (the default) and "Serializable". But that "Serializable" is really snapshot isolation, and it allows write skew.
+- **SQL Server** defaults to locking Read Committed. `READ_COMMITTED_SNAPSHOT` switches it to MVCC, and `SNAPSHOT` is snapshot isolation.
 
 ## How MVCC makes this cheap
 
@@ -72,9 +73,9 @@ sequenceDiagram
     Note over T1,DB: InnoDB instead updates v2 to 60 without error
 ```
 
-- **PostgreSQL** stores row versions in the heap with `xmin`/`xmax` transaction ids; a snapshot is the set of transactions visible to you. `VACUUM` removes dead versions later, which is why long-running transactions cause **bloat**: they keep old versions alive.
-- **InnoDB** updates in place and keeps old versions in **undo logs**; snapshot reads reconstruct older versions. Long transactions grow the history list and slow purge.
-- In both, **readers don't block writers and writers don't block readers**. Writers still block writers on the same row.
+- **PostgreSQL** stores row versions in the heap, with `xmin`/`xmax` transaction ids. A snapshot is the set of transactions you can see. `VACUUM` removes dead versions later. That is why long-running transactions cause **bloat**: they keep old versions alive.
+- **InnoDB** updates rows in place and keeps old versions in **undo logs**. Snapshot reads rebuild older versions from them. Long transactions grow the history list and slow down purge.
+- In both, **readers don't block writers, and writers don't block readers**. Writers still block other writers on the same row.
 
 ## Fixing the races you actually meet
 
@@ -89,7 +90,7 @@ public void addStock(long id, int n) {
 }                                                    // both write 10 + n
 ```
 
-Fixes, roughly in order of preference:
+Here are the fixes, roughly in order of preference:
 
 ```sql
 -- 1. Let the database do the arithmetic atomically
@@ -119,11 +120,11 @@ UPDATE on_call SET on_call = false WHERE shift_id = 42 AND doctor_id = :me;
 COMMIT;  -- both succeed, nobody is on call
 ```
 
-No row was written by both, so snapshot isolation sees no conflict. Fixes:
+Neither transaction wrote a row the other wrote. So snapshot isolation sees no conflict. The fixes:
 
-1. Run this transaction at **SERIALIZABLE** (Postgres SSI aborts one with `40001`), with a retry loop.
-2. **Materialize the conflict**: lock a common parent row, `SELECT ... FROM shift WHERE id = 42 FOR UPDATE`, so both transactions serialize on it.
-3. Enforce the invariant with a **constraint** where possible (unique partial index, exclusion constraint for overlapping bookings).
+1. Run this transaction at **SERIALIZABLE**, with a retry loop. Postgres SSI aborts one of them with `40001`.
+2. **Materialize the conflict**: lock a common parent row with `SELECT ... FROM shift WHERE id = 42 FOR UPDATE`. Now both transactions line up on that row.
+3. Enforce the invariant with a **constraint** where you can (a unique partial index, or an exclusion constraint for overlapping bookings).
 
 ### Retrying serialization failures in Spring
 
@@ -159,36 +160,36 @@ class Retrying {
 }
 ```
 
-The retry must wrap the **whole** transaction (outside the `@Transactional` boundary) and the work must be safe to repeat.
+The retry must wrap the **whole** transaction (outside the `@Transactional` boundary). And the work must be safe to repeat.
 
 ## Choosing a level
 
 | Situation | Choice |
 |---|---|
-| Typical OLTP service | database default (Read Committed on PG) + atomic updates / locks / versions where needed |
-| Report needing a consistent view across many queries | Repeatable Read, read-only transaction |
-| Complex invariants across rows, low-moderate contention | Serializable + retries |
-| High contention hot rows | don't raise the level; redesign (atomic update, queue, single writer) |
+| Typical OLTP service | the database default (Read Committed on PG) + atomic updates / locks / versions where needed |
+| A report that needs a consistent view across many queries | Repeatable Read, read-only transaction |
+| Complex invariants across rows, low to moderate contention | Serializable + retries |
+| Hot rows with high contention | don't raise the level; redesign (atomic update, queue, single writer) |
 
-Higher levels mean more aborts or more locking; under SSI the abort rate rises with contention, and long transactions make everything worse.
+Higher levels mean more aborts or more locking. Under SSI, the abort rate rises with contention. And long transactions make everything worse.
 
 ## Production story
 
-A booking system allowed double-booking a meeting room roughly once a week. The code checked `select count(*) from booking where room = ? and overlaps(...)` and then inserted, at Read Committed. Two requests within a few milliseconds both saw zero. Raising the whole app to Serializable was proposed, but we used a PostgreSQL **exclusion constraint** (`EXCLUDE USING gist (room_id WITH =, period WITH &&)`), which makes the database reject the overlapping insert regardless of isolation, and mapped the violation to a 409. Double bookings went to zero with no throughput cost.
+A booking system let people double-book a meeting room about once a week. At Read Committed, the code ran `select count(*) from booking where room = ? and overlaps(...)` and then inserted. Two requests a few milliseconds apart both saw zero. Someone proposed moving the whole app to Serializable. Instead, we used a PostgreSQL **exclusion constraint** (`EXCLUDE USING gist (room_id WITH =, period WITH &&)`). With it, the database rejects the overlapping insert at any isolation level. We mapped the violation to a 409. Double bookings went to zero, with no throughput cost.
 
 ## Common follow-ups
 
-- **"What's Spring's default isolation?"** `Isolation.DEFAULT`, meaning the database/driver default.
-- **"Does Repeatable Read prevent phantoms?"** Per the standard, no. In Postgres, yes (snapshot). In InnoDB, yes for snapshot reads and for locking reads via gap locks.
-- **"Why are long transactions bad under MVCC?"** They pin old row versions (bloat, slower vacuum or purge), hold locks, and raise conflict rates.
-- **"Read Committed and `UPDATE ... WHERE`?"** In Postgres, if the row changed concurrently, the update waits and then re-evaluates the `WHERE` against the new version, which is why atomic conditional updates are safe at Read Committed.
-- **"Isolation in distributed systems?"** Across services there is no shared isolation; use sagas, idempotency and compensations.
+- **"What's Spring's default isolation?"** `Isolation.DEFAULT`, which means the database or driver default.
+- **"Does Repeatable Read prevent phantoms?"** Per the standard, no. In Postgres, yes (snapshot). In InnoDB, yes for snapshot reads, and for locking reads through gap locks.
+- **"Why are long transactions bad under MVCC?"** They pin old row versions (bloat, slower vacuum or purge). They hold locks. And they raise conflict rates.
+- **"Read Committed and `UPDATE ... WHERE`?"** In Postgres, if the row changed at the same time, the update waits. Then it checks the `WHERE` again against the new version. That is why atomic conditional updates are safe at Read Committed.
+- **"Isolation in distributed systems?"** There is no shared isolation across services. Use sagas, idempotency, and compensations.
 
 ## Pitfalls
 
 - Assuming "Repeatable Read" means the same thing on every database.
-- Read-modify-write in Java with no lock, version or atomic statement.
+- Read-modify-write in Java with no lock, version, or atomic statement.
 - Using Serializable without a retry loop around the whole transaction.
-- Retrying only the failing statement instead of the transaction.
-- Long transactions (or idle-in-transaction connections) holding snapshots for minutes.
-- Raising isolation globally to fix one race.
+- Retrying only the failing statement instead of the whole transaction.
+- Long transactions (or idle-in-transaction connections) that hold snapshots for minutes.
+- Raising isolation for everything to fix one race.

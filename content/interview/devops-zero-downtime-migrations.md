@@ -6,25 +6,25 @@ difficulty: hard
 tags: [flyway, migrations, expand-contract, postgres, mysql, rolling-deploy, ddl-locks]
 order: 40
 spokenAnswer: >-
-  The key fact is that during a rolling deploy the old and new versions of the service run at the same time against the
-  same database, and I may need to roll back the code. So every schema change must be compatible with both the current
-  and the next version. I use expand and contract. Take renaming a column. First I expand, adding the new column as
-  nullable, and the new code writes both columns and reads the new one with a fallback. Then I backfill old rows in small
-  batches with pauses, watching replication lag. Once every instance runs the new version, the next release reads and
-  writes only the new column, and only in a later release do I contract and drop the old one. The second half is locking.
-  In Postgres almost every ALTER TABLE needs an exclusive lock, even if only for milliseconds, and if it waits behind a
-  long running transaction, every query queues behind it and the site goes down. So I set a short lock timeout and retry,
-  create indexes concurrently, add foreign keys and check constraints as not valid and validate them separately, and
-  avoid anything that rewrites the table, like changing a column type. In MySQL I use instant or in place online DDL, or
-  gh-ost for big tables. Migrations are versioned with Flyway, reviewed like code, run as a separate step before the
-  rollout, and rehearsed on a production-sized copy.
+  The key fact is this. During a rolling deploy, the old and new versions of the service run at the same time against
+  the same database. And I may need to roll back the code. So every schema change must work with both the current and
+  the next version. I use expand and contract. Take renaming a column. First I expand. I add the new column as nullable.
+  The new code writes both columns, and reads the new one with a fallback. Then I backfill old rows in small batches
+  with pauses, and I watch replication lag. Once every instance runs the new version, the next release reads and writes
+  only the new column. Only in a later release do I contract and drop the old one. The second half is locking. In
+  Postgres, almost every ALTER TABLE needs an exclusive lock, even if only for milliseconds. If it waits behind a long
+  running transaction, every query queues behind it, and the site goes down. So I set a short lock timeout and retry. I
+  create indexes concurrently. I add foreign keys and check constraints as not valid, and validate them separately. And
+  I avoid anything that rewrites the table, like changing a column type. In MySQL, I use instant or in place online DDL,
+  or gh-ost for big tables. Migrations are versioned with Flyway, reviewed like code, run as a separate step before the
+  rollout, and rehearsed on a production sized copy.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Zero-downtime migrations rest on two rules. **Compatibility**: during a rolling deploy (and a possible rollback) old and new code run concurrently, so each schema version must work with **two** application versions; achieve that with **expand → migrate → contract** spread over several releases. **Lock safety**: DDL takes locks, and on a busy table even a brief exclusive lock can stall all traffic; use `lock_timeout` with retries, concurrent/online operations, `NOT VALID` constraints and batched backfills. Treat migrations as code: versioned (Flyway/Liquibase), reviewed, rehearsed on production-sized data, and run as a separate deployment step.
+Zero-downtime migrations rest on two rules. The first is **compatibility**. During a rolling deploy (and a possible rollback), old and new code run at the same time. So each schema version must work with **two** app versions. You get there with **expand → migrate → contract**, spread over several releases. The second is **lock safety**. DDL takes locks. On a busy table, even a short exclusive lock can stall all traffic. So use `lock_timeout` with retries, concurrent or online operations, `NOT VALID` constraints, and batched backfills. Treat migrations as code. Version them (Flyway/Liquibase), review them, rehearse them on production-sized data, and run them as a separate deployment step.
 
 ## Why naive migrations cause downtime
 
@@ -42,16 +42,16 @@ sequenceDiagram
     Note over Old,New: Until rollout finishes, v1 pods fail. Rolling back v2 fails too.
 ```
 
-Two independent failure modes:
+There are two separate ways this goes wrong:
 
-1. **Incompatibility**: the schema changes in a way the other running version cannot handle (rename, drop, new `NOT NULL` column without default, changed type or semantics).
-2. **Locking**: in PostgreSQL most `ALTER TABLE` forms take an `ACCESS EXCLUSIVE` lock. If a long-running query or transaction holds even a shared lock, the DDL **waits**, and every new query on that table **queues behind the waiting DDL**. A metadata change that would take 5 ms causes a multi-minute outage. MySQL has the same issue with metadata locks.
+1. **Incompatibility**: the schema changes in a way the other running version can't handle. Examples are a rename, a drop, a new `NOT NULL` column without a default, or a changed type or meaning.
+2. **Locking**: in PostgreSQL, most `ALTER TABLE` forms take an `ACCESS EXCLUSIVE` lock. Say a long-running query or transaction holds even a shared lock. The DDL then **waits**. And every new query on that table **queues behind the waiting DDL**. So a metadata change that should take 5 ms causes an outage of several minutes. MySQL has the same problem with metadata locks.
 
 ## Expand and contract: renaming `name` to `full_name`
 
 | Release | Schema change | Application behaviour | Rollback safe? |
 |---|---|---|---|
-| R1 expand | `ADD COLUMN full_name text` (nullable) | write **both**, read `full_name` falling back to `name` | yes, v0 ignores new column |
+| R1 expand | `ADD COLUMN full_name text` (nullable) | write **both**, read `full_name` and fall back to `name` | yes, v0 ignores the new column |
 | R1 migrate | backfill `full_name = name` in batches | unchanged | yes |
 | R2 | optionally enforce `NOT NULL` safely | read and write only `full_name`; stop writing `name` | yes, `name` still exists (but stale; keep dual-write one more release if rollback matters) |
 | R3 contract | `DROP COLUMN name` | nothing references `name` | — |
@@ -80,7 +80,7 @@ class Customer {
 }
 ```
 
-The same pattern covers splitting a table, changing a column type (add new typed column, dual write, backfill, switch, drop), and moving data between services.
+The same pattern works for other changes too. You can split a table with it. You can change a column type: add a new typed column, dual write, backfill, switch, then drop. You can also move data between services this way.
 
 ## Lock-safe DDL in PostgreSQL
 
@@ -114,16 +114,16 @@ ALTER TABLE customer ADD CONSTRAINT uq_customer_email UNIQUE USING INDEX uq_cust
 
 | Operation | Risk | Safe approach |
 |---|---|---|
-| `ADD COLUMN` nullable or with constant default | low (PG 11+) | fine, still use `lock_timeout` |
+| `ADD COLUMN` nullable or with constant default | low (PG 11+) | fine, but still use `lock_timeout` |
 | `ADD COLUMN ... DEFAULT now()` / volatile default | table rewrite | add nullable, backfill, then set default |
 | `ALTER COLUMN TYPE` (most changes) | full rewrite under exclusive lock | new column + dual write + backfill |
-| `CREATE INDEX` | blocks writes for the build duration | `CONCURRENTLY` |
+| `CREATE INDEX` | blocks writes while the index builds | `CONCURRENTLY` |
 | `ADD FOREIGN KEY` / `CHECK` | full validation under lock | `NOT VALID` then `VALIDATE` |
 | `SET NOT NULL` | full scan under exclusive lock | validated `CHECK` first (PG 12+) |
 | `RENAME` / `DROP COLUMN` | breaks old code | expand-contract; drop in a later release |
 | Adding enum value | fine in PG 12+ inside a tx, but old code may not handle it | deploy readers first |
 
-**MySQL**: `ALGORITHM=INSTANT` (8.0+) for adding columns and some other metadata changes; `ALGORITHM=INPLACE, LOCK=NONE` for many index operations; for big tables or anything else, **gh-ost** (binlog-based, throttles on replica lag) or **pt-online-schema-change** (trigger-based). Always set `lock_wait_timeout` low for DDL sessions.
+**MySQL**: use `ALGORITHM=INSTANT` (8.0+) to add columns and for some other metadata changes. Use `ALGORITHM=INPLACE, LOCK=NONE` for many index operations. For big tables or anything else, use **gh-ost** (binlog-based, and it slows down when replica lag grows) or **pt-online-schema-change** (trigger-based). Always set a low `lock_wait_timeout` for DDL sessions.
 
 ## Backfills done safely
 
@@ -157,7 +157,7 @@ class FullNameBackfill {
 }
 ```
 
-Run it as a background job or one-off task, not inside the Flyway migration; it is idempotent (`full_name IS NULL`) and resumable (keyset on `id`). Monitor replication lag, WAL volume and autovacuum while it runs.
+Run it as a background job or a one-off task, not inside the Flyway migration. It is idempotent (`full_name IS NULL`), so running it twice is safe. It is also resumable, because it uses a keyset on `id`. While it runs, watch replication lag, WAL volume, and autovacuum.
 
 ## Running migrations in the pipeline
 
@@ -170,28 +170,28 @@ flowchart LR
     E --> F["Later release: contract migration"]
 ```
 
-- Run Flyway as a **Kubernetes Job or pipeline step** before the rollout, rather than at every pod's startup (`spring.flyway.enabled=false` in the app), so long migrations don't fail readiness probes and only one runner executes. Flyway's own locking prevents concurrent runs, but startup-time migrations still couple deploy health to DDL duration.
-- Mark `CONCURRENTLY` migrations non-transactional (Flyway script config `executeInTransaction=false`, Liquibase `runInTransaction="false"`).
-- Keep `spring.jpa.hibernate.ddl-auto=validate` (or `none`); never let Hibernate alter production schemas.
-- Lint migrations in CI (tools like squawk for Postgres flag unsafe DDL).
-- Prefer **forward fixes** over down-migrations; expand-contract keeps the previous app version working, which is what makes code rollback safe.
+- Run Flyway as a **Kubernetes Job or pipeline step** before the rollout. Don't run it at every pod's startup (set `spring.flyway.enabled=false` in the app). That way, long migrations don't fail readiness probes, and only one runner executes. Flyway's own locking stops concurrent runs. But startup-time migrations still tie deploy health to how long the DDL takes.
+- Mark `CONCURRENTLY` migrations as non-transactional. In Flyway, use the script config `executeInTransaction=false`. In Liquibase, use `runInTransaction="false"`.
+- Keep `spring.jpa.hibernate.ddl-auto=validate` (or `none`). Never let Hibernate change production schemas.
+- Lint migrations in CI. Tools like squawk for Postgres flag unsafe DDL.
+- Prefer **forward fixes** over down-migrations. Expand-contract keeps the previous app version working, and that is what makes a code rollback safe.
 
 ## Production story
 
-A routine migration added a foreign key on a 400-million-row `order_line` table. In staging it took seconds; in production the `ALTER TABLE` waited behind a 20-minute analytics query on a replica-less primary, and while waiting it held its place in the lock queue, so every insert into `order_line` queued too. Checkout was down for 7 minutes until someone cancelled the analytics query. Afterwards we made `lock_timeout = '3s'` mandatory in every migration (enforced by a CI lint), split constraint additions into `NOT VALID` plus `VALIDATE`, moved analytics to a replica, and added a pre-deploy check that aborts if any transaction older than 5 minutes is running.
+A routine migration added a foreign key on a `order_line` table with 400 million rows. In staging, it took seconds. In production, the `ALTER TABLE` waited behind a 20-minute analytics query, on a primary with no replica. While it waited, it held its place in the lock queue. So every insert into `order_line` queued too. Checkout was down for 7 minutes, until someone cancelled the analytics query. After that, we made `lock_timeout = '3s'` required in every migration, and a CI lint enforced it. We split constraint additions into `NOT VALID` plus `VALIDATE`. We moved analytics to a replica. And we added a pre-deploy check that stops the deploy if any transaction older than 5 minutes is running.
 
 ## Common follow-ups
 
-- **"How do you roll back a migration?"** Usually you don't; you roll back the code, which works because the schema is backward compatible. Destructive steps happen only in the contract phase, after confidence.
-- **"What about blue-green deployments?"** Same rule: both colours share the database, so schema must support both.
-- **"Large data migrations between tables?"** Dual write or CDC (Debezium) into the new table, backfill, verify with checksums/counts, switch reads, then stop writes to the old one.
-- **"How do you change a primary key type from int to bigint?"** New `bigint` column, trigger or dual write to sync, backfill, build unique index concurrently, swap in a short transaction with `lock_timeout`, update referencing FKs the same way. Plan it long before you hit 2^31.
+- **"How do you roll back a migration?"** Usually you don't. You roll back the code, and that works because the schema is backward compatible. Destructive steps only happen in the contract phase, once you are confident.
+- **"What about blue-green deployments?"** Same rule. Both colors share the database, so the schema must support both.
+- **"Large data migrations between tables?"** Dual write or use CDC (Debezium) into the new table. Backfill. Verify with checksums or counts. Switch reads. Then stop writing to the old one.
+- **"How do you change a primary key type from int to bigint?"** Add a new `bigint` column. Use a trigger or dual write to keep it in sync. Backfill. Build a unique index concurrently. Swap in a short transaction with `lock_timeout`. Update the referencing FKs the same way. Plan it long before you hit 2^31.
 
 ## Pitfalls
 
 - Renaming or dropping columns in the same release that stops using them.
 - DDL without `lock_timeout` on hot tables.
-- `CREATE INDEX` without `CONCURRENTLY`, or a failed concurrent build leaving an invalid index.
+- `CREATE INDEX` without `CONCURRENTLY`, or a failed concurrent build that leaves an invalid index.
 - Backfilling millions of rows in one transaction (locks, bloat, replica lag).
-- Running heavy migrations at application startup behind readiness probes.
+- Running heavy migrations at app startup, behind readiness probes.
 - Testing migrations only on small datasets.

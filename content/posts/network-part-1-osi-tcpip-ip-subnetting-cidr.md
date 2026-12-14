@@ -1,6 +1,6 @@
 ---
 title: "Computer Networking Essentials (Part 1): OSI vs TCP/IP, IP Addressing, CIDR & NAT"
-excerpt: "How data is encapsulated across OSI & TCP/IP layers, reading CIDR subnet masks, and how NAT translates private VPC IPs to the public internet."
+excerpt: "How data gets wrapped across OSI & TCP/IP layers, how to read CIDR subnet masks, and how NAT maps private VPC IPs to the public internet."
 category: "network"
 tags:
   - networking
@@ -16,7 +16,7 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Every request wraps payload inside TCP segments, IP packets, and Ethernet frames (`L7 -> L4 -> L3 -> L2`), while **CIDR** partitions IP ranges and **NAT** maps private subnets to public gateways.
+> **TL;DR:** Every request wraps its payload in layers. First a TCP segment, then an IP packet, then an Ethernet frame (`L7 -> L4 -> L3 -> L2`). **CIDR** splits IP ranges into blocks. **NAT** maps private subnets to public gateways.
 
 ## OSI (7 Layers) vs TCP/IP (4 Layers)
 
@@ -37,11 +37,11 @@ flowchart LR
 
 ## CIDR Subnetting & Private Ranges (RFC 1918)
 
-A CIDR block like `10.0.1.0/24` fixes the leading **24 bits** as the network prefix, leaving $32 - 24 = 8$ host bits ($2^8 = 256$ total addresses; cloud VPCs typically reserve 5 addresses, leaving 251 usable IPs). Common private CIDRs: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.
+Take a CIDR block like `10.0.1.0/24`. The first **24 bits** are fixed. They are the network prefix. That leaves $32 - 24 = 8$ bits for hosts. So you get $2^8 = 256$ addresses in total. Cloud VPCs usually reserve 5 of them, so you can use 251 IPs. These are the common private CIDRs: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.
 
 ## NAT & Conntrack Essentials
 
-A **NAT Gateway** translates private pod/VM IPs (`10.0.1.42:54321`) to its public elastic IP (`203.0.113.5:54321`) using an in-memory **conntrack** table so return packets route back to the right private host.
+A **NAT Gateway** turns a private pod or VM IP (`10.0.1.42:54321`) into its own public elastic IP (`203.0.113.5:54321`). It keeps an in-memory **conntrack** (connection tracking) table. This table remembers each mapping. So when reply packets come back, the gateway sends them to the right private host.
 
 ## Recommended Sources
 

@@ -6,25 +6,26 @@ difficulty: medium
 tags: [spring-boot, autoconfiguration, starter, conditional, configuration-properties]
 order: 30
 spokenAnswer: >-
-  SpringBootApplication is a combination of three annotations, and the interesting one is EnableAutoConfiguration. It
-  imports a deferred import selector that reads the AutoConfiguration dot imports file from every jar on the classpath,
-  so each library advertises its own configuration classes. Because the selector is deferred, those classes are
-  processed after my own configuration, which is exactly what makes ConditionalOnMissingBean work: if I defined my own
-  DataSource or ObjectMapper, Boot sees it and backs off. Every auto-configuration is guarded by conditions, mostly
-  ConditionalOnClass so it only activates when the library is present, ConditionalOnProperty for feature switches, and
-  ConditionalOnMissingBean for overridable defaults. Ordering between them uses the after and before attributes of the
-  AutoConfiguration annotation. When something is configured unexpectedly I start the app with the debug flag to get the
-  conditions evaluation report, or hit the actuator conditions endpoint. For a custom starter I create an autoconfigure
-  module with a configuration class, a typed ConfigurationProperties record, the conditions and the imports file, plus a
-  thin starter module that only pulls dependencies. I test it with ApplicationContextRunner. At my last company we used
-  this to standardize tracing, logging and HTTP client timeouts across about forty services.
+  SpringBootApplication combines three annotations. The interesting one is EnableAutoConfiguration. It imports a
+  deferred import selector. That selector reads the AutoConfiguration dot imports file from every jar on the
+  classpath. So each library advertises its own configuration classes. The selector is deferred, so those classes are
+  processed after my own configuration. That is exactly what makes ConditionalOnMissingBean work. If I defined my own
+  DataSource or ObjectMapper, Boot sees it and backs off. Conditions guard every auto configuration. Mostly
+  ConditionalOnClass, so it only turns on when the library is present. ConditionalOnProperty for feature switches. And
+  ConditionalOnMissingBean for defaults I can override. Ordering between them uses the after and before attributes of
+  the AutoConfiguration annotation. When something is configured in a way I don't expect, I start the app with the
+  debug flag. That gives me the conditions evaluation report. Or I call the actuator conditions endpoint. For a custom
+  starter, I create an autoconfigure module. It has a configuration class, a typed ConfigurationProperties record, the
+  conditions, and the imports file. I add a thin starter module that only pulls in dependencies. I test it with
+  ApplicationContextRunner. At my last company, we used this to standardize tracing, logging and HTTP client timeouts
+  across about forty services.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Auto-configuration is **just regular `@Configuration` classes** that Spring Boot discovers from a well-known file in each jar and evaluates **after** your own configuration, each one guarded by `@Conditional` checks. The design principle is "opinionated defaults that back off": Boot provides a bean only if the library is on the classpath, the feature is enabled, and you have not defined your own. A custom starter packages the same mechanism for your company's cross-cutting concerns.
+Auto-configuration is **just regular `@Configuration` classes**. Spring Boot finds them through a well-known file in each jar. It evaluates them **after** your own configuration, and `@Conditional` checks guard each one. The design idea is "opinionated defaults that back off". Boot provides a bean only if three things are true: the library is on the classpath, the feature is enabled, and you have not defined your own bean. A custom starter packages the same mechanism for your company's cross-cutting concerns.
 
 ## The mechanism step by step
 
@@ -43,36 +44,36 @@ flowchart TD
 
 Key details:
 
-1. **The imports file.** Since Boot 2.7 auto-configurations are listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, one fully qualified class per line. Boot 3.0 removed support for registering auto-configurations through `spring.factories` (it is still used for other extension points such as `EnvironmentPostProcessor` and failure analyzers).
-2. **Deferred import.** `AutoConfigurationImportSelector` is a `DeferredImportSelector`, so it runs after all user `@Configuration` and component-scanned classes are parsed. That ordering is why `@ConditionalOnMissingBean` can see *your* beans.
-3. **Fast filtering.** Spring Boot's annotation processor (`spring-boot-autoconfigure-processor`) writes `META-INF/spring-autoconfigure-metadata.properties` at build time, recording each class's `@ConditionalOnClass` targets. Boot can discard most of the ~150 candidate configurations **without loading their classes**, which matters for startup time.
-4. **Ordering.** `@AutoConfiguration(after = DataSourceAutoConfiguration.class)` or `before = ...`. Ordering only affects auto-configs relative to each other; your own config always comes first.
-5. **Exclusion.** `@SpringBootApplication(exclude = ...)` or `spring.autoconfigure.exclude=...` in properties.
+1. **The imports file.** Since Boot 2.7, auto-configurations are listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, one fully qualified class per line. Boot 3.0 removed support for registering auto-configurations through `spring.factories`. (That file is still used for other extension points, such as `EnvironmentPostProcessor` and failure analyzers.)
+2. **Deferred import.** `AutoConfigurationImportSelector` is a `DeferredImportSelector`. So it runs after Spring has parsed all user `@Configuration` and component-scanned classes. This ordering is why `@ConditionalOnMissingBean` can see *your* beans.
+3. **Fast filtering.** Spring Boot's annotation processor (`spring-boot-autoconfigure-processor`) writes `META-INF/spring-autoconfigure-metadata.properties` at build time. It records each class's `@ConditionalOnClass` targets. With this, Boot can drop most of the ~150 candidate configurations **without loading their classes**. That matters for startup time.
+4. **Ordering.** Use `@AutoConfiguration(after = DataSourceAutoConfiguration.class)` or `before = ...`. Ordering only affects auto-configs relative to each other. Your own config always comes first.
+5. **Exclusion.** Use `@SpringBootApplication(exclude = ...)` or `spring.autoconfigure.exclude=...` in properties.
 
 ## The condition annotations you actually use
 
 | Annotation | Matches when | Typical use |
 |---|---|---|
-| `@ConditionalOnClass` / `OnMissingClass` | class is (not) on classpath | activate only if library present |
-| `@ConditionalOnBean` / `OnMissingBean` | bean of type/name does (not) exist | overridable default |
-| `@ConditionalOnProperty` | property has value (with `matchIfMissing`) | feature flag |
+| `@ConditionalOnClass` / `OnMissingClass` | the class is (not) on the classpath | turn on only if the library is present |
+| `@ConditionalOnBean` / `OnMissingBean` | a bean of that type/name does (not) exist | a default you can override |
+| `@ConditionalOnProperty` | the property has a value (with `matchIfMissing`) | feature flag |
 | `@ConditionalOnWebApplication` (`type = SERVLET/REACTIVE`) | app type | MVC vs WebFlux variants |
-| `@ConditionalOnSingleCandidate` | exactly one (or one primary) bean | wiring to "the" DataSource |
-| `@ConditionalOnResource` | resource exists | optional config files |
-| `@ConditionalOnThreading(VIRTUAL)` | virtual threads enabled (Boot 3.2+) | executor choice |
+| `@ConditionalOnSingleCandidate` | exactly one bean (or one primary) | wiring to "the" DataSource |
+| `@ConditionalOnResource` | the resource exists | optional config files |
+| `@ConditionalOnThreading(VIRTUAL)` | virtual threads are enabled (Boot 3.2+) | executor choice |
 | `@ConditionalOnCloudPlatform` | running on Kubernetes, etc. | platform defaults |
 
-`@ConditionalOnBean`/`OnMissingBean` only see beans registered *so far*, so they are reliable in auto-configuration classes (processed last) but fragile in your own `@Configuration` classes. Also prefer putting `@ConditionalOnClass` on the class level: a `@Bean` method whose return type is missing from the classpath can fail during introspection.
+`@ConditionalOnBean`/`OnMissingBean` only see beans registered *so far*. So they are reliable in auto-configuration classes (which are processed last). But they are fragile in your own `@Configuration` classes. Also, prefer putting `@ConditionalOnClass` at the class level. A `@Bean` method whose return type is missing from the classpath can fail during introspection.
 
 ## Debugging "why is this bean here (or not)?"
 
-- `java -jar app.jar --debug` (or `debug=true`) prints the **CONDITIONS EVALUATION REPORT**: positive matches, negative matches with the reason (`@ConditionalOnClass did not find required class ...`), exclusions and unconditional classes.
-- `/actuator/conditions` exposes the same report at runtime; `/actuator/beans` lists beans and dependencies; `/actuator/configprops` shows bound properties (sanitized).
-- `ApplicationContextRunner` in tests reproduces any combination of classpath and properties in milliseconds.
+- `java -jar app.jar --debug` (or `debug=true`) prints the **CONDITIONS EVALUATION REPORT**. It shows positive matches, negative matches with the reason (`@ConditionalOnClass did not find required class ...`), exclusions, and unconditional classes.
+- `/actuator/conditions` shows the same report at runtime. `/actuator/beans` lists beans and their dependencies. `/actuator/configprops` shows bound properties (sanitized).
+- In tests, `ApplicationContextRunner` reproduces any mix of classpath and properties in milliseconds.
 
 ## Writing a custom starter
 
-Convention: an `acme-http-spring-boot-autoconfigure` module with the code, and an `acme-http-spring-boot-starter` module (a POM with no code) that depends on it plus the libraries it configures. Third-party starters should **not** start with `spring-boot-`; that prefix is reserved for the Spring team.
+The convention is two modules. An `acme-http-spring-boot-autoconfigure` module holds the code. An `acme-http-spring-boot-starter` module (a POM with no code) depends on it, plus the libraries it configures. Third-party starters should **not** start with `spring-boot-`. That prefix is reserved for the Spring team.
 
 ```java
 @AutoConfiguration(after = RestClientAutoConfiguration.class)
@@ -117,7 +118,7 @@ public record AcmeHttpProperties(
 com.acme.http.AcmeHttpAutoConfiguration
 ```
 
-Add `spring-boot-configuration-processor` as an annotation processor so IDEs get autocomplete and documentation for `acme.http.*` (it generates `spring-configuration-metadata.json`), and `spring-boot-autoconfigure-processor` for the fast-filter metadata.
+Add `spring-boot-configuration-processor` as an annotation processor. It generates `spring-configuration-metadata.json`, so IDEs get autocomplete and docs for `acme.http.*`. Also add `spring-boot-autoconfigure-processor` for the fast-filter metadata.
 
 ### Testing it
 
@@ -160,30 +161,30 @@ class AcmeHttpAutoConfigurationTest {
 | Do | Don't |
 |---|---|
 | Make every bean overridable with `@ConditionalOnMissingBean` | Force a bean the user cannot replace |
-| Use typed, validated `@ConfigurationProperties` records | Scatter `@Value` strings |
+| Use typed, validated `@ConfigurationProperties` records | Scatter `@Value` strings around |
 | Guard on classes with `@ConditionalOnClass` | Assume optional libraries exist |
 | Offer a single `enabled` switch | Require exclusions to turn it off |
-| Use `proxyBeanMethods = false` (implied by `@AutoConfiguration`) | Rely on inter-bean method calls |
-| Keep the starter POM thin and version-aligned via a BOM | Pull in conflicting transitive versions |
-| Ship customizer interfaces (`AcmeHttpCustomizer`) | Make users copy your config to tweak one setting |
+| Use `proxyBeanMethods = false` (implied by `@AutoConfiguration`) | Rely on calls between bean methods |
+| Keep the starter POM thin and version-aligned through a BOM | Pull in conflicting transitive versions |
+| Ship customizer interfaces (`AcmeHttpCustomizer`) | Make users copy your config to change one setting |
 
 ## Production story
 
-We had about forty Spring Boot services each configuring tracing, JSON logging, the HTTP client timeouts and a `ProblemDetail` error format slightly differently. Incidents were harder to trace because half the services dropped the trace header on outbound calls. We built an internal `platform-spring-boot-starter`: an auto-configuration for a `RestClient` with sane timeouts and propagation, a logback JSON encoder, Micrometer common tags (service, region, version) via a `MeterRegistryCustomizer`, and a global exception handler, all overridable. Adopting it was a one-line dependency change plus deleting local config. Because it was versioned and backed by `ApplicationContextRunner` tests, upgrading Boot across the fleet became a single starter release followed by Renovate PRs. The one lesson learned: we initially used `@ConditionalOnBean(ObjectMapper.class)` in a user-level config, it evaluated before Jackson's auto-config and silently never matched; moving it into the auto-configuration class fixed it.
+We had about forty Spring Boot services. Each one set up tracing, JSON logging, HTTP client timeouts and a `ProblemDetail` error format a little differently. Incidents were harder to trace, because half the services dropped the trace header on outbound calls. So we built an internal `platform-spring-boot-starter`. It had an auto-configuration for a `RestClient` with sane timeouts and propagation, and a logback JSON encoder. It added Micrometer common tags (service, region, version) through a `MeterRegistryCustomizer`, and a global exception handler. Everything was overridable. Adopting it meant a one-line dependency change plus deleting local config. It was versioned and backed by `ApplicationContextRunner` tests. So upgrading Boot across the fleet became a single starter release, followed by Renovate PRs. One lesson learned: at first we used `@ConditionalOnBean(ObjectMapper.class)` in a user-level config. It was evaluated before Jackson's auto-config, so it silently never matched. Moving it into the auto-configuration class fixed it.
 
 ## Common follow-ups
 
-- **"How do I override one auto-configured bean?"** Define a bean of the same type; `@ConditionalOnMissingBean` makes Boot back off. For small tweaks prefer customizers (`Jackson2ObjectMapperBuilderCustomizer`, `RestClientCustomizer`) or properties.
-- **"Difference between `@Configuration` and `@AutoConfiguration`?"** `@AutoConfiguration` is a meta-annotated `@Configuration(proxyBeanMethods = false)` with ordering attributes, intended to be loaded from the imports file, never component-scanned.
-- **"What if my auto-config is picked up by component scanning?"** It then runs too early and conditions misbehave. Keep auto-configs in a package outside the app's scan base; Boot's `AutoConfigurationExcludeFilter` also skips classes listed in the imports file.
-- **"How does Boot know the order of property sources?"** Unrelated to auto-config: command line > env vars > profile-specific files > `application.yml` > defaults.
-- **"Does auto-configuration slow startup?"** A little; the metadata fast-filter keeps it cheap. For big gains look at lazy initialization, CDS (class data sharing) or GraalVM native images with Spring AOT, which evaluates conditions at build time.
+- **"How do I override one auto-configured bean?"** Define a bean of the same type. `@ConditionalOnMissingBean` makes Boot back off. For small tweaks, prefer customizers (`Jackson2ObjectMapperBuilderCustomizer`, `RestClientCustomizer`) or properties.
+- **"What is the difference between `@Configuration` and `@AutoConfiguration`?"** `@AutoConfiguration` is meta-annotated with `@Configuration(proxyBeanMethods = false)` and adds ordering attributes. It is meant to be loaded from the imports file, never by component scanning.
+- **"What if component scanning picks up my auto-config?"** Then it runs too early, and the conditions misbehave. Keep auto-configs in a package outside the app's scan base. Boot's `AutoConfigurationExcludeFilter` also skips classes listed in the imports file.
+- **"How does Boot know the order of property sources?"** That is unrelated to auto-config: command line > env vars > profile-specific files > `application.yml` > defaults.
+- **"Does auto-configuration slow startup?"** A little. The metadata fast-filter keeps it cheap. For big gains, look at lazy initialization, CDS (class data sharing), or GraalVM native images with Spring AOT. AOT evaluates the conditions at build time.
 
 ## Pitfalls
 
-- Using `@ConditionalOnBean` in application configuration where ordering is not guaranteed.
+- Using `@ConditionalOnBean` in application configuration, where ordering is not guaranteed.
 - Putting auto-configuration classes under the application's component-scan package.
 - Still registering auto-configurations in `spring.factories` after upgrading to Boot 3 (they are ignored).
 - Naming your starter `spring-boot-starter-xyz`.
-- Declaring a `@Bean` whose return type comes from an optional dependency without a class-level `@ConditionalOnClass` (or a nested, separately guarded configuration class).
-- Excluding auto-configurations to "fix" a problem without reading the conditions report first.
+- Declaring a `@Bean` whose return type comes from an optional dependency, without a class-level `@ConditionalOnClass` (or a nested configuration class with its own guard).
+- Excluding auto-configurations to "fix" a problem before you read the conditions report.

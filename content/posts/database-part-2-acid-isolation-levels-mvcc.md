@@ -16,15 +16,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** PostgreSQL readers never block writers (and vice versa) thanks to **MVCC** snapshots (`xmin`/`xmax` tuple versions). Pick the isolation level (`Read Committed`, `Repeatable Read`, `Serializable`) that protects your invariants.
+> **TL;DR:** In PostgreSQL, readers never block writers, and writers never block readers. This works thanks to **MVCC** snapshots (row versions tracked with `xmin`/`xmax`). Your job is to pick the isolation level (`Read Committed`, `Repeatable Read`, `Serializable`) that protects your business rules.
 
 ## SQL Isolation Levels & Read Anomalies
 
 | Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | PostgreSQL Behavior |
 | :--- | :--- | :--- | :--- | :--- |
-| **Read Committed** (Postgres default) | Prevented | Possible | Possible | Fresh snapshot per **SQL statement** |
-| **Repeatable Read** | Prevented | Prevented | Prevented (in Postgres!) | Single snapshot for entire **transaction**; fails concurrent write conflicts (`40001`) |
-| **Serializable** | Prevented | Prevented | Prevented | Serializable Snapshot Isolation (SSI); retries required on serialization error |
+| **Read Committed** (Postgres default) | Prevented | Possible | Possible | Takes a fresh snapshot for each **SQL statement** |
+| **Repeatable Read** | Prevented | Prevented | Prevented (in Postgres!) | Uses one snapshot for the whole **transaction**; fails on concurrent write conflicts (`40001`) |
+| **Serializable** | Prevented | Prevented | Prevented | Uses Serializable Snapshot Isolation (SSI); you must retry on a serialization error |
 
 ```mermaid
 flowchart LR
@@ -35,10 +35,10 @@ flowchart LR
 
 ## Inside PostgreSQL MVCC & `VACUUM`
 
-Instead of overwriting rows in place, PostgreSQL stamps each physical tuple with `xmin` (creating transaction ID) and `xmax` (deleting/updating transaction ID). An `UPDATE` marks the old tuple `xmax = current_txid` and writes a brand-new tuple!
+PostgreSQL does not overwrite rows in place. Instead, it stamps each physical row version (a tuple) with two IDs. `xmin` is the ID of the transaction that created it. `xmax` is the ID of the transaction that deleted or updated it. So an `UPDATE` does two things. It marks the old tuple with `xmax = current_txid`, and it writes a brand-new tuple!
 
-- **Why `VACUUM` matters**: Without **Autovacuum**, dead tuple versions pile up ("table bloat"), slowing sequential scans and risking transaction ID wraparound.
-- **Avoid Lost Updates in `Read Committed`**: Never read `balance` in Java, add `$10`, and `UPDATE SET balance = :newVal`. Use atomic SQL (`SET balance = balance + 10`) or `SELECT ... FOR UPDATE`!
+- **Why `VACUUM` matters**: Without **Autovacuum**, dead tuple versions pile up. We call this "table bloat". It slows down sequential scans. It also puts you at risk of transaction ID wraparound.
+- **Avoid Lost Updates in `Read Committed`**: Never read `balance` in Java, add `$10`, and then run `UPDATE SET balance = :newVal`. Two transactions can do this at the same time, and one update gets lost. Use atomic SQL (`SET balance = balance + 10`) or `SELECT ... FOR UPDATE` instead!
 
 ```sql
 BEGIN;

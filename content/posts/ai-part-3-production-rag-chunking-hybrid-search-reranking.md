@@ -15,13 +15,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Naive single-pass vector similarity misses exact error codes and product IDs. Combine **structure-aware chunking**, **Hybrid Search (BM25 + Dense Vector via RRF)**, and a **Cross-Encoder Reranker** before prompting the LLM.
+> **TL;DR:** A simple, single pass of vector similarity often misses exact error codes and product IDs. So we combine three things before we prompt the LLM: **structure-aware chunking**, **Hybrid Search (BM25 + Dense Vector via RRF)**, and a **Cross-Encoder Reranker**.
 
 ## End-to-End Production RAG Pipeline
 
-1. **Chunking with Overlap**: Split documents along semantic boundaries (headings/paragraphs, e.g., 300–600 tokens with 10–15% overlap) and attach source metadata (`doc_id`, `section`, `acl_tenant_id`).
-2. **Hybrid Retrieval (`BM25 + HNSW Vector`)**: Dense embeddings capture synonyms; BM25 lexical search nails exact acronyms (`HTTP 429`, `ERR_CONNECTION_REFUSED`, SKU IDs). Merge both ranked lists via **Reciprocal Rank Fusion (RRF)**.
-3. **Two-Stage Reranking**: Retrieve top-50 fast via hybrid search, then run a slower, much more accurate **Cross-Encoder reranker** (e.g., BGE-Reranker) to pick the best top-5 chunks for the LLM context.
+1. **Chunking with Overlap**: Split documents at natural boundaries, like headings and paragraphs. A good size is 300 to 600 tokens, with 10 to 15% overlap between chunks. Attach source metadata to each chunk (`doc_id`, `section`, `acl_tenant_id`).
+2. **Hybrid Retrieval (`BM25 + HNSW Vector`)**: Dense embeddings are good at synonyms. BM25 keyword search is good at exact terms and acronyms (`HTTP 429`, `ERR_CONNECTION_REFUSED`, SKU IDs). You get two ranked lists, and you merge them with **Reciprocal Rank Fusion (RRF)**.
+3. **Two-Stage Reranking**: First, get the top 50 results quickly with hybrid search. Then run a **Cross-Encoder reranker** (for example, BGE-Reranker). It is slower but much more accurate. It picks the best 5 chunks for the LLM context.
 
 ```mermaid
 flowchart LR
@@ -42,7 +42,7 @@ CREATE INDEX idx_chunks_fts  ON doc_chunks USING gin (to_tsvector('english', con
 
 ## Key Pitfalls & Takeaways
 
-- **Enforce Tenant ACLs *inside* retrieval queries** (`WHERE tenant_id = $1`), never after generation!
+- **Enforce Tenant ACLs *inside* retrieval queries** (`WHERE tenant_id = $1`). Never filter after generation. By then, the model has already seen data that the user should not see.
 
 ## Recommended Sources
 

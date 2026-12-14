@@ -6,36 +6,36 @@ difficulty: medium
 tags: [immutability, records, design, thread-safety, value-objects, java-memory-model]
 order: 30
 spokenAnswer: >-
-  An immutable class is one whose observable state cannot change after construction. To get there I make every field
-  private and final and set it once in the constructor, I provide no setters, I make the class final or give it a
-  private constructor with factory methods so a subclass cannot add mutable state, and I make defensive copies of
-  mutable inputs and never hand out references to my internal mutable objects. I also avoid leaking this from the
-  constructor. The payoff is big: immutable objects are thread-safe without locks because the Java Memory Model
-  guarantees that final fields are visible once the constructor finishes, they can be shared and cached freely, and
-  they make reliable hash map keys. Records, final since Java 16, are the language feature for this. A record gives
-  me private final fields, a canonical constructor, accessors, and equals, hashCode and toString from the components,
-  and I can validate and normalize inside a compact constructor. The catch is that records are only shallowly
-  immutable, so I copy collections with List.copyOf. I use records for DTOs, value objects, events, query results and
-  composite keys, and I combine them with sealed interfaces for algebraic data types. I do not use them for JPA
-  entities, which need a no-arg constructor, proxies and mutable state.
+  An immutable class is one whose visible state can't change after construction. To get there, I make every field
+  private and final and set it once in the constructor. I give no setters. I make the class final, or give it a private
+  constructor with factory methods, so a subclass can't add mutable state. I make defensive copies of mutable inputs,
+  and I never hand out references to my internal mutable objects. I also avoid leaking this from the constructor. The
+  payoff is big. Immutable objects are thread-safe without locks, because the Java Memory Model guarantees that final
+  fields are visible once the constructor finishes. You can share and cache them freely, and they make reliable hash map
+  keys. Records, final since Java 16, are the language feature for this. A record gives me private final fields, a
+  canonical constructor, accessors, and equals, hashCode and toString from the components. I can validate and normalize
+  inside a compact constructor. The catch is that records are only shallowly immutable. So I copy collections with List
+  dot copyOf. I use records for DTOs, value objects, events, query results and composite keys. I combine them with
+  sealed interfaces for algebraic data types. I don't use them for JPA entities, which need a no arg constructor,
+  proxies and mutable state.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Immutability is a **design decision that removes whole classes of bugs**: race conditions, aliasing, broken hash keys, defensive locking. In Java you get it by `final` fields + no mutators + no subclass loopholes + defensive copies. Records (Java 16+) make it the cheap default for data carriers, but they are **shallow**: you still own the deep-immutability of collection and array components.
+Immutability is a **design decision that removes whole classes of bugs**: race conditions, aliasing, broken hash keys, and defensive locking. In Java, you get it with `final` fields, no mutators, no subclass loopholes, and defensive copies. Records (Java 16+) make it the cheap default for data carriers. But they are **shallow**. You still have to make collection and array components deeply immutable yourself.
 
 ## The checklist
 
 | Rule | Why | Common slip |
 |---|---|---|
-| All fields `private final` | Assigned once; JMM final-field visibility guarantee | Non-final field "that we never change" |
-| No setters or mutating methods | State fixed after construction | A `reset()` added later for tests |
-| Class `final` (or private ctor + factories) | Subclass cannot override accessors or add mutable state | Open class in a public library |
-| Defensive copy of mutable inputs | Caller cannot mutate your internals after passing them | Storing the caller's `ArrayList` directly |
-| No mutable internals escaping | Callers cannot mutate via getters | Returning the internal `Date` or array |
-| Don't leak `this` in constructor | Others could see a half-built object | Registering a listener in the constructor |
+| All fields `private final` | Set once; JMM final-field visibility guarantee | A non-final field "that we never change" |
+| No setters or mutating methods | State is fixed after construction | A `reset()` added later for tests |
+| Class `final` (or private ctor + factories) | A subclass can't override accessors or add mutable state | An open class in a public library |
+| Defensive copy of mutable inputs | The caller can't change your internals after passing them in | Storing the caller's `ArrayList` directly |
+| No mutable internals escaping | Callers can't change state through getters | Returning the internal `Date` or array |
+| Don't leak `this` in the constructor | Others could see a half-built object | Registering a listener in the constructor |
 | Use immutable field types | `Instant`, `LocalDate`, `BigDecimal`, `String` | `java.util.Date`, `Calendar` |
 
 ## A hand-written immutable class
@@ -65,7 +65,7 @@ public final class Shipment {
 }
 ```
 
-Note `List.copyOf` vs `Collections.unmodifiableList`: the latter is a **view**; if the caller still holds the original list and mutates it, your object changes. `List.copyOf` makes a real copy (and returns the same instance if it is already an immutable list, so it is cheap to call repeatedly).
+Look at `List.copyOf` vs `Collections.unmodifiableList`. The second one is a **view**. If the caller still holds the original list and changes it, your object changes too. `List.copyOf` makes a real copy. And if the list is already immutable, it returns the same instance. So it is cheap to call again and again.
 
 ## Why immutable objects are thread-safe: the JMM part
 
@@ -81,9 +81,9 @@ sequenceDiagram
     H-->>R: guaranteed to see amount=10, currency=EUR
 ```
 
-JLS 17.5 gives final fields a special guarantee: if `this` does not escape during construction, any thread that sees a reference to the object sees the correctly initialized values of its final fields **and** everything reachable through them as of the end of the constructor, without `volatile` or locks. Non-final fields have no such guarantee under a data race: a reader could see the reference but default values (`null`, 0). That is why immutable objects are safe to publish through caches, static fields or messages.
+JLS 17.5 gives final fields a special guarantee. Assume `this` does not escape during construction. Then any thread that sees a reference to the object also sees the correct values of its final fields. It **also** sees everything reachable through them, as of the end of the constructor. No `volatile` or locks needed. Non-final fields have no such guarantee under a data race. A reader could see the reference but still read default values (`null`, 0). That is why immutable objects are safe to publish through caches, static fields, or messages.
 
-Immutability does not make *compound* operations atomic. Replacing an immutable snapshot still needs a `volatile` field or `AtomicReference`:
+Immutability does not make *compound* operations atomic. To replace an immutable snapshot, you still need a `volatile` field or an `AtomicReference`:
 
 ```java
 private final AtomicReference<Config> config = new AtomicReference<>(Config.defaults());
@@ -118,14 +118,14 @@ public record Order(String id, List<OrderLine> lines) {
 }
 ```
 
-What a record gives you:
+Here is what a record gives you:
 
-- `private final` field per component, public accessor `amount()` (no `get` prefix).
-- Canonical constructor; the compact form lets you validate and reassign parameters before the implicit field assignment.
-- `equals`/`hashCode`/`toString` derived from all components.
-- Implicitly `final`, extends `java.lang.Record`, cannot declare extra instance fields.
-- Can implement interfaces, have static fields and methods, nested types, and custom methods.
-- Special serialization: deserialization always goes through the canonical constructor, so validation cannot be bypassed (unlike classic `Serializable` classes).
+- A `private final` field for each component, and a public accessor like `amount()` (no `get` prefix).
+- A canonical constructor. The compact form lets you validate and reassign parameters before the implicit field assignment.
+- `equals`/`hashCode`/`toString` built from all components.
+- It is implicitly `final`, extends `java.lang.Record`, and can't declare extra instance fields.
+- It can implement interfaces and have static fields and methods, nested types, and custom methods.
+- Special serialization: deserialization always goes through the canonical constructor. So nobody can bypass validation (unlike classic `Serializable` classes).
 
 ### Records + sealed interfaces = algebraic data types
 
@@ -144,42 +144,42 @@ String describe(PaymentResult r) {
 }
 ```
 
-Add a new variant and every non-exhaustive switch fails to compile: a strong safety net for domain modelling.
+Add a new variant, and every switch that no longer covers all cases fails to compile. That is a strong safety net for domain modeling.
 
 ## Where records fit (and where not)
 
 | Good fit | Poor fit | Why |
 |---|---|---|
-| REST DTOs (Jackson 2.12+ supports records) | JPA entities | Need no-arg ctor, mutable state, lazy proxies (subclassing) |
-| Kafka / domain events | Builders with many optional fields | Canonical ctor with 15 params is unreadable; add a builder or use a class |
-| Value objects (`Money`, `EmailAddress`) | Types needing inheritance | Records are final and cannot extend classes |
-| Composite map keys, `groupingBy` keys | Objects with identity and lifecycle | Equality is by value, not identity |
+| REST DTOs (Jackson 2.12+ supports records) | JPA entities | Entities need a no-arg ctor, mutable state, and lazy proxies (subclassing) |
+| Kafka / domain events | Builders with many optional fields | A canonical ctor with 15 params is hard to read; add a builder or use a class |
+| Value objects (`Money`, `EmailAddress`) | Types that need inheritance | Records are final and can't extend classes |
+| Composite map keys, `groupingBy` keys | Objects with identity and a lifecycle | Equality is by value, not identity |
 | Spring `@ConfigurationProperties` (constructor binding) | Classes with derived cached fields | Extra instance fields are not allowed |
 | JPA projections / `@Embeddable` (Hibernate 6.2+) | Large arrays as components | Arrays compare by reference in equals |
 
 ## Costs and how to manage them
 
-- **Allocation**: every change creates a new object. Young-generation allocation is a pointer bump and short-lived objects die cheaply, and escape analysis can eliminate some allocations entirely. It matters only in very hot loops; measure.
-- **Deep copies of big collections**: use persistent data structures (Vavr, PCollections) or design so that big collections are built once.
-- **Ergonomics**: withers are verbose; derived record creation (`with` expressions) is a proposed future Java feature, not available yet in Java 21.
+- **Allocation**: every change creates a new object. But young-generation allocation is just a pointer bump, and short-lived objects die cheaply. Escape analysis can even remove some allocations completely. It only matters in very hot loops, so measure first.
+- **Deep copies of big collections**: use persistent data structures (Vavr, PCollections). Or design your code so big collections are built once.
+- **Ergonomics**: withers are verbose. Derived record creation (`with` expressions) is a proposed future Java feature. It is not available yet in Java 21.
 
 ## Production story
 
-A configuration object for feature flags was a mutable singleton. A refresh thread updated fields one by one while request threads read them. Occasionally a request saw the new `enabled=true` with the old `rolloutPercent=0`, a torn state that never existed in the config server, causing a brief 100% rollout of a feature. We turned the config into a record with `List.copyOf`/`Map.copyOf` for nested collections and swapped it atomically through a `volatile` reference. Readers now always see a consistent snapshot, without any locks on the hot path.
+A configuration object for feature flags was a mutable singleton. A refresh thread updated its fields one by one while request threads read them. Sometimes a request saw the new `enabled=true` together with the old `rolloutPercent=0`. That torn state never existed in the config server. It caused a brief 100% rollout of a feature. We turned the config into a record, with `List.copyOf`/`Map.copyOf` for nested collections. Then we swapped it atomically through a `volatile` reference. Now readers always see a consistent snapshot, with no locks on the hot path.
 
 ## Common follow-ups
 
-- **"Is `String` immutable?"** Yes, and it caches its hash in a non-final field. That is a benign data race: any thread computing it gets the same value. Effectively immutable is fine when the mutation is idempotent and invisible.
-- **"Can reflection break immutability?"** Plain reflection can modify `final` instance fields of normal classes with `setAccessible(true)`, but not of records or hidden classes; JDK modules also block deep reflection into `java.*` by default.
-- **"Records and Lombok `@Value`?"** Very similar outcome; records are language-level, work with pattern matching and have safer serialization. Lombok remains useful for builders.
-- **"Records and JSON?"** Jackson maps components through the canonical constructor; with Spring Boot 3 it works out of the box.
-- **"Unmodifiable vs immutable?"** Unmodifiable means *you* cannot change it through this reference; immutable means *nobody* can change it.
+- **"Is `String` immutable?"** Yes. It caches its hash in a non-final field. That is a harmless data race, because any thread that computes it gets the same value. "Effectively immutable" is fine when the change is idempotent and invisible.
+- **"Can reflection break immutability?"** Plain reflection with `setAccessible(true)` can change `final` instance fields of normal classes. It can't do that for records or hidden classes. JDK modules also block deep reflection into `java.*` by default.
+- **"Records and Lombok `@Value`?"** The result is very similar. Records are part of the language, work with pattern matching, and have safer serialization. Lombok is still useful for builders.
+- **"Records and JSON?"** Jackson maps components through the canonical constructor. With Spring Boot 3, it works out of the box.
+- **"Unmodifiable vs immutable?"** Unmodifiable means *you* can't change it through this reference. Immutable means *nobody* can change it.
 
 ## Pitfalls
 
-- Records holding `List`/arrays/`Date` without copying.
+- Records that hold a `List`, an array, or a `Date` without copying it.
 - Using `Collections.unmodifiableList(callerList)` as if it were a copy.
-- Overriding a record accessor to return something different from the field, which breaks the `equals`/deconstruction expectations.
+- Overriding a record accessor to return something different from the field. That breaks what `equals` and deconstruction expect.
 - Doing heavy work or I/O in compact constructors.
 - Records as JPA entities.
-- Forgetting that immutable does not mean the reference holding it is safely published; use `final`, `volatile` or a concurrent structure.
+- Forgetting that an immutable object still needs a safely published reference. Use `final`, `volatile`, or a concurrent structure.

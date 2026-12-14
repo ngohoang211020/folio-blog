@@ -17,7 +17,7 @@ updatedAt: '2026-12-04T09:32:23.189Z'
 
 ## Overview
 
-Read about various happenings with Baseline during August 2026.
+This digest covers what happened with Baseline during August 2026. Open the full post to see all the updates.
 
 ## Key Metadata
 
@@ -27,7 +27,7 @@ Read about various happenings with Baseline during August 2026.
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your key architecture lessons and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

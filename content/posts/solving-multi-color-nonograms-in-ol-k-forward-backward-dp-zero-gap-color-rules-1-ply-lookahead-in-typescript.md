@@ -3,8 +3,8 @@ title: >-
   Solving Multi-Color Nonograms in O(L K): Forward-Backward DP, Zero-Gap Color
   Rules & 1-Ply Lookahead in TypeScript
 excerpt: >-
-  Most Nonogram solvers you find online handle monochrome puzzles by enumerating
-  candidate line...
+  Most Nonogram solvers online only handle one-color puzzles, and they do it by
+  listing every possible line...
 category: algorithms
 tags:
   - radar
@@ -26,7 +26,7 @@ updatedAt: '2026-12-04T12:11:45.748Z'
 
 ## Overview
 
-Most Nonogram solvers you find online handle monochrome puzzles by enumerating candidate line...
+Most Nonogram solvers you find online only handle monochrome (one-color) puzzles. They work by listing every candidate line... The summary stops here, so read the full article for the details.
 
 ## Key Metadata
 
@@ -36,7 +36,7 @@ Most Nonogram solvers you find online handle monochrome puzzles by enumerating c
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

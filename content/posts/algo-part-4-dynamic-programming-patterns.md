@@ -15,14 +15,14 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Dynamic Programming applies whenever a problem has **overlapping subproblems** and **optimal substructure**. Define the state `dp[...]`, the recurrence transition, and base cases before writing a single loop.
+> **TL;DR:** You can use Dynamic Programming when a problem has **overlapping subproblems** and **optimal substructure**. Before you write a single loop, define three things: the state `dp[...]`, the recurrence (how one state builds on others), and the base cases.
 
 ## Top-Down Memoization vs Bottom-Up Tabulation
 
-Every DP problem boils down to 3 questions:
-1. **State**: What variables uniquely identify a subproblem? (e.g., `dp[i]` = min coins for amount `i`).
-2. **Recurrence**: How does `dp[state]` transition from smaller states?
-3. **Loop Direction**: In **0/1 Knapsack** (use each item at most once) iterate capacity **backwards** (`w = W..item`); in **Unbounded Knapsack** (*Coin Change*) iterate **forwards** (`w = item..W`).
+Every DP problem comes down to 3 questions:
+1. **State**: Which variables uniquely describe a subproblem? For example, `dp[i]` = the minimum number of coins for amount `i`.
+2. **Recurrence**: How do you get `dp[state]` from smaller states?
+3. **Loop Direction**: In **0/1 Knapsack**, you can use each item at most once. So you loop over capacity **backwards** (`w = W..item`). In **Unbounded Knapsack** (*Coin Change*), you can reuse items. So you loop **forwards** (`w = item..W`).
 
 ```mermaid
 flowchart LR
@@ -33,9 +33,11 @@ flowchart LR
 
 ## Core DP Pattern Matrix
 
+Most DP problems fit one of these patterns.
+
 | Pattern | Typical State | Time / Space | Representative LeetCode |
 | :--- | :--- | :--- | :--- |
-| **1D Linear DP** | `dp[i]` | $O(n)$ / $O(1)$ compressed | *Climbing Stairs*, *House Robber*, *Decode Ways* |
+| **1D Linear DP** | `dp[i]` | $O(n)$ / $O(1)$ after compression | *Climbing Stairs*, *House Robber*, *Decode Ways* |
 | **Unbounded Knapsack** | `dp[amount]` | $O(n \cdot A)$ / $O(A)$ | *Coin Change*, *Coin Change II* |
 | **0/1 Knapsack** | `dp[i][sum]` | $O(n \cdot S)$ / $O(S)$ | *Partition Equal Subset Sum*, *Target Sum* |
 | **2D String / Grid DP** | `dp[i][j]` | $O(m \cdot n)$ | *Unique Paths*, *Longest Common Subsequence*, *Edit Distance* |
@@ -63,8 +65,8 @@ public int coinChange(int[] coins, int amount) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Initializing `dp` with `Integer.MAX_VALUE` and adding `+ 1` causes integer overflow to `Integer.MIN_VALUE`; use `amount + 1` as sentinel infinity.
-- **LeetCode / NeetCode Classics:** *House Robber*, *Coin Change*, *Partition Equal Subset Sum*, *Longest Common Subsequence*, *Edit Distance*, *Longest Increasing Subsequence*.
+- **Pitfall:** Don't fill `dp` with `Integer.MAX_VALUE`. When you add `+ 1` to it, the value overflows and becomes `Integer.MIN_VALUE`. Use `amount + 1` as your "infinity" value instead.
+- **LeetCode / NeetCode Classics to practice:** *House Robber*, *Coin Change*, *Partition Equal Subset Sum*, *Longest Common Subsequence*, *Edit Distance*, *Longest Increasing Subsequence*.
 
 ## Recommended Sources
 

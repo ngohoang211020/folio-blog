@@ -1,9 +1,9 @@
 ---
 title: How Bee implemented Zero Operator Access for personal AI on AWS
 excerpt: >-
-  Bee, an Amazon company, built a personal AI wearable with no mechanism for
-  operators (Bee engineers, other Amazon employees, or AWS infrastructure
-  operators) to access customer dat
+  Bee, an Amazon company, built a personal AI wearable where no operator can
+  get to customer data. Not Bee engineers, not other Amazon employees, and not
+  AWS infrastructure operators.
 category: infra
 tags:
   - radar
@@ -22,7 +22,7 @@ updatedAt: '2026-12-04T08:37:55.747Z'
 
 ## Overview
 
-Bee, an Amazon company, built a personal AI wearable with no mechanism for operators (Bee engineers, other Amazon employees, or AWS infrastructure operators) to access customer data. Learn how Bee uses Amazon EC2 instance attestation and the AWS Nitro System to achieve Zero Operator Access (ZOA).
+Bee is an Amazon company. It built a personal AI wearable. Here's the key part: there is no way for operators to access customer data. That covers Bee engineers, other Amazon employees, and AWS infrastructure operators. The article shows how Bee uses Amazon EC2 instance attestation and the AWS Nitro System to reach Zero Operator Access (ZOA).
 
 ## Key Metadata
 
@@ -32,7 +32,7 @@ Bee, an Amazon company, built a personal AI wearable with no mechanism for opera
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

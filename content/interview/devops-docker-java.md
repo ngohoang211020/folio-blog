@@ -6,25 +6,25 @@ difficulty: easy
 tags: [docker, containers, jvm, spring-boot, buildpacks, security, kubernetes]
 order: 10
 spokenAnswer: >-
-  I use a multi-stage build. The first stage uses a full JDK image to run Maven or Gradle and produce the jar, with
-  dependency resolution in its own step so the cache survives code changes. The final stage copies only what is needed
-  into a small runtime image, like an Eclipse Temurin JRE or a distroless Java image, so there is no compiler, no
-  build tool and fewer packages for attackers or CVE scanners to find. Spring Boot's layered jar support lets me
-  extract dependencies, the loader, snapshot dependencies and my application code into separate Docker layers, so a
-  code change only rebuilds and pushes a few hundred kilobytes instead of the whole dependency layer. The container
-  runs as a non-root user, uses the exec form of ENTRYPOINT so the JVM is PID 1 and receives SIGTERM for graceful
-  shutdown, and sizes memory with MaxRAMPercentage instead of a fixed Xmx so it follows the container limit. I pin
-  the base image by version or digest, scan the image for CVEs in CI, and never bake secrets into the image; they come
-  from the orchestrator at runtime. For health I rely on Spring Boot Actuator liveness and readiness endpoints wired
-  into Kubernetes probes. If the team does not want to maintain a Dockerfile, Cloud Native Buildpacks with
-  spring-boot build-image do most of this automatically, including layering and memory calculation.
+  I use a multi-stage build. The first stage uses a full JDK image to run Maven or Gradle and produce the jar.
+  Dependency resolution runs in its own step, so the cache survives code changes. The final stage copies only what is
+  needed into a small runtime image, like an Eclipse Temurin JRE or a distroless Java image. So there is no compiler,
+  no build tool, and fewer packages for attackers or CVE scanners to find. Spring Boot's layered jar support lets me
+  put dependencies, the loader, snapshot dependencies, and my app code into separate Docker layers. So a code change
+  only rebuilds and pushes a few hundred kilobytes, not the whole dependency layer. The container runs as a non-root
+  user. It uses the exec form of ENTRYPOINT, so the JVM is PID 1 and gets SIGTERM for a graceful shutdown. It sizes
+  memory with MaxRAMPercentage instead of a fixed Xmx, so it follows the container limit. I pin the base image by
+  version or digest. I scan the image for CVEs in CI. And I never bake secrets into the image. They come from the
+  orchestrator at runtime. For health, I use the Spring Boot Actuator liveness and readiness endpoints, wired into
+  Kubernetes probes. If the team does not want to maintain a Dockerfile, Cloud Native Buildpacks with spring boot
+  build image do most of this for you, including layering and memory calculation.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A production image is **small, layered, reproducible, non-root, signal-aware, memory-aware and scanned**. Concretely: multi-stage build, JRE or distroless runtime, Spring Boot layered jar extraction, exec-form entrypoint, `MaxRAMPercentage`, pinned base images, CVE scanning in CI, no secrets inside, plus graceful shutdown and Actuator probes. Buildpacks are a solid alternative to a hand-written Dockerfile.
+A production image is **small, layered, reproducible, non-root, signal-aware, memory-aware, and scanned**. In practice, that means: a multi-stage build, a JRE or distroless runtime, Spring Boot layered jar extraction, an exec-form entrypoint, `MaxRAMPercentage`, pinned base images, CVE scanning in CI, and no secrets inside. Add graceful shutdown and Actuator probes on top. Buildpacks are a solid alternative to a hand-written Dockerfile.
 
 ## The Dockerfile
 
@@ -63,12 +63,12 @@ EXPOSE 8080
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
 ```
 
-Notes on details:
+A few details:
 
-- `-Djarmode=tools ... extract --layers --launcher` is the Spring Boot 3.3+ syntax. Older 3.x used `-Djarmode=layertools -jar app.jar extract`. Without `--launcher` you get a plain extracted layout started with `java -jar app.jar`, which also works with CDS.
-- `org.springframework.boot.loader.launch.JarLauncher` is the Spring Boot 3.2+ class name (it moved from `org.springframework.boot.loader.JarLauncher`).
-- Cache mounts (`RUN --mount=type=cache`) need BuildKit, which is the default in modern Docker.
-- Run tests in the CI pipeline before the image build, or in a separate stage, not silently skipped forever.
+- `-Djarmode=tools ... extract --layers --launcher` is the Spring Boot 3.3+ syntax. Older 3.x versions used `-Djarmode=layertools -jar app.jar extract`. Without `--launcher`, you get a plain extracted layout that you start with `java -jar app.jar`. That layout also works with CDS.
+- `org.springframework.boot.loader.launch.JarLauncher` is the class name since Spring Boot 3.2. It moved from `org.springframework.boot.loader.JarLauncher`.
+- Cache mounts (`RUN --mount=type=cache`) need BuildKit. BuildKit is the default in modern Docker.
+- Run the tests in the CI pipeline before the image build, or in a separate stage. Don't just skip them forever without anyone noticing.
 
 ## Why layers matter
 
@@ -84,7 +84,7 @@ flowchart TB
     B --> D --> L --> S --> A
 ```
 
-Docker caches and registries deduplicate by layer digest. With a fat jar copied as one layer, every commit produces a new 100+ MB layer to build, push, store and pull on every node. With layered extraction, a typical commit changes only the top layer, so pushes and node pulls take seconds and registry storage stays flat.
+Docker caches and registries deduplicate by layer digest. Now say you copy a fat jar as one layer. Then every commit makes a new 100+ MB layer. You must build it, push it, store it, and pull it on every node. With layered extraction, a typical commit changes only the top layer. So pushes and node pulls take seconds, and registry storage stays flat.
 
 ## Runtime concerns, one by one
 
@@ -95,7 +95,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]      # exec form: java is PID 1, receives
 ENTRYPOINT java -jar app.jar                 # shell form: /bin/sh is PID 1, may not forward SIGTERM
 ```
 
-With shell form, Kubernetes' SIGTERM goes to the shell; after `terminationGracePeriodSeconds` (30 s default) the pod gets SIGKILL and in-flight requests are cut. If you need a wrapper script, end it with `exec java ...`. Add Spring's graceful shutdown:
+With the shell form, the SIGTERM from Kubernetes goes to the shell. After `terminationGracePeriodSeconds` (30 s by default), the pod gets SIGKILL, and in-flight requests are cut off. If you need a wrapper script, end it with `exec java ...`. Then add Spring's graceful shutdown:
 
 ```yaml
 server:
@@ -123,29 +123,29 @@ sequenceDiagram
     Note over K,P: SIGKILL only if still alive after terminationGracePeriodSeconds
 ```
 
-Because endpoint removal and SIGTERM happen in parallel, a short `preStop` sleep (5-10 s) avoids requests arriving at a pod that is already shutting down.
+Endpoint removal and SIGTERM happen at the same time. So add a short `preStop` sleep (5-10 s). It stops requests from arriving at a pod that is already shutting down.
 
 ### Memory and CPU
 
-- The JVM is container-aware (cgroup v1 and v2 since JDK 15 / 11.0.16 / 8u372). Default max heap is only 25% of the limit; set `MaxRAMPercentage` (70-75%) or explicit `-Xmx`.
-- Leave room for metaspace, thread stacks, direct buffers, code cache: never set heap equal to the container limit.
-- `ExitOnOutOfMemoryError` makes the pod restart cleanly rather than limp along in a broken state.
-- CPU limits below 2 cores make the JVM choose Serial GC and a tiny common pool; set the GC explicitly and consider `-XX:ActiveProcessorCount` if limits and requests differ.
+- The JVM is container-aware (cgroup v1 and v2 since JDK 15 / 11.0.16 / 8u372). But the default max heap is only 25% of the limit. Set `MaxRAMPercentage` (70-75%) or an explicit `-Xmx`.
+- Leave room for metaspace, thread stacks, direct buffers, and the code cache. Never set the heap equal to the container limit.
+- `ExitOnOutOfMemoryError` makes the pod restart cleanly, instead of limping along in a broken state.
+- With CPU limits below 2 cores, the JVM picks Serial GC and a tiny common pool. Set the GC explicitly. And consider `-XX:ActiveProcessorCount` if limits and requests differ.
 
 ### Security
 
 | Practice | Why | How |
 |---|---|---|
-| Non-root user | Container escape or RCE gets fewer privileges | `USER 1001`, Kubernetes `runAsNonRoot: true` |
-| Read-only root FS | Attackers cannot drop binaries | `readOnlyRootFilesystem: true`, mount `/tmp` as `emptyDir` |
-| Minimal base (JRE, distroless, or jlink custom runtime) | Fewer packages = fewer CVEs | `gcr.io/distroless/java21-debian12`, or `jlink --add-modules ...` |
-| Pinned versions / digests | Reproducible builds, no surprise updates | `image@sha256:...`, Renovate/Dependabot to bump |
-| CVE scanning | Catch vulnerable OS packages and jars | Trivy or Grype in CI, fail on high/critical with a fix available |
-| No secrets in image | Layers are forever; anyone with pull access can read them | env vars or mounted secrets from Vault / Kubernetes Secrets at runtime; BuildKit `--mount=type=secret` for build-time tokens |
-| SBOM and signing | Supply-chain traceability | `syft`, `cosign sign`, CycloneDX Maven plugin |
-| `.dockerignore` | Keep `.git`, `target/`, local `.env` out of the context | explicit ignore list |
+| Non-root user | a container escape or RCE gets fewer privileges | `USER 1001`, Kubernetes `runAsNonRoot: true` |
+| Read-only root FS | attackers cannot drop binaries | `readOnlyRootFilesystem: true`, mount `/tmp` as `emptyDir` |
+| Minimal base (JRE, distroless, or a jlink custom runtime) | fewer packages = fewer CVEs | `gcr.io/distroless/java21-debian12`, or `jlink --add-modules ...` |
+| Pinned versions / digests | reproducible builds, no surprise updates | `image@sha256:...`, with Renovate/Dependabot to bump them |
+| CVE scanning | catch vulnerable OS packages and jars | Trivy or Grype in CI, fail on high/critical when a fix exists |
+| No secrets in the image | layers live forever; anyone with pull access can read them | env vars or mounted secrets from Vault / Kubernetes Secrets at runtime; BuildKit `--mount=type=secret` for build-time tokens |
+| SBOM and signing | supply-chain traceability | `syft`, `cosign sign`, CycloneDX Maven plugin |
+| `.dockerignore` | keep `.git`, `target/`, and local `.env` out of the build context | an explicit ignore list |
 
-Trade-off of distroless: no shell, so `kubectl exec` debugging needs `kubectl debug` with an ephemeral container. Many teams use a JRE image on Ubuntu for that reason and accept a slightly larger attack surface.
+The trade-off of distroless: there is no shell. So for debugging, `kubectl exec` won't help, and you need `kubectl debug` with an ephemeral container. For that reason, many teams use a JRE image on Ubuntu and accept a slightly larger attack surface.
 
 ## Alternative: Buildpacks
 
@@ -153,43 +153,43 @@ Trade-off of distroless: no shell, so `kubectl exec` debugging needs `kubectl de
 ./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=registry.example.com/orders:1.4.2
 ```
 
-Paketo buildpacks produce a layered, non-root image with a **memory calculator** that sets `-Xmx`, metaspace, thread stack and direct memory from the container limit at startup, plus optional CDS and native image support.
+Paketo buildpacks produce a layered, non-root image. It comes with a **memory calculator**. At startup, it sets `-Xmx`, metaspace, thread stack, and direct memory from the container limit. You also get optional CDS and native image support.
 
 | | Hand-written Dockerfile | Buildpacks |
 |---|---|---|
 | Control | full | opinionated, configurable via env |
-| Effort | you maintain best practices | platform team maintains builder |
-| Base image patching | rebuild per app | `rebase` swaps the OS layer without rebuilding |
-| Learning curve | Docker knowledge | low |
+| Effort | you maintain the best practices | the platform team maintains the builder |
+| Base image patching | rebuild each app | `rebase` swaps the OS layer without a rebuild |
+| Learning curve | needs Docker knowledge | low |
 | Exotic needs (native libs, custom agents) | easy | possible via extra buildpacks |
 
 ## Startup and size options
 
 | Option | Image size | Startup | Trade-off |
 |---|---|---|---|
-| JRE image + layered jar | ~200-300 MB | seconds | default, simplest |
-| `jlink` custom runtime | ~100-150 MB | seconds | must list modules (`jdeps` helps) |
-| CDS / AOT cache baked into image | + archive size | noticeably faster | training run during build, same JDK at runtime |
+| JRE image + layered jar | ~200-300 MB | seconds | the default, and the simplest |
+| `jlink` custom runtime | ~100-150 MB | seconds | you must list the modules (`jdeps` helps) |
+| CDS / AOT cache baked into the image | + archive size | noticeably faster | needs a training run during the build, and the same JDK at runtime |
 | GraalVM native image | ~70-150 MB | tens of ms | long builds, reflection config, lower peak throughput |
 
 ## Production story
 
-A team's CI built a 380 MB fat-jar image on `openjdk:17` (a deprecated, unpinned tag) for every commit. Deploys across 40 nodes took several minutes because each node pulled a new 150 MB layer, and a security audit flagged hundreds of OS CVEs from the full JDK image. They also had shell-form `ENTRYPOINT`, so every rollout cut ~1% of requests mid-flight. Switching to a multi-stage build with `eclipse-temurin:21-jre`, layered extraction, a pinned digest bumped by Renovate, exec-form entrypoint, graceful shutdown and a `preStop` sleep reduced per-commit pushed data to under 1 MB, cut deploy time by about two thirds, removed the error spike during rollouts, and dropped critical CVEs to zero.
+A team's CI built a 380 MB fat-jar image on `openjdk:17` for every commit. That tag was deprecated and unpinned. Deploys across 40 nodes took several minutes, because each node pulled a new 150 MB layer. A security audit flagged hundreds of OS CVEs from the full JDK image. They also used a shell-form `ENTRYPOINT`, so every rollout cut off ~1% of requests mid-flight. Here is what they changed. A multi-stage build with `eclipse-temurin:21-jre`. Layered extraction. A pinned digest that Renovate bumps. An exec-form entrypoint. Graceful shutdown and a `preStop` sleep. The results: pushed data per commit fell to under 1 MB. Deploy time dropped by about two thirds. The error spike during rollouts went away. And critical CVEs dropped to zero.
 
 ## Common follow-ups
 
-- **"Alpine images?"** Alpine uses musl libc; Temurin ships Alpine builds, but some native libraries and profilers behave differently. Smaller is not always worth the debugging cost.
-- **"How do you pass JVM options?"** `JAVA_TOOL_OPTIONS` (picked up by the JVM automatically and logged), or `JDK_JAVA_OPTIONS` for the `java` launcher only. Avoid baking environment-specific values into the image.
-- **"Should the image run tests?"** CI should; the Dockerfile should build an artifact that already passed. Testcontainers-based tests need Docker access that build stages usually lack.
-- **"Jib?"** Google's Jib builds layered images from Maven/Gradle without a Docker daemon, a good option for CI without Docker-in-Docker.
-- **"How do you debug inside distroless?"** `kubectl debug -it <pod> --image=eclipse-temurin:21-jdk --target=app` and run `jcmd` against the shared process namespace.
+- **"Alpine images?"** Alpine uses musl libc. Temurin ships Alpine builds, but some native libraries and profilers behave differently. Smaller is not always worth the debugging cost.
+- **"How do you pass JVM options?"** Use `JAVA_TOOL_OPTIONS`, which the JVM picks up automatically and logs. Or use `JDK_JAVA_OPTIONS`, which only the `java` launcher reads. Avoid baking environment-specific values into the image.
+- **"Should the image run tests?"** CI should. The Dockerfile should build an artifact that already passed. Testcontainers-based tests need Docker access, which build stages usually don't have.
+- **"Jib?"** Google's Jib builds layered images from Maven/Gradle without a Docker daemon. It is a good option for CI without Docker-in-Docker.
+- **"How do you debug inside distroless?"** Run `kubectl debug -it <pod> --image=eclipse-temurin:21-jdk --target=app`. Then run `jcmd` against the shared process namespace.
 
 ## Pitfalls
 
-- Single-stage build shipping Maven, the JDK and source code.
+- A single-stage build that ships Maven, the JDK, and the source code.
 - Copying the fat jar as one layer.
-- Shell-form entrypoint without `exec`.
-- `-Xmx` equal to the container memory limit, or no memory setting at all (25% default).
-- `latest` tags and unpinned bases.
-- Secrets in `ENV`, `ARG` or copied config files.
+- A shell-form entrypoint without `exec`.
+- `-Xmx` equal to the container memory limit, or no memory setting at all (the 25% default).
+- `latest` tags and unpinned base images.
+- Secrets in `ENV`, `ARG`, or copied config files.
 - Running as root because "it is just a container".

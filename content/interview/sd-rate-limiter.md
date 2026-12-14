@@ -6,46 +6,47 @@ difficulty: hard
 tags: [rate-limiting, redis, gateway, token-bucket, lua, resilience]
 order: 20
 spokenAnswer: >-
-  First I clarify what we're limiting and why: protecting backends from overload, enforcing paid plan quotas, or
-  stopping abuse. That decides the key, per API key, per user, per IP or per tenant and route, and the limits, say a
-  hundred requests a minute with bursts. For the algorithm I usually pick token bucket, since it allows short bursts
-  while holding an average rate, and it needs just two numbers per key. Sliding window counter is my second choice when
-  I want smooth minute-level quotas. With dozens of gateway instances the state has to be shared, so it lives in Redis,
-  and the check-and-decrement runs as one Lua script so it is atomic without locks; that costs about a millisecond. Keys
-  get a TTL so memory stays bounded. Over the limit, I return 429 with Retry-After and RateLimit headers. The limiter
-  must never take the API down, so if Redis is slow or unavailable I fail open to a local in-memory bucket and alert.
-  At very high volume I'd batch locally and sync to Redis periodically, accepting a few percent overshoot. In
-  multi-region setups I usually enforce per-region limits rather than a strict global count.
+  First I clarify what we are limiting and why. Is it to protect backends from overload, to enforce paid plan quotas,
+  or to stop abuse? That decides the key. It could be per API key, per user, per IP, or per tenant and route. It also
+  decides the limits, say a hundred requests a minute with bursts. For the algorithm, I usually pick token bucket. It
+  allows short bursts while it holds an average rate, and it needs just two numbers per key. Sliding window counter is
+  my second choice, when I want smooth quotas at the minute level. With dozens of gateway instances, the state has to
+  be shared. So it lives in Redis. The check and decrement runs as one Lua script, so it is atomic without locks. That
+  costs about a millisecond. Keys get a TTL, so memory stays bounded. When a client is over the limit, I return 429
+  with Retry After and RateLimit headers. The limiter must never take the API down. So if Redis is slow or down, I
+  fail open to a local in memory bucket and send an alert. At very high volume, I would batch locally and sync to
+  Redis from time to time, and accept a few percent of overshoot. In multi region setups, I usually enforce limits per
+  region instead of a strict global count.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A distributed rate limiter is a **counter with a time dimension, shared by many stateless gateway nodes**. Pick the algorithm (usually **token bucket**), keep state in **Redis** updated atomically with **Lua**, return **429 + `Retry-After`**, and design for failure: the limiter must **fail open** with a local fallback, because a limiter that takes down the API has inverted its purpose.
+A distributed rate limiter is a **counter with a time dimension, shared by many stateless gateway nodes**. Pick the algorithm (usually **token bucket**). Keep the state in **Redis** and update it atomically with **Lua**. Return **429 + `Retry-After`**. And design for failure. The limiter must **fail open** with a local fallback. A limiter that takes down the API does the opposite of its job.
 
 ## 1. Requirements
 
 **Functional**
-- Limit requests per key: API key, user, tenant, IP, and optionally per route or per cost unit (an expensive search costs 10 tokens).
-- Multiple rules at once: 10/s burst and 10,000/day quota.
-- Configurable per plan (free, pro, enterprise) without redeploys.
-- Clients learn their status via headers.
+- Limit requests per key: API key, user, tenant, or IP. Optionally also per route or per cost unit (an expensive search costs 10 tokens).
+- Support several rules at once: a 10/s burst and a 10,000/day quota.
+- Make limits configurable per plan (free, pro, enterprise) without a redeploy.
+- Let clients learn their status through headers.
 
 **Non-functional**
 - Added latency p99 < 2 ms.
-- Accurate within a few percent; exact precision rarely matters.
-- Highly available; never a single point of failure.
-- Scale: say 500k requests/s across 50 gateway nodes, 10M distinct keys.
+- Accurate within a few percent. Exact precision rarely matters.
+- Highly available. It must never be a single point of failure.
+- Scale: say 500k requests/s across 50 gateway nodes, with 10M distinct keys.
 
 ## 2. Capacity estimates
 
 | Quantity | Estimate |
 |---|---|
 | Limiter checks | 500k/s (one Redis round trip each, or fewer with batching) |
-| State per key (token bucket) | 2 fields (~50-100 B in a Redis hash with overhead) |
-| Memory for 10M active keys | ~1 GB, so a small Redis Cluster |
-| Redis ops capacity | ~100k+ simple ops/s per shard, Lua scripts somewhat less, so 6-10 shards with headroom |
+| State per key (token bucket) | 2 fields (~50-100 B in a Redis hash, with overhead) |
+| Memory for 10M active keys | ~1 GB, so a small Redis Cluster is enough |
+| Redis ops capacity | ~100k+ simple ops/s per shard, a bit less for Lua scripts, so 6-10 shards with headroom |
 
 ## 3. Where the limiter lives
 
@@ -63,26 +64,26 @@ flowchart LR
   G2 --> S
 ```
 
-Layers matter: coarse IP limits at the edge (CDN/WAF) stop floods cheaply, the gateway enforces per-identity quotas, and individual services may keep their own concurrency limits (bulkheads) as a last line of defence.
+Layers matter. Coarse IP limits at the edge (CDN/WAF) stop floods cheaply. The gateway enforces per-identity quotas. And single services may keep their own concurrency limits (bulkheads) as a last line of defense.
 
 ## 4. Algorithms
 
-| Algorithm | State per key | Burst behaviour | Accuracy | Notes |
+| Algorithm | State per key | Burst behavior | Accuracy | Notes |
 |---|---|---|---|---|
-| Fixed window counter | 1 int | up to 2x limit at window edges | low | `INCR` + `EXPIRE`, simplest |
+| Fixed window counter | 1 int | up to 2x the limit at window edges | low | `INCR` + `EXPIRE`, the simplest |
 | Sliding window log | every timestamp | exact | exact | memory O(limit) per key, too costly at scale |
 | **Sliding window counter** | 2 ints | smooth | ~approximate (weighted previous window) | great for per-minute quotas |
 | **Token bucket** | tokens + last refill time | allows bursts up to capacity | exact for its model | AWS API Gateway, Stripe-style |
 | Leaky bucket (queue) | queue | none, constant output | exact | adds latency; good for shaping outbound calls |
-| GCRA | 1 timestamp | like token bucket | exact | elegant variant used by some libraries |
+| GCRA | 1 timestamp | like token bucket | exact | a neat variant that some libraries use |
 
-**Sliding window counter**: `estimate = current_count + previous_count × (1 − elapsed_fraction_of_current_window)`. If the limit is 100/min, 30 seconds into the window, with 80 last minute and 50 so far: 50 + 80 × 0.5 = 90, allowed.
+**Sliding window counter**: `estimate = current_count + previous_count × (1 − elapsed_fraction_of_current_window)`. Here is an example. The limit is 100/min. You are 30 seconds into the window. Last minute had 80 requests, and this one has 50 so far. So 50 + 80 × 0.5 = 90, and the request is allowed.
 
-**Token bucket**: capacity `B`, refill rate `r`. On each request, add `(now − last) × r` tokens capped at `B`, then take one if available. It is lazy: no background refill thread.
+**Token bucket**: it has capacity `B` and refill rate `r`. On each request, add `(now − last) × r` tokens, capped at `B`. Then take one token if one is available. It is lazy, so there is no background refill thread.
 
 ## 5. Atomic token bucket in Redis
 
-The read-modify-write must be atomic, otherwise two gateway nodes read "1 token left" and both allow. Lua scripts run atomically on the Redis server.
+The read-modify-write must be atomic. Otherwise two gateway nodes both read "1 token left" and both allow the request. Lua scripts run atomically on the Redis server.
 
 ```lua
 -- KEYS[1] = bucket key; ARGV: capacity, refill_per_sec, now_ms, cost
@@ -107,7 +108,7 @@ redis.call('PEXPIRE', KEYS[1], math.ceil(cap / rate * 1000) + 1000)
 return { allowed, math.floor(tokens), retry_ms }
 ```
 
-Clock source: pass the gateway's time (needs NTP-synced nodes) or call `redis.call('TIME')` inside the script for a single clock. Using Redis time avoids skew between gateways.
+Clock source: you can pass the gateway's time (the nodes then need NTP sync). Or you can call `redis.call('TIME')` inside the script, so there is a single clock. Redis time avoids clock skew between gateways.
 
 ## 6. Java integration (Spring Cloud Gateway style)
 
@@ -151,61 +152,61 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 }
 ```
 
-The `RateLimit-*` headers follow the IETF draft; many APIs still use `X-RateLimit-*`. Pick one and document it.
+The `RateLimit-*` headers follow the IETF draft. Many APIs still use `X-RateLimit-*`. Pick one and document it.
 
 ## 7. Deep dives
 
 ### Latency and Redis load
 
-Each check is one network round trip (~0.2-1 ms in-region). At 500k/s, options to cut Redis load:
+Each check is one network round trip (~0.2-1 ms in the same region). At 500k/s, here are ways to cut the load on Redis:
 
-- **Local pre-aggregation**: each node keeps a local bucket and periodically (every 100 ms) reconciles with Redis by consuming a batch of tokens. Overshoot is bounded by nodes × batch size.
-- **Pipelining** many keys per round trip.
-- **Local deny cache**: once a key is rejected with `Retry-After: 5`, reject locally for that time without asking Redis.
+- **Local pre-aggregation**: each node keeps a local bucket. Every 100 ms or so, it syncs with Redis by consuming a batch of tokens. The overshoot is at most nodes × batch size.
+- **Pipelining**: send many keys in one round trip.
+- **Local deny cache**: once a key is rejected with `Retry-After: 5`, reject it locally for that time. Don't ask Redis.
 
 ### Hot keys
 
-One giant tenant sends 50k/s through one key, which lives on one Redis shard. Shard that tenant's bucket into N sub-buckets (`rl:{tenant}:0..N-1`) each with capacity/N, chosen by request hash. Slight unfairness, much better throughput.
+Say one giant tenant sends 50k/s through one key. That key lives on one Redis shard. Split that tenant's bucket into N sub-buckets (`rl:{tenant}:0..N-1`), each with capacity/N. Pick the sub-bucket by request hash. It is slightly unfair, but throughput is much better.
 
 ### Failure modes
 
-| Failure | Behaviour | Why |
+| Failure | Behavior | Why |
 |---|---|---|
-| Redis timeout / down | fail open to local limiter, alert | availability of the API beats perfect quotas |
-| Redis failover (replica promoted) | some counts lost (async replication) | a brief overshoot is acceptable |
-| Config service down | keep last known rules cached | rules rarely change |
+| Redis timeout / down | fail open to the local limiter, and alert | API availability beats perfect quotas |
+| Redis failover (replica promoted) | some counts are lost (async replication) | a short overshoot is acceptable |
+| Config service down | keep the last known rules cached | rules rarely change |
 | Clock skew | use Redis `TIME` in the script | one clock |
 
-Fail **closed** only for security-critical limits, like login attempts or OTP verification, where letting traffic through is worse than an outage of that one endpoint.
+Fail **closed** only for security-critical limits, like login attempts or OTP checks. There, letting traffic through is worse than an outage of that one endpoint.
 
 ### Multi-region
 
-A strict global limit needs cross-region coordination (~50-150 ms), which is unacceptable inline. Options: divide the limit per region (each region gets limit/regions, or weighted by traffic), or count locally and asynchronously gossip usage between regions, accepting overshoot during the sync interval.
+A strict global limit needs coordination across regions (~50-150 ms). That is too slow to do inline. You have two options. Split the limit per region (each region gets limit/regions, or a share weighted by traffic). Or count locally and share usage between regions asynchronously (gossip). Then you accept some overshoot during the sync interval.
 
 ## 8. Production story
 
-A B2B API had per-tenant limits in a single Redis primary. During a Redis failover, the gateway's Lettuce client waited on its default command timeout (several seconds) for each check, so every API call stalled and the whole platform appeared down, even though backends were healthy. The fix: a 5 ms limiter timeout, a local Bucket4j fallback sized at limit / node-count, a circuit breaker around the Redis call, and a dashboard showing fallback rate. The next failover caused a 10-second window of slightly loose limits and zero customer impact.
+A B2B API kept its per-tenant limits in a single Redis primary. During a Redis failover, the gateway's Lettuce client waited for its default command timeout (several seconds) on every check. So every API call stalled. The whole platform looked down, even though the backends were healthy. The fix had four parts: a 5 ms limiter timeout, a local Bucket4j fallback sized at limit / node-count, a circuit breaker around the Redis call, and a dashboard that shows the fallback rate. The next failover caused a 10-second window of slightly loose limits. Customers saw no impact.
 
 ## 9. Trade-offs
 
 | Decision | Option A | Option B |
 |---|---|---|
-| Accuracy vs latency | central Redis per request (accurate, +1 ms) | local + periodic sync (fast, overshoot) |
+| Accuracy vs latency | central Redis per request (accurate, +1 ms) | local + periodic sync (fast, some overshoot) |
 | Failure policy | fail open (availability) | fail closed (protection) |
 | Algorithm | token bucket (bursts OK) | sliding window (smooth, quota-like) |
-| Scope | per region (simple, fast) | global (accurate, slow/complex) |
+| Scope | per region (simple, fast) | global (accurate, slow and complex) |
 
 ## Common follow-ups
 
-- **"Why not just Nginx `limit_req` or a gateway plugin?"** Fine for per-node or per-IP limits; it doesn't share state across a fleet unless backed by a shared store.
-- **"How do you limit by cost, not count?"** Pass `cost` to the script, for example tokens = estimated rows or LLM tokens; reconcile actual cost afterward.
-- **"What about concurrency limits?"** Rate limits cap requests per time; concurrency limits (semaphores, bulkheads) cap in-flight work and protect against slow backends. You usually need both.
-- **"How do clients behave well?"** Honor `Retry-After`, exponential backoff with jitter, and client-side token buckets in SDKs.
+- **"Why not just Nginx `limit_req` or a gateway plugin?"** That is fine for per-node or per-IP limits. But it doesn't share state across a fleet unless a shared store backs it.
+- **"How do you limit by cost, not count?"** Pass `cost` to the script. For example, tokens = estimated rows or LLM tokens. Reconcile the actual cost afterward.
+- **"What about concurrency limits?"** Rate limits cap requests per unit of time. Concurrency limits (semaphores, bulkheads) cap in-flight work and protect you from slow backends. You usually need both.
+- **"How do clients behave well?"** They honor `Retry-After`, use exponential backoff with jitter, and use client-side token buckets in SDKs.
 
 ## Pitfalls
 
-- Non-atomic `GET` then `SET` from the application, which over-admits under concurrency.
+- A non-atomic `GET` then `SET` from the application. It lets in too many requests under concurrency.
 - No TTL on keys, so memory grows with every IP that ever called you.
-- Fixed windows at minute boundaries letting 2x bursts through.
-- Default multi-second Redis client timeouts making the limiter the outage.
-- Limiting only by IP: NAT and mobile carriers put thousands of users behind one address.
+- Fixed windows at minute boundaries that let 2x bursts through.
+- Default multi-second Redis client timeouts, which turn the limiter into the outage.
+- Limiting only by IP. NAT and mobile carriers put thousands of users behind one address.

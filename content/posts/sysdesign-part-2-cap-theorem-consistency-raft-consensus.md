@@ -1,6 +1,6 @@
 ---
 title: "System Design Interview Roadmap (Part 2): CAP Theorem, PACELC, Quorums & Raft"
-excerpt: "Demystifying CAP & PACELC trade-offs during partitions and normal latency, Dynamo-style quorums (W + R > N), and Raft leader election."
+excerpt: "A clear look at CAP & PACELC trade-offs during partitions and normal operation, Dynamo-style quorums (W + R > N), and Raft leader election."
 category: "system-design"
 tags:
   - cap-theorem
@@ -15,13 +15,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Because network partitions (**P**) are inevitable in distributed systems, stores trade **Consistency (CP)** vs **Availability (AP)** under failure (**CAP**)—and under normal operation trade **Latency** vs **Consistency (PACELC)**.
+> **TL;DR:** In distributed systems, network partitions (**P**) will happen. You can't avoid them. So when a failure hits, a data store must choose **Consistency (CP)** or **Availability (AP)**. That's **CAP**. And during normal operation, it must trade **Latency** against **Consistency**. That's **PACELC**.
 
 ## CAP & PACELC Theorems
 
-- **CP Systems** (`etcd`, `ZooKeeper`, `PostgreSQL` sync): Refuse writes on minority partitions rather than returning stale/divergent data.
-- **AP Systems** (`Cassandra`, `DynamoDB` eventual): Accept writes on reachable nodes and reconcile conflicts later via vector clocks or LWW (Last-Write-Wins).
-- **PACELC**: Even when there is **no** partition (**E**lse), synchronous replication adds **L**atency to achieve **C**onsistency!
+- **CP Systems** (`etcd`, `ZooKeeper`, `PostgreSQL` sync): They refuse writes on the minority side of a partition. They prefer that over returning stale or conflicting data.
+- **AP Systems** (`Cassandra`, `DynamoDB` eventual): They accept writes on any node they can reach. Later, they fix conflicts with vector clocks or LWW (Last-Write-Wins).
+- **PACELC**: Even when there is **no** partition (**E**lse), there is still a cost. Synchronous replication adds **L**atency to get **C**onsistency!
 
 ```mermaid
 flowchart TD
@@ -33,13 +33,13 @@ flowchart TD
 
 ## Quorum Math & Raft Consensus
 
-In leaderless Dynamo-style clusters with $N$ replicas, write quorum $W$, and read quorum $R$, **strong read-your-write overlap** holds when:
+Think of a leaderless, Dynamo-style cluster. It has $N$ replicas, a write quorum $W$, and a read quorum $R$. You get a **strong read-your-write overlap** when:
 
 $$
 W + R > N
 $$
 
-(Common setting: $N=3, W=2, R=2$). Meanwhile, consensus systems like **etcd**, **Consul**, and **Kafka KRaft** use **Raft**—splitting time into numbered **terms**, electing a single **Leader** via majority votes ($\lfloor N/2 \rfloor + 1$), and committing log entries only once replicated to a majority.
+(A common setting is $N=3, W=2, R=2$.) Consensus systems work differently. **etcd**, **Consul**, and **Kafka KRaft** use **Raft**. Raft splits time into numbered **terms**. In each term, nodes elect a single **Leader** by majority vote ($\lfloor N/2 \rfloor + 1$). The leader commits a log entry only after a majority of nodes have a copy of it.
 
 ## Recommended Sources
 

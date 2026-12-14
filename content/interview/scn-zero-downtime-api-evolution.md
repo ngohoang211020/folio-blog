@@ -6,36 +6,36 @@ difficulty: hard
 tags: [scenario, expand-contract, versioning, schema-registry, avro, openapi, deprecation, tolerant-reader]
 order: 110
 spokenAnswer: >-
-  I never rename in place, because a rename is a remove plus an add, and the remove breaks every consumer at once. I use
-  expand and contract, also called parallel change. In the expand phase I add the new field and keep populating the old
-  one with the same value, so every existing consumer keeps working and new code can switch. That change is backward
-  compatible, and I prove it in CI, with the schema registry's compatibility check for Avro or Protobuf events and an
-  OpenAPI diff for REST. Then the migrate phase. I mark the old field deprecated in the schema, announce a timeline, send
-  Deprecation and Sunset headers on REST, and, most importantly, find out who still reads it. For REST I can log which
-  clients still request or depend on it, for events I can't see reads, so I rely on consumer-driven contracts, a
-  consumer registry, or simply asking each team to confirm. Only when usage is zero do I contract: stop writing the old
-  field and remove it from the schema. For events there's a twist, because old messages in the topic still contain the
-  old field and consumers may replay them, so readers need to handle both for the retention period, or I publish a v2
-  topic alongside v1. If I can't identify consumers at all, I keep both fields much longer, or run a v2 API in parallel.
+  I never rename in place. A rename is a remove plus an add, and the remove breaks every consumer at once. I use expand
+  and contract. In the expand phase, I add the new field and keep filling the old one with the same value. So every
+  existing consumer keeps working, and new code can switch over. That change is backward compatible. I prove it in CI,
+  with the schema registry's compatibility check for Avro or Protobuf events, and an OpenAPI diff for REST. Then comes
+  the migrate phase. I mark the old field as deprecated in the schema. I announce a timeline. I send Deprecation and
+  Sunset headers on REST. Most important, I find out who still reads it. For REST, I can log which clients still request
+  it or depend on it. For events, I can't see reads. So I rely on consumer-driven contracts, a consumer registry, or
+  asking each team to confirm. Only when usage is zero do I contract. I stop writing the old field and remove it from
+  the schema. Events have a twist. Old messages in the topic still contain the old field, and consumers may replay them.
+  So readers must handle both for the retention period. Or I publish a v2 topic next to v1. If I can't find the
+  consumers at all, I keep both fields much longer, or run a v2 API in parallel.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Fifteen consumers you don't control means you can't coordinate a deploy, so every change must be **backward compatible at every moment**. A rename is not backward compatible, so you decompose it: **expand** (add the new field, write both), **migrate** (consumers move at their own pace while you measure usage), **contract** (remove the old field once nobody depends on it). Tooling enforces compatibility (schema registry, OpenAPI diff, contract tests); communication and telemetry tell you when it's safe to contract. Events need extra care because the log retains old messages.
+Fifteen consumers you don't control means you can't coordinate a deploy. So every change must be **backward compatible at every moment**. A rename is not backward compatible, so you break it into steps. **Expand**: add the new field and write both. **Migrate**: consumers move at their own pace while you measure usage. **Contract**: remove the old field once nobody depends on it. Tooling enforces compatibility (schema registry, OpenAPI diff, contract tests). Communication and telemetry tell you when it's safe to contract. Events need extra care, because the log keeps old messages.
 
 ## Why a rename is a breaking change
 
-| Consumer behaviour | What happens after a hard rename `customerId` to `buyerId` |
+| Consumer behavior | What happens after a hard rename from `customerId` to `buyerId` |
 |---|---|
-| Strict deserialiser (unknown field fails) | Fails on `buyerId` |
-| Required field validation | Fails: `customerId` missing |
-| Tolerant reader | Reads `null` for `customerId`, silently wrong business logic |
-| Avro consumer with old reader schema | Resolution fails if `customerId` has no default |
-| Protobuf consumer | New field number is unknown, old field missing: default empty value |
+| Strict deserializer (unknown field fails) | Fails on `buyerId` |
+| Required field validation | Fails: `customerId` is missing |
+| Tolerant reader | Reads `null` for `customerId`; the business logic is quietly wrong |
+| Avro consumer with an old reader schema | Resolution fails if `customerId` has no default |
+| Protobuf consumer | The new field number is unknown and the old field is missing, so it gets the empty default value |
 
-The tolerant reader row is the scariest: no error, just wrong data.
+The tolerant reader row is the scariest one. There is no error, just wrong data.
 
 ## Expand, migrate, contract
 
@@ -49,10 +49,10 @@ flowchart LR
 
 | Phase | Producer | Consumers | Gate to next phase |
 |---|---|---|---|
-| 1. Expand | Writes `customerId` **and** `buyerId` (same value) | Unchanged | Compatibility checks green |
-| 2. Migrate | Both; `customerId` marked deprecated | Switch to `buyerId` | Usage of old field is zero |
-| 3. Contract | Stops writing `customerId` | All on `buyerId` | Retention of old events passed (for topics) |
-| 4. Clean up | Removes the field from schema; keep the name reserved | — | — |
+| 1. Expand | Writes `customerId` **and** `buyerId` (same value) | Unchanged | Compatibility checks are green |
+| 2. Migrate | Writes both; `customerId` is marked deprecated | Switch to `buyerId` | Usage of the old field is zero |
+| 3. Contract | Stops writing `customerId` | All on `buyerId` | Retention of old events has passed (for topics) |
+| 4. Clean up | Removes the field from the schema; keeps the name reserved | — | — |
 
 ### REST: expand
 
@@ -70,7 +70,7 @@ public record OrderResponse(
 }
 ```
 
-If the field is also in **requests**, accept both and normalise, preferring the new one:
+If the field is also in **requests**, accept both and normalize them. Prefer the new one:
 
 ```java
 public record CreateOrderRequest(String buyerId, @Deprecated String customerId) {
@@ -82,7 +82,7 @@ public record CreateOrderRequest(String buyerId, @Deprecated String customerId) 
 }
 ```
 
-Signal deprecation on the wire with the `Deprecation` header (RFC 9745) and `Sunset` (RFC 8594), and a `Link` to the migration guide:
+Signal the deprecation on the wire. Use the `Deprecation` header (RFC 9745), the `Sunset` header (RFC 8594), and a `Link` to the migration guide:
 
 ```java
 @GetMapping("/orders/{id}")
@@ -112,27 +112,27 @@ ResponseEntity<OrderResponse> get(@PathVariable String id, @RequestHeader HttpHe
 
 Rules worth knowing:
 
-- In the registry, `BACKWARD` compatibility (the Confluent default) means new readers can read old data; `FORWARD` means old readers can read new data; `FULL` means both. With consumers you don't control, **`FULL` (or `FULL_TRANSITIVE`)** is the safe setting, because their old reader schemas must read your new messages.
-- Adding a field with a default and removing a field that has a default are both fully compatible in Avro. Making `customerId` optional with a default *first* is what makes its later removal safe.
-- **Protobuf**: never rename by changing the field number. Add `buyer_id = 7`, keep `customer_id = 3` marked `[deprecated = true]`, and after removal declare `reserved 3; reserved "customer_id";` so nobody reuses it.
-- **Aliases** (Avro `aliases`) let a reader map an old name to a new one during schema resolution, which helps consumers, but only if they upgrade their reader schema.
+- In the registry, `BACKWARD` compatibility (the Confluent default) means new readers can read old data. `FORWARD` means old readers can read new data. `FULL` means both. With consumers you don't control, **`FULL` (or `FULL_TRANSITIVE`)** is the safe setting. Their old reader schemas must be able to read your new messages.
+- In Avro, adding a field with a default is fully compatible. So is removing a field that has a default. That is why you make `customerId` optional with a default *first*. It makes the later removal safe.
+- **Protobuf**: never rename by changing the field number. Add `buyer_id = 7`. Keep `customer_id = 3` marked `[deprecated = true]`. After removal, declare `reserved 3; reserved "customer_id";` so nobody reuses it.
+- **Aliases** (Avro `aliases`) let a reader map an old name to a new one during schema resolution. That helps consumers, but only if they upgrade their reader schema.
 
 ### Events: the retention problem
 
-A topic with 7 days of retention (or a compacted topic, which keeps the latest record per key forever) still contains messages with only `customerId` after you contract. A consumer that resets offsets or a new consumer reading from the beginning will see them. Either keep readers tolerant of both for the retention period, or create `orders.v2` with the new shape, dual-publish for the migration window, and retire `orders.v1`.
+Say a topic keeps 7 days of data. Or it is a compacted topic, which keeps the latest record per key forever. After you contract, it still holds messages that only have `customerId`. A consumer that resets its offsets, or a new consumer reading from the start, will see them. You have two choices. Keep readers tolerant of both fields for the retention period. Or create `orders.v2` with the new shape, publish to both during the migration window, and then retire `orders.v1`.
 
 ## Finding consumers you don't control
 
 | Technique | REST | Events |
 |---|---|---|
 | Access logs / API gateway analytics by client id | Yes | — |
-| Consumer-driven contracts (Pact broker shows who depends on which field) | Yes | Yes (message pacts) |
-| Consumer group listing on the topic | — | Shows who reads, not which fields |
-| Registry of consumers with owners and contacts | Yes | Yes |
+| Consumer-driven contracts (the Pact broker shows who depends on which field) | Yes | Yes (message pacts) |
+| Listing consumer groups on the topic | — | Shows who reads, but not which fields |
+| A registry of consumers, with owners and contacts | Yes | Yes |
 | Field-level telemetry in a shared client SDK | Yes | Yes |
-| Brownouts: briefly omit the field in a test environment or for a few minutes | Yes | Rarely |
+| Brownouts: briefly leave out the field in a test environment, or for a few minutes | Yes | Rarely |
 
-Pact is particularly useful: the provider's CI knows exactly which consumer tests read `customerId`, and `can-i-deploy` blocks removal until those pacts no longer reference it.
+Pact is especially useful here. The provider's CI knows exactly which consumer tests read `customerId`. And `can-i-deploy` blocks the removal until those pacts stop referencing it.
 
 ## CI guardrails
 
@@ -148,29 +148,29 @@ Pact is particularly useful: the provider's CI knows exactly which consumer test
 
 ## Production story
 
-A logistics platform renamed `warehouseCode` to `siteCode` in its `ShipmentCreated` event, assuming all consumers used the shared SDK, which was updated in the same release. Two partner integrations used their own deserialisers with `FAIL_ON_UNKNOWN_PROPERTIES=true` and a required `warehouseCode`. Their consumers crashed and, after redelivery limits, parked thousands of messages in DLQs over a weekend. The rollback restored the old field, and the team re-did it with expand and contract: both fields for six months, registry compatibility set to `FULL_TRANSITIVE`, a consumer registry with owners, and an automated weekly report of consumers still on old SDK versions. The final removal went out with a new topic version.
+A logistics platform renamed `warehouseCode` to `siteCode` in its `ShipmentCreated` event. The team assumed all consumers used the shared SDK, which was updated in the same release. But two partner integrations used their own deserializers, with `FAIL_ON_UNKNOWN_PROPERTIES=true` and a required `warehouseCode`. Their consumers crashed. After hitting the redelivery limits, they parked thousands of messages in DLQs over a weekend. The rollback brought the old field back. Then the team did it again with expand and contract. They kept both fields for six months. They set registry compatibility to `FULL_TRANSITIVE`. They built a consumer registry with owners. And they added an automatic weekly report of consumers still on old SDK versions. The final removal shipped with a new topic version.
 
 ## Versioning strategies compared
 
 | Strategy | Pros | Cons |
 |---|---|---|
-| Expand/contract in place | No duplication of endpoints or topics | Needs discipline and usage tracking |
+| Expand/contract in place | No duplicate endpoints or topics | Needs discipline and usage tracking |
 | URI or header versioning (`/v2/orders`) | Clear for external clients | Two implementations to maintain |
-| New topic version | Clean schema, no retention problem | Dual publishing, consumer migration |
-| GraphQL field deprecation | `@deprecated` plus field usage analytics built in | Only for GraphQL APIs |
+| New topic version | Clean schema, no retention problem | Publishing to both, plus consumer migration |
+| GraphQL field deprecation | `@deprecated` plus built-in field usage analytics | Only for GraphQL APIs |
 
 ## Common follow-ups
 
-- **"What if both fields get different values?"** They must not; derive both from one source in the producer and test it. Consumers reading both should prefer the new one.
-- **"How long is the deprecation window?"** Internal teams: weeks to a quarter. External partners: six to twelve months, often contractually defined.
-- **"Can a field ever be made required later?"** Only for new data and only if all readers can handle its absence in old data; usually keep it optional in the schema and validate in code.
-- **"Do you need expand/contract for DB columns too?"** Yes, same pattern: add column, dual write, backfill, switch reads, stop writing, drop. Each step is its own deploy.
+- **"What if the two fields get different values?"** They must not. Derive both from one source in the producer, and test it. Consumers that read both should prefer the new one.
+- **"How long is the deprecation window?"** For internal teams, weeks to a quarter. For external partners, six to twelve months, often written into the contract.
+- **"Can a field ever be made required later?"** Only for new data, and only if all readers can handle it being absent in old data. Usually you keep it optional in the schema and validate it in code.
+- **"Do you need expand/contract for DB columns too?"** Yes, it's the same pattern. Add the column, dual write, backfill, switch reads, stop writing, drop. Each step is its own deploy.
 
 ## Pitfalls
 
 - Renaming in place because "it's just a name".
-- Removing the old field as soon as your own consumers migrate, forgetting external ones.
+- Removing the old field as soon as your own consumers move, and forgetting the external ones.
 - Reusing a Protobuf field number or an Avro field name with a different meaning.
-- Schema registry left on `BACKWARD` when what you need is protection for old readers.
-- Forgetting that topics retain old messages after the contract phase.
-- Deprecation announced only in a changelog nobody reads, with no telemetry to prove migration.
+- Leaving the schema registry on `BACKWARD` when what you need is protection for old readers.
+- Forgetting that topics keep old messages after the contract phase.
+- Announcing the deprecation only in a changelog nobody reads, with no telemetry to prove the migration.

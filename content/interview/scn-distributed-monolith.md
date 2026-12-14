@@ -6,37 +6,38 @@ difficulty: hard
 tags: [scenario, distributed-monolith, ddd, coupling, bounded-context, contract-testing, team-topologies]
 order: 90
 spokenAnswer: >-
-  Separate repos and pipelines are just packaging. Independence comes from boundaries, and here the boundaries are wrong.
-  Most likely the services were cut by technical layer or by table, a customer service, an address service, a validation
-  service, instead of by business capability, so every feature cuts across many of them. Usually that comes with long
-  synchronous call chains, a shared library that carries domain models, breaking API changes without versioning, and
-  sometimes a shared database. You pay all the costs of distribution, network latency, partial failure, harder
-  debugging, and get none of the independent deployability. To untangle it I start with data, not opinions. I mine Git
-  and the release history for services that always change together, and I pull the call graph and fan-out from
-  distributed tracing. Then I run event storming with the domain experts to find real bounded contexts, and I merge
-  nano-services that always move together. Where services stay separate, I replace runtime lookups with domain events
-  and local read models, make contracts backward compatible with consumer-driven contract tests like Pact in CI, and
-  remove business logic from shared libraries. Finally, team ownership follows the capability. Sometimes the honest
-  outcome is fewer services, or a modular monolith for part of the system.
+  Separate repos and pipelines are just packaging. Independence comes from boundaries, and here the boundaries are
+  wrong. Most likely the services were cut by technical layer or by table. Think of a customer service, an address
+  service, and a validation service. They should have been cut by business capability. So now every feature cuts across
+  many of them. This usually comes with long synchronous call chains. It comes with a shared library that carries domain
+  models, breaking API changes without versioning, and sometimes a shared database. You pay all the costs of
+  distribution: network latency, partial failure, and harder debugging. And you get none of the independent deploys. To
+  untangle it, I start with data, not opinions. I mine Git and the release history for services that always change
+  together. I pull the call graph and fan-out from distributed tracing. Then I run event storming with the domain
+  experts to find the real bounded contexts. I merge nano-services that always move together. Where services stay
+  separate, I replace runtime lookups with domain events and local read models. I make contracts backward compatible,
+  with consumer-driven contract tests like Pact in CI. And I take business logic out of shared libraries. Finally, team
+  ownership follows the capability. Sometimes the honest outcome is fewer services, or a modular monolith for part of
+  the system.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A distributed monolith is a system that is **deployed** as many services but **changes** as one. The tell-tale sign is exactly the scenario: lock-step releases across a dozen services. Root causes are almost always about coupling, not tooling: boundaries drawn around data or layers instead of capabilities, synchronous chains, shared domain libraries, shared schemas and non-versioned contracts. The cure is to measure coupling, redraw boundaries around bounded contexts (often merging services), switch to asynchronous integration where data can be eventually consistent, enforce backward compatibility with contract tests, and align team ownership with the new boundaries. Microservices are an organisational scaling tool; if they don't let teams ship independently, they are only overhead.
+A distributed monolith is a system that is **deployed** as many services but **changes** as one. The clearest sign is exactly this scenario: a dozen services that must release in lock-step. The root causes are almost always about coupling, not tooling. Boundaries are drawn around data or layers instead of capabilities. You see synchronous chains, shared domain libraries, shared schemas, and contracts without versions. The cure has a few steps. Measure the coupling. Redraw boundaries around bounded contexts (often by merging services). Switch to async integration where data can be eventually consistent. Enforce backward compatibility with contract tests. And align team ownership with the new boundaries. Microservices are a tool for scaling an organization. If they don't let teams ship on their own, they are only overhead.
 
 ## Symptoms and root causes
 
 | Symptom | Likely root cause | How to confirm |
 |---|---|---|
-| Lock-step deployments | Breaking API changes, shared DTO library, no versioning | Release calendar, PRs that touch N repos with the same ticket |
+| Lock-step deployments | Breaking API changes, a shared DTO library, no versioning | The release calendar; PRs that touch N repos under the same ticket |
 | Long sync chains (A to B to C to D) | Entity/CRUD services instead of capabilities | Trace depth and fan-out per request |
-| One feature needs 6 teams | Boundaries by layer or table | Ticket-to-repo mapping |
-| Shared database | Coupling through the schema | Grep connection strings, DB users across services |
+| One feature needs 6 teams | Boundaries by layer or by table | Mapping tickets to repos |
+| Shared database | Coupling through the schema | Grep connection strings and DB users across services |
 | Cascading outages | Synchronous coupling, no bulkheads | Incident timelines |
-| "Common" library bumped weekly | Domain logic in shared code | Dependency graph, library change frequency |
-| End-to-end test env always broken | Services can't be tested alone | CI flakiness, staging contention |
+| "Common" library bumped every week | Domain logic in shared code | The dependency graph and how often the library changes |
+| End-to-end test env always broken | Services can't be tested alone | CI flakiness, fights over staging |
 
 ## How it typically happens
 
@@ -58,39 +59,39 @@ flowchart LR
   LIB -.-> VS
 ```
 
-Adding "gift addresses" means changing `Address` in `shared-domain.jar`, then address, customer, tax, validation and order services, all of which must agree on the new shape at the same time. That's one feature, six deploys, one release train.
+Say you want to add "gift addresses". You change `Address` in `shared-domain.jar`. Then you change the address, customer, tax, validation, and order services. All of them must agree on the new shape at the same time. That's one feature, six deploys, and one release train.
 
 The usual origins:
 
-1. **Decomposition by noun.** Each table (customer, address, product) became a service. But business behaviours ("place order", "price a basket") span many nouns.
-2. **Premature splitting.** The domain wasn't understood yet, so boundaries froze early guesses.
-3. **Reuse over autonomy.** A shared library for the domain model "to avoid duplication" makes every model change a fleet-wide upgrade.
-4. **Synchronous everything.** REST calls for data that could have been replicated with events.
-5. **Conway's law in reverse.** Teams organised by layer (frontend, backend, DB) produce services shaped like layers.
+1. **Splitting by noun.** Each table (customer, address, product) became a service. But business behaviors ("place order", "price a basket") span many nouns.
+2. **Splitting too early.** Nobody understood the domain yet, so the boundaries froze early guesses.
+3. **Reuse over autonomy.** A shared library for the domain model "to avoid duplication" turns every model change into an upgrade for the whole fleet.
+4. **Synchronous everything.** REST calls for data that could have been copied over with events.
+5. **Conway's law in reverse.** Teams organized by layer (frontend, backend, DB) build services shaped like layers.
 
 ## Step 1: measure coupling
 
-Opinions about boundaries are cheap; data settles arguments.
+Opinions about boundaries are cheap. Data settles arguments.
 
-- **Change coupling from Git.** For each pair of services, how often do they change in the same week or under the same ticket key? Tools like `code-maat` or a simple script over `git log --name-only` across repos produce a co-change matrix.
-- **Runtime coupling from tracing.** OpenTelemetry traces give the call graph, call depth, fan-out per endpoint, and which calls are on the critical path.
-- **Data coupling.** Which services read which tables; which DTOs appear in which APIs.
-- **Deployment coupling.** Release notes: which services are always released together.
+- **Change coupling from Git.** For each pair of services, how often do they change in the same week, or under the same ticket key? Tools like `code-maat`, or a simple script over `git log --name-only` across repos, give you a co-change matrix.
+- **Runtime coupling from tracing.** OpenTelemetry traces give you the call graph, the call depth, the fan-out per endpoint, and which calls sit on the critical path.
+- **Data coupling.** Which services read which tables? Which DTOs show up in which APIs?
+- **Deployment coupling.** Check the release notes. Which services always ship together?
 
-The rule of thumb that falls out: **any pair that changes together more than, say, 60% of the time is a candidate to merge or to re-cut.**
+A rule of thumb falls out of this: **any pair that changes together more than, say, 60% of the time is a candidate to merge or to re-cut.**
 
 ## Step 2: redraw boundaries
 
-Run event storming with domain experts: lay out domain events ("OrderPlaced", "PaymentCaptured", "ParcelShipped") on a timeline, then find where language and ownership change. Those seams are bounded contexts. Typical outcome:
+Run event storming with domain experts. Lay out domain events ("OrderPlaced", "PaymentCaptured", "ParcelShipped") on a timeline. Then look for the places where the language and the ownership change. Those seams are your bounded contexts. A typical outcome:
 
 | Before (12 services) | After (4 contexts) |
 |---|---|
 | order, validation, cart | **Ordering** |
 | pricing, discount, tax | **Pricing** |
 | customer, address, preferences | **Customer** |
-| inventory, reservation, warehouse-sync | **Fulfilment** |
+| inventory, reservation, warehouse-sync | **Fulfillment** |
 
-Merging is not failure. A well-modularised service per context (packages enforced with ArchUnit or Spring Modulith) keeps internal structure while removing network hops and lock-step deploys.
+Merging is not failure. Give each context one well-structured service, with packages enforced by ArchUnit or Spring Modulith. You keep the internal structure, and you remove network hops and lock-step deploys.
 
 ```java
 // Spring Modulith: verify module boundaries inside a merged service
@@ -102,7 +103,7 @@ void verifiesModularStructure() {
 
 ## Step 3: replace runtime lookups with events
 
-Ordering doesn't need to call Customer on every request to get a shipping address. It subscribes to `CustomerAddressChanged` and keeps a local projection of what it needs.
+Ordering doesn't need to call Customer on every request to get a shipping address. Instead, it subscribes to `CustomerAddressChanged` and keeps a local projection of what it needs.
 
 ```java
 @Component
@@ -118,23 +119,23 @@ class CustomerProjection {
 }
 ```
 
-Now Customer can be down or redeployed without breaking checkout. The cost is eventual consistency, which is fine for addresses and wrong for, say, available credit.
+Now Customer can be down or redeployed, and checkout keeps working. The cost is eventual consistency. That is fine for addresses. It is wrong for something like available credit.
 
 ## Step 4: make deployments independent
 
-- **Backward-compatible changes only**: add fields, never rename or remove in place (expand and contract).
-- **Consumer-driven contract tests** (Pact or Spring Cloud Contract): consumers publish expectations; the provider's CI verifies them before merge. `can-i-deploy` checks gate releases.
-- **Tolerant readers**: ignore unknown JSON fields (`FAIL_ON_UNKNOWN_PROPERTIES` disabled, which is Spring Boot's default).
-- **Versioned events** with a schema registry in `BACKWARD` or `FULL` compatibility mode.
-- **Shared libraries only for technical concerns** (logging, tracing, security filters), versioned and never forcing a simultaneous upgrade.
+- **Only backward-compatible changes.** Add fields. Never rename or remove in place (expand and contract).
+- **Consumer-driven contract tests** (Pact or Spring Cloud Contract). Consumers publish what they expect. The provider's CI checks those expectations before merge. `can-i-deploy` checks gate releases.
+- **Tolerant readers.** Ignore unknown JSON fields (`FAIL_ON_UNKNOWN_PROPERTIES` turned off, which is Spring Boot's default).
+- **Versioned events**, with a schema registry in `BACKWARD` or `FULL` compatibility mode.
+- **Shared libraries only for technical concerns** (logging, tracing, security filters). Version them, and never force everyone to upgrade at the same time.
 
 ## Step 5: align teams
 
-Each team owns a context end to end: code, data, on-call, roadmap. A "stream-aligned" team in Team Topologies terms. If two teams must coordinate for most features, either the boundary or the team split is wrong.
+Each team owns one context end to end: code, data, on-call, and roadmap. In Team Topologies terms, that is a "stream-aligned" team. If two teams must coordinate for most features, then either the boundary or the team split is wrong.
 
 ## Production story
 
-A logistics company had 38 services and a fortnightly release train because 11 of them shared a `logistics-model` library. Co-change analysis showed that shipment, parcel, label and tracking-number services changed together in 80% of weeks. They were merged into one "Shipping" service with internal modules. The pricing chain (rate-service calling zone-service calling surcharge-service) was collapsed into a single Pricing context. Remaining integrations moved to Kafka events with Avro schemas. After two quarters: 24 services, each deployable on its own several times a day, p99 checkout latency down by roughly a third because of fewer hops, and the release train was abolished.
+A logistics company had 38 services and a release train every two weeks. The reason: 11 of the services shared a `logistics-model` library. Co-change analysis showed that the shipment, parcel, label, and tracking-number services changed together in 80% of weeks. They were merged into one "Shipping" service with internal modules. The pricing chain (rate-service calling zone-service calling surcharge-service) was folded into a single Pricing context. The other integrations moved to Kafka events with Avro schemas. After two quarters they had 24 services. Each one could deploy on its own, several times a day. Checkout p99 latency dropped by about a third, thanks to fewer hops. And the release train was gone.
 
 ## Distributed monolith vs modular monolith vs microservices
 
@@ -142,22 +143,22 @@ A logistics company had 38 services and a fortnightly release train because 11 o
 |---|---|---|---|
 | Deploy unit | Many, but coupled | One | Many, independent |
 | Network calls | Many, synchronous | In-process | Fewer, often async |
-| Failure isolation | Poor (cascades) | Process-level | Good with bulkheads |
+| Failure isolation | Poor (failures cascade) | At the process level | Good, with bulkheads |
 | Team autonomy | Low | Medium (shared release) | High |
 | Operational cost | High | Low | High |
 
 ## Common follow-ups
 
-- **"How do you merge services without a big bang?"** Move code behind the existing API first (one service proxies the other), switch callers, then retire the old deployment. Data moves last, often via CDC.
-- **"What size should a service be?"** Sized by a bounded context and one team's cognitive load, not lines of code.
-- **"Isn't duplicating data bad?"** Duplicated, owned projections are fine; the source of truth stays single. Duplicated *logic* in shared libraries is the real problem.
-- **"How do you stop it happening again?"** Architecture decision records for new services, a lightweight review that asks "which team owns it and what does it do on its own?", and contract tests as a CI gate.
+- **"How do you merge services without a big bang?"** First move the code behind the existing API (one service proxies to the other). Then switch the callers. Then retire the old deployment. Data moves last, often through CDC.
+- **"What size should a service be?"** Size it by a bounded context and by one team's cognitive load. Not by lines of code.
+- **"Isn't duplicating data bad?"** Duplicated projections with a clear owner are fine. The source of truth stays single. Duplicated *logic* in shared libraries is the real problem.
+- **"How do you stop it happening again?"** Write architecture decision records for new services. Hold a light review that asks "which team owns it, and what does it do on its own?". And make contract tests a CI gate.
 
 ## Pitfalls
 
 - Treating "more services" as progress. Count independent deploys, not repos.
 - Splitting the code but keeping one shared schema.
 - Replacing synchronous calls with synchronous calls over a message broker (request/reply everywhere).
-- A "platform-commons" jar with domain entities that everyone must upgrade.
-- Re-drawing boundaries in a workshop without looking at change and runtime data.
-- Forgetting the organisation: boundaries that don't match team ownership drift back.
+- A "platform-commons" jar full of domain entities that everyone must upgrade.
+- Redrawing boundaries in a workshop without looking at change data and runtime data.
+- Forgetting the organization. Boundaries that don't match team ownership drift back.

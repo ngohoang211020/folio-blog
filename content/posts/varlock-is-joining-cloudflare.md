@@ -1,9 +1,9 @@
 ---
 title: Varlock is joining Cloudflare
 excerpt: >-
-  Varlock is joining Cloudflare to bring structured schema validation and
-  security guardrails to environment variables. Together, we are building open
-  standards to protect secrets ac
+  Varlock is joining Cloudflare to add schema validation and security
+  guardrails to environment variables, and to build open standards that
+  protect secrets.
 category: network
 tags:
   - radar
@@ -24,7 +24,7 @@ updatedAt: '2026-12-04T08:39:41.089Z'
 
 ## Overview
 
-Varlock is joining Cloudflare to bring structured schema validation and security guardrails to environment variables. Together, we are building open standards to protect secrets across local development, production, and AI workflows.
+Varlock is joining Cloudflare. The goal is to bring structured schema validation and security guardrails to environment variables. Together, the two teams are building open standards to protect secrets. This covers local development, production, and AI workflows.
 
 ## Key Metadata
 
@@ -34,7 +34,7 @@ Varlock is joining Cloudflare to bring structured schema validation and security
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

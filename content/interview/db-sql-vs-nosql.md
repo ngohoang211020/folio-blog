@@ -6,34 +6,35 @@ difficulty: medium
 tags: [nosql, data-modeling, cap, pacelc, postgres, dynamodb, cassandra, polyglot-persistence]
 order: 40
 spokenAnswer: >-
-  I don't start from the technology, I start from the workload. I write down the main entities, the read and write
-  access patterns with rough volumes, the consistency and transaction needs, the latency target and how the data will
-  grow, and then who will operate it. If the data is relational, needs transactions across several entities, constraints
-  and ad hoc queries, like orders, payments or accounts, I pick Postgres. It is my default because it also handles JSONB,
-  full text search for modest needs, and scales vertically further than people expect. I move to a key value store like
-  DynamoDB or Redis when access is almost always by key, at very high and spiky scale, with predictable single digit
-  millisecond latency, but then I have to design the table around the queries up front, and new query patterns are
-  expensive. Document stores fit aggregates that are read and written as one unit. Wide column stores like Cassandra fit
-  huge write volumes, time series and queries that always include the partition key. Search engines and analytical
-  stores are secondary read models fed by change data capture, not the source of truth. I also think about consistency
-  in terms of PACELC, not just CAP, because the everyday trade off is latency versus consistency. And I weigh operating
-  cost honestly, because a well run Postgres usually beats a poorly run exotic database.
+  I don't start from the technology. I start from the workload. I write down the main entities. Then the read and
+  write access patterns, with rough volumes. Then the consistency and transaction needs, the latency target, how the
+  data will grow, and who will run it. Say the data is relational. It needs transactions across several entities,
+  constraints, and ad hoc queries, like orders, payments, or accounts. Then I pick Postgres. It is my default, because
+  it also handles JSONB and full text search for modest needs. And it scales vertically further than people expect. I
+  move to a key value store like DynamoDB or Redis when access is almost always by key, at very high and spiky scale,
+  with steady single digit millisecond latency. But then I must design the table around the queries up front, and new
+  query patterns are expensive. Document stores fit aggregates that are read and written as one unit. Wide column
+  stores like Cassandra fit huge write volumes, time series, and queries that always include the partition key. Search
+  engines and analytical stores are secondary read models, fed by change data capture. They are not the source of
+  truth. I also think about consistency in terms of PACELC, not just CAP, because the everyday trade off is latency
+  versus consistency. And I weigh the cost of running it honestly. A well run Postgres usually beats a poorly run
+  exotic database.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-"SQL vs NoSQL" is the wrong framing; the real question is **which data model, consistency model and operational model fit this service's access patterns**. Default to **PostgreSQL** for transactional business data: it covers relational, JSON, search-lite and moderate scale with strong guarantees. Choose a specialized store when a **specific, measurable requirement** demands it (massive key-based throughput, write-heavy time series, full-text relevance, graph traversal, analytics), and usually as an **additional** store fed from the system of record, not a replacement.
+"SQL vs NoSQL" is the wrong way to frame it. The real question is: **which data model, consistency model, and operational model fit this service's access patterns?** Default to **PostgreSQL** for transactional business data. It covers relational data, JSON, light search, and moderate scale, with strong guarantees. Pick a specialized store when a **specific, measurable requirement** calls for it. Think massive key-based throughput, write-heavy time series, full-text relevance, graph traversal, or analytics. And usually add it as an **extra** store, fed from the system of record. Don't use it as a replacement.
 
 ## The decision inputs
 
-1. **Access patterns**: list the top queries and writes with QPS, payload size, filters and sorts. Are they known up front or ad hoc?
-2. **Consistency and transactions**: do multiple entities need to change atomically? Are stale reads acceptable, and for how long?
-3. **Scale and shape**: data size in 1 and 3 years, write vs read ratio, spikiness, hot keys.
-4. **Latency and availability targets**: p99 budget, multi-region requirements, RPO/RTO.
-5. **Query flexibility**: reporting, admin search, unknown future questions.
-6. **Operations**: managed service available? Team skills? Backups, upgrades, on-call, cost.
+1. **Access patterns**: list the top queries and writes, with QPS, payload size, filters, and sorts. Do you know them up front, or are they ad hoc?
+2. **Consistency and transactions**: do several entities need to change atomically? Are stale reads OK, and for how long?
+3. **Scale and shape**: data size in 1 and 3 years, write vs read ratio, spikes, hot keys.
+4. **Latency and availability targets**: p99 budget, multi-region needs, RPO/RTO.
+5. **Query flexibility**: reporting, admin search, questions you can't predict yet.
+6. **Operations**: is there a managed service? What are the team's skills? Think about backups, upgrades, on-call, and cost.
 
 ```mermaid
 flowchart TD
@@ -53,31 +54,31 @@ flowchart TD
 
 | Model | Examples | Strengths | Weaknesses | Typical fit |
 |---|---|---|---|---|
-| Relational | PostgreSQL, MySQL | ACID, joins, constraints, flexible queries, mature tooling | write scaling beyond one node needs sharding | orders, payments, accounts, most business services |
-| Key-value | DynamoDB, Redis | predictable low latency, near-unlimited scale (DynamoDB), simple | queries must be designed up front; Redis is memory-bound | sessions, carts, idempotency keys, rate limits, user profiles by id |
-| Document | MongoDB, Couchbase | aggregates as one document, flexible schema, secondary indexes | cross-document transactions costlier, joins limited | catalogs, content, per-user aggregates |
+| Relational | PostgreSQL, MySQL | ACID, joins, constraints, flexible queries, mature tooling | scaling writes beyond one node needs sharding | orders, payments, accounts, most business services |
+| Key-value | DynamoDB, Redis | steady low latency, near-unlimited scale (DynamoDB), simple | you must design queries up front; Redis is limited by memory | sessions, carts, idempotency keys, rate limits, user profiles by id |
+| Document | MongoDB, Couchbase | aggregates as one document, flexible schema, secondary indexes | cross-document transactions cost more, limited joins | catalogs, content, per-user aggregates |
 | Wide-column | Cassandra, ScyllaDB, Bigtable | linear write scaling, multi-DC, tunable consistency | queries only by partition key and clustering order, no joins, tombstones | events, IoT, messaging inboxes, time series |
-| Search | OpenSearch, Elasticsearch | relevance ranking, fuzzy, facets, aggregations | not a primary store; eventual refresh (~1 s) | product search, log search |
-| Graph | Neo4j, Neptune | multi-hop traversals | niche, scaling writes | fraud rings, recommendations |
+| Search | OpenSearch, Elasticsearch | relevance ranking, fuzzy matching, facets, aggregations | not a primary store; eventual refresh (~1 s) | product search, log search |
+| Graph | Neo4j, Neptune | multi-hop traversals | niche, hard to scale writes | fraud rings, recommendations |
 | Columnar OLAP | ClickHouse, BigQuery | scans and aggregations over billions of rows | poor at point updates and OLTP | dashboards, analytics |
 
 ## Consistency: CAP and PACELC
 
-**CAP**: during a network **P**artition, a distributed system must choose between **C**onsistency (linearizable reads) and **A**vailability (every node answers). **PACELC** adds the everyday trade-off: **E**lse, when there is no partition, choose between **L**atency and **C**onsistency.
+**CAP**: during a network **P**artition, a distributed system must choose. Either **C**onsistency (linearizable reads) or **A**vailability (every node answers). **PACELC** adds the everyday trade-off. **E**lse, when there is no partition, you choose between **L**atency and **C**onsistency.
 
 | System | PACELC (typical config) | Notes |
 |---|---|---|
-| PostgreSQL single primary | PC/EC | replicas async: reads from replicas are stale |
-| DynamoDB | PA/EL by default | strongly consistent reads optional (twice the read capacity cost) |
+| PostgreSQL single primary | PC/EC | replicas are async, so reads from replicas are stale |
+| DynamoDB | PA/EL by default | strongly consistent reads are optional (they cost twice the read capacity) |
 | Cassandra | PA/EL, tunable | `QUORUM` reads + writes give strong consistency when `R + W > N` |
 | MongoDB | PC/EC with majority write concern | tunable read/write concerns |
 | Spanner, CockroachDB | PC/EC | distributed transactions, higher write latency |
 
-Example with Cassandra, replication factor N = 3: writing at `QUORUM` (W = 2) and reading at `QUORUM` (R = 2) gives R + W = 4 > 3, so every read overlaps at least one replica holding the latest write.
+Here is an example with Cassandra and a replication factor of N = 3. You write at `QUORUM` (W = 2) and read at `QUORUM` (R = 2). That gives R + W = 4 > 3. So every read overlaps at least one replica that holds the latest write.
 
 ## Modeling differs fundamentally
 
-In a relational database you model **entities** and normalize, then write whatever queries you need. In DynamoDB or Cassandra you model **queries**: one table (or partition) per access pattern, denormalized, often with duplicated data.
+In a relational database, you model **entities** and normalize them. Then you write whatever queries you need. In DynamoDB or Cassandra, you model **queries**. You get one table (or partition) per access pattern, denormalized, often with duplicated data.
 
 ```java
 // DynamoDB single-table style with the AWS SDK v2 enhanced client:
@@ -112,7 +113,7 @@ List<OrderItem> recentOrders(DynamoDbTable<OrderItem> table, String customerId) 
 }
 ```
 
-This query is fast at any scale. But "all orders over 500 euros last week across customers" needs a new GSI or an export to analytics. In Postgres it is one `WHERE` clause.
+This query is fast at any scale. But what about "all orders over 500 euros last week, across customers"? That needs a new GSI or an export to analytics. In Postgres, it is one `WHERE` clause.
 
 PostgreSQL also covers many "NoSQL" needs:
 
@@ -138,27 +139,27 @@ flowchart LR
     APP --> R[("Redis: cache, idempotency keys")]
 ```
 
-- One **system of record** per piece of data. Derived stores are rebuilt from it.
-- Feed derived stores via **CDC or outbox**, not dual writes from application code (which drift on partial failures).
-- Each extra store costs backups, upgrades, monitoring, security reviews, on-call knowledge. Justify it with a requirement, not curiosity.
+- Have one **system of record** for each piece of data. Derived stores are rebuilt from it.
+- Feed derived stores via **CDC or an outbox**. Don't use dual writes from application code, because they drift apart on partial failures.
+- Each extra store costs you backups, upgrades, monitoring, security reviews, and on-call knowledge. Justify it with a requirement, not curiosity.
 
 ## Production story
 
-A team chose MongoDB for a new payments ledger because "schemas slow us down". Six months later they needed atomic multi-document updates (debit and credit), uniqueness across collections, and finance reports with joins and group-bys; they had written application-level two-phase updates and nightly export scripts. We migrated the ledger to PostgreSQL with double-entry tables, constraints (`CHECK`, foreign keys, unique idempotency keys) and a JSONB column for provider-specific metadata, which kept the flexibility they wanted. The product catalog stayed in a document-friendly shape, but in Postgres JSONB with a GIN index, and product search moved to OpenSearch fed by Debezium. One primary database to operate instead of two, and the reconciliation incidents stopped.
+A team chose MongoDB for a new payments ledger because "schemas slow us down". Six months later, they needed atomic multi-document updates (debit and credit). They needed uniqueness across collections. And they needed finance reports with joins and group-bys. So they had written app-level two-phase updates and nightly export scripts. We moved the ledger to PostgreSQL. It got double-entry tables, constraints (`CHECK`, foreign keys, unique idempotency keys), and a JSONB column for provider-specific metadata. That kept the flexibility they wanted. The product catalog kept its document-friendly shape, but in Postgres JSONB with a GIN index. Product search moved to OpenSearch, fed by Debezium. Now there was one primary database to run instead of two. And the reconciliation incidents stopped.
 
 ## Common follow-ups
 
-- **"Is NoSQL more scalable?"** Some NoSQL systems scale writes horizontally by design, at the cost of query flexibility and often consistency. Most services never exceed what a single well-tuned relational node handles.
-- **"Schemaless means no schema?"** No: the schema moves into application code, and every reader must handle every historical shape. Use schema validation where supported.
-- **"When is Redis the primary store?"** Rarely: rate limits, ephemeral sessions, leaderboards. Persistence options (AOF, RDB) exist but treat it as volatile unless proven otherwise.
-- **"MongoDB has transactions now?"** Yes, multi-document ACID since 4.0, but heavy use suggests the model is relational.
-- **"NewSQL?"** CockroachDB, Spanner, YugabyteDB give SQL plus horizontal scale with higher per-transaction latency and cost; good for global, write-heavy relational workloads.
+- **"Is NoSQL more scalable?"** Some NoSQL systems scale writes horizontally by design. The price is query flexibility, and often consistency. Most services never outgrow a single well-tuned relational node.
+- **"Schemaless means no schema?"** No. The schema moves into application code, and every reader must handle every historical shape. Use schema validation where the database supports it.
+- **"When is Redis the primary store?"** Rarely: rate limits, short-lived sessions, leaderboards. It has persistence options (AOF, RDB). But treat it as volatile unless proven otherwise.
+- **"MongoDB has transactions now?"** Yes, multi-document ACID since 4.0. But if you use them heavily, your model is probably relational.
+- **"NewSQL?"** CockroachDB, Spanner, and YugabyteDB give you SQL plus horizontal scale. The price is higher latency and cost per transaction. They are good for global, write-heavy relational workloads.
 
 ## Pitfalls
 
-- Choosing a database by popularity or resume value rather than access patterns.
+- Picking a database for its popularity or resume value instead of the access patterns.
 - Modeling DynamoDB or Cassandra like a relational schema (scans, hot partitions).
 - Dual writes from application code to two stores.
 - Using a search engine as the source of truth.
-- Ignoring operational cost and team expertise.
-- Treating eventual consistency as free: design the UX and reconciliation for it.
+- Ignoring the cost of operations and the team's expertise.
+- Treating eventual consistency as free. Design the UX and reconciliation for it.

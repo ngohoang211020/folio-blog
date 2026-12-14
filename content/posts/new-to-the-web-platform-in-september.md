@@ -1,8 +1,8 @@
 ---
 title: New to the web platform in September
 excerpt: >-
-  Discover some of the interesting features that have landed in stable and beta
-  web browsers during September 2026.
+  See some of the interesting new features that shipped in stable and beta
+  web browsers in September 2026.
 category: frontend
 tags:
   - radar
@@ -19,7 +19,7 @@ updatedAt: '2026-12-04T08:37:57.091Z'
 
 ## Overview
 
-Discover some of the interesting features that have landed in stable and beta web browsers during September 2026.
+What's new in the browser this month? This web.dev post walks you through some of the interesting features that shipped in stable and beta web browsers in September 2026.
 
 ## Key Metadata
 
@@ -29,7 +29,7 @@ Discover some of the interesting features that have landed in stable and beta we
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

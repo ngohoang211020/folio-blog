@@ -1,9 +1,9 @@
 ---
 title: I killed a SQLite writer mid-commit to see what would survive
 excerpt: >-
-  I killed and corrupted a WAL-mode SQLite database on purpose: an uncommitted
-  transaction vanished cleanly, but chopping 200 bytes off an otherwise-good WAL
-  file threw away a whole
+  Alex Georgiev killed and corrupted a WAL-mode SQLite database on purpose. An
+  uncommitted transaction vanished cleanly. But cutting 200 bytes off a WAL
+  file lost a whole 50-row commit.
 category: database
 tags:
   - radar
@@ -25,7 +25,7 @@ updatedAt: '2026-12-04T08:37:57.092Z'
 
 ## Overview
 
-I killed and corrupted a WAL-mode SQLite database on purpose: an uncommitted transaction vanished cleanly, but chopping 200 bytes off an otherwise-good WAL file threw away a whole 50-row commit instead of just the damaged part.
+Alex Georgiev broke a WAL-mode SQLite database on purpose. He killed the writer and corrupted the files to see what would survive. First, an uncommitted transaction vanished cleanly. The second result was a surprise. He chopped 200 bytes off a WAL file that was otherwise fine. SQLite did not drop just the damaged part. It threw away a whole 50-row commit.
 
 ## Key Metadata
 
@@ -35,7 +35,7 @@ I killed and corrupted a WAL-mode SQLite database on purpose: an uncommitted tra
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

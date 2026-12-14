@@ -6,27 +6,28 @@ difficulty: medium
 tags: [hexagonal, ports-and-adapters, architecture, spring-boot, archunit, testing, dependency-inversion]
 order: 50
 spokenAnswer: >-
-  Hexagonal architecture, also called ports and adapters, puts the domain model and the use cases in the center with no
-  dependency on Spring, JPA, HTTP or Kafka. The core defines ports, which are plain Java interfaces. Inbound or driving
-  ports describe what the application can do, like a PlaceOrder use case, and outbound or driven ports describe what the
-  application needs from the outside world, like an OrderRepository or a PaymentGateway. Adapters live outside the
-  hexagon and implement or call those ports. A REST controller, a Kafka listener or a scheduled job drives the inbound
-  port, and a JPA persistence adapter or a Stripe HTTP client implements an outbound port. Dependencies always point
-  inward, and Spring only appears in the adapters and in the configuration that wires everything together. In a Spring
-  Boot project I package by feature, with domain, application with port in and port out, and adapter in and adapter out
-  folders, and I enforce the rule with an ArchUnit test. The benefits are very fast unit tests of business rules with in
-  memory fakes, and the freedom to add or swap an adapter, say from REST to Kafka or from one payment provider to another,
-  without touching the core. The cost is more interfaces and mapping between domain objects, JPA entities and DTOs, so I
-  use it for services with real business rules and keep thin CRUD services simple.
+  Hexagonal architecture, also called ports and adapters, puts the domain model and the use cases in the center. The
+  center has no dependency on Spring, JPA, HTTP, or Kafka. The core defines ports, which are plain Java interfaces.
+  Inbound, or driving, ports describe what the application can do, like a PlaceOrder use case. Outbound, or driven,
+  ports describe what the application needs from the outside world, like an OrderRepository or a PaymentGateway.
+  Adapters live outside the hexagon, and they implement or call those ports. A REST controller, a Kafka listener, or a
+  scheduled job drives the inbound port. A JPA persistence adapter or a Stripe HTTP client implements an outbound port.
+  Dependencies always point inward. Spring only shows up in the adapters, and in the configuration that wires everything
+  together. In a Spring Boot project, I package by feature. Inside, I have domain, application with port in and port
+  out, and adapter in and adapter out folders. I enforce the rule with an ArchUnit test. The benefits are very fast unit
+  tests of business rules with in memory fakes. You also get the freedom to add or swap an adapter, say from REST to
+  Kafka, or from one payment provider to another, without touching the core. The cost is more interfaces, and mapping
+  between domain objects, JPA entities, and DTOs. So I use it for services with real business rules, and I keep thin
+  CRUD services simple.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-Alistair Cockburn's idea (2005): the application is a hexagon with **ports** on its edges. The inside knows nothing about the outside. Anything that talks to the application (UI, tests, message brokers) does so through a **driving adapter** calling an **inbound port**; anything the application needs (database, payment provider, email) is reached through an **outbound port** implemented by a **driven adapter**. The hexagon shape has no meaning; it just leaves room to draw many ports.
+This is Alistair Cockburn's idea from 2005. The application is a hexagon with **ports** on its edges. The inside knows nothing about the outside. Anything that talks to the application (UI, tests, message brokers) goes through a **driving adapter** that calls an **inbound port**. Anything the application needs (database, payment provider, email) is reached through an **outbound port**, implemented by a **driven adapter**. The hexagon shape itself has no meaning. It just leaves room to draw many ports.
 
-The payoff: you can run the entire business logic from a unit test with fakes, and replace any piece of infrastructure by writing a new adapter.
+The payoff is twofold. You can run all of the business logic from a unit test with fakes. And you can replace any piece of infrastructure by writing a new adapter.
 
 ```mermaid
 flowchart LR
@@ -72,7 +73,7 @@ com.acme.order/
   config/                       OrderModuleConfig (wires services, no business logic)
 ```
 
-Package by feature at the top (`order`, `payment`, `customer`), hexagon inside each feature. That keeps a feature cohesive and makes a later split into a separate service mostly a matter of moving a folder.
+At the top level, package by feature (`order`, `payment`, `customer`). Inside each feature, use the hexagon. That keeps each feature cohesive. Later, if you split it into a separate service, it is mostly a matter of moving a folder.
 
 ## Code, inside out
 
@@ -124,7 +125,7 @@ public interface PaymentGateway {
 }
 ```
 
-Port names use the **domain's** language. `PaymentGateway.charge(OrderId, Money)` is a port; `StripeClient.createPaymentIntent(PaymentIntentCreateParams)` is a vendor API that only the adapter sees.
+Port names use the **domain's** language. `PaymentGateway.charge(OrderId, Money)` is a port. `StripeClient.createPaymentIntent(PaymentIntentCreateParams)` is a vendor API, and only the adapter sees it.
 
 ### Application service
 
@@ -207,7 +208,7 @@ class OrderModuleConfig {
 }
 ```
 
-Many teams simply annotate the service with `@Service` and `@Transactional` instead. That is a pragmatic compromise; the important part is that **domain** classes stay framework-free.
+Many teams just put `@Service` and `@Transactional` on the service instead. That is a practical compromise. What matters is that the **domain** classes stay free of frameworks.
 
 ## Testing benefits
 
@@ -232,9 +233,9 @@ class PlaceOrderServiceTest {
 |---|---|---|
 | Domain + use case unit tests | business rules with fakes | milliseconds |
 | Adapter tests | `@DataJpaTest` with Testcontainers, `@WebMvcTest`, WireMock for Stripe | seconds |
-| A few end-to-end tests | wiring, config, happy paths | slow, keep few |
+| A few end-to-end tests | wiring, config, happy paths | slow, keep them few |
 
-This shapes a healthy test pyramid naturally.
+This gives you a healthy test pyramid almost for free.
 
 ## Enforce the boundaries
 
@@ -257,28 +258,28 @@ class HexagonalRulesTest {
 
 | Pros | Cons |
 |---|---|
-| framework-free domain, fast unit tests | more types: port + adapter + mapper per integration |
+| domain free of frameworks, fast unit tests | more types: port + adapter + mapper per integration |
 | swap adapters (REST to Kafka, Postgres to Mongo, Stripe to Adyen) | mapping boilerplate between domain, entity, DTO |
 | clear seams for team ownership | overkill for thin CRUD |
-| vendor quirks isolated in one place | needs discipline and automated checks |
-| can drive the app from tests, CLI, batch identically | lose some JPA conveniences (lazy loading, dirty checking) if domain is not the entity |
+| vendor quirks kept in one place | needs discipline and automated checks |
+| can drive the app the same way from tests, CLI, or batch | you lose some JPA conveniences (lazy loading, dirty checking) if the domain is not the entity |
 
 ## Production story
 
-A subscription-billing service integrated directly with one payment provider; vendor SDK classes appeared in 40-plus files including domain logic. When finance negotiated a second provider for some regions, the initial estimate was months. The team introduced a `PaymentGateway` port shaped around their own concepts (charge, refund, tokenized method), wrapped the existing SDK in an adapter, and fixed compile errors until the SDK was only referenced from one package. The second provider became another adapter selected per region by a small routing adapter. Contract tests ran the same suite against both adapters with WireMock stubs. The domain did not change at all.
+A subscription-billing service called one payment provider directly. Vendor SDK classes showed up in more than 40 files, including domain logic. Then finance signed a second provider for some regions. The first estimate for the change was months. The team added a `PaymentGateway` port, shaped around their own concepts (charge, refund, tokenized method). They wrapped the existing SDK in an adapter. Then they fixed compile errors until only one package referenced the SDK. The second provider became another adapter. A small routing adapter picked the provider per region. Contract tests ran the same suite against both adapters, with WireMock stubs. The domain did not change at all.
 
 ## Common follow-ups
 
-- **"Should JPA entities be the domain model?"** It is a trade-off. Separate entities give purity and freedom; reusing them avoids mapping but couples the domain to JPA rules (no-arg constructors, proxies, lazy loading). For complex domains I separate them; for simpler ones I accept JPA annotations on the domain.
-- **"Does every use case need its own interface?"** Not necessarily. Some teams have one interface per use case (very explicit), others group related operations. Choose one convention per codebase.
-- **"Where do transactions and security go?"** At the application service boundary (or a decorator around it), not in controllers or the domain.
-- **"How is this different from clean architecture?"** Same dependency rule; hexagonal emphasises driving vs driven sides and symmetry, clean architecture prescribes named rings.
+- **"Should JPA entities be the domain model?"** It is a trade-off. Separate entities give you purity and freedom. Reusing them avoids mapping, but ties the domain to JPA rules (no-arg constructors, proxies, lazy loading). For complex domains, I separate them. For simpler ones, I accept JPA annotations on the domain.
+- **"Does every use case need its own interface?"** Not always. Some teams have one interface per use case, which is very explicit. Others group related operations. Pick one convention per codebase.
+- **"Where do transactions and security go?"** At the application service boundary (or in a decorator around it). Not in controllers, and not in the domain.
+- **"How is this different from clean architecture?"** The dependency rule is the same. Hexagonal stresses the driving side versus the driven side, and the symmetry between them. Clean architecture prescribes named rings.
 
 ## Pitfalls
 
-- Ports that mirror the vendor or JPA API instead of the domain language.
-- Controllers injecting the concrete service or, worse, the JPA repository directly.
-- Leaking JPA entities or vendor DTOs through ports.
-- Adapters calling each other directly (web adapter calling persistence adapter).
-- Creating ports for everything including pure in-memory utilities.
+- Ports that copy the vendor or JPA API instead of using the domain language.
+- Controllers that inject the concrete service or, worse, the JPA repository directly.
+- JPA entities or vendor DTOs leaking through ports.
+- Adapters calling each other directly (a web adapter calling a persistence adapter).
+- Ports for everything, even pure in-memory utilities.
 - No ArchUnit tests, so the hexagon quietly turns back into layers.

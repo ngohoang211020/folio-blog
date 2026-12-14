@@ -16,13 +16,13 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Two Pointers eliminates extra hash memory on sorted inputs; Backtracking explores decision trees cleanly (`choose -> explore -> unchoose`); Greedy works only when local choices preserve global optimality.
+> **TL;DR:** Two Pointers lets you skip the extra hash map memory when the input is sorted. Backtracking walks a decision tree in a clean way (`choose -> explore -> unchoose`). Greedy works only when the best local choice also keeps the global answer optimal.
 
 ## Pattern Intuition
 
-- **Two Pointers**: Place pointers at opposite ends (`left = 0, right = n - 1`) or same direction (`slow`, `fast`) to eliminate inner loops (`3Sum` drops from $O(n^3)$ to $O(n^2)$).
-- **Backtracking**: DFS over a choice space where invalid branches are pruned early. Complexity is typically exponential ($O(2^n)$ for subsets, $O(n!)$ for permutations).
-- **Greedy**: Pick the best immediate step without backtracking. Always verify the **greedy choice property**—if local greed can trap you (like Coin Change with coins `[1, 3, 4]` for target `6`), you need **Dynamic Programming** instead!
+- **Two Pointers**: You put the pointers at opposite ends (`left = 0, right = n - 1`). Or you move them in the same direction (`slow`, `fast`). Either way, you remove an inner loop. For example, `3Sum` drops from $O(n^3)$ to $O(n^2)$.
+- **Backtracking**: This is DFS over a space of choices. You prune invalid branches early. The cost is usually exponential: $O(2^n)$ for subsets and $O(n!)$ for permutations.
+- **Greedy**: You pick the best step right now, and you never go back. Always check the **greedy choice property** first. Sometimes a greedy step traps you. Take Coin Change with coins `[1, 3, 4]` and target `6`. Greedy picks `4 + 1 + 1` (3 coins), but `3 + 3` needs only 2. In that case, you need **Dynamic Programming** instead!
 
 ```mermaid
 flowchart TD
@@ -53,8 +53,8 @@ private void backtrack(int idx, int[] nums, List<Integer> path, List<List<Intege
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Adding `out.add(path)` instead of `out.add(new ArrayList<>(path))` saves a mutable reference that ends up empty!
-- **LeetCode / NeetCode Classics:** *3Sum*, *Container With Most Water*, *Subsets*, *Combination Sum*, *Permutations*, *N-Queens*, *Maximum Subarray (Kadane's)*, *Jump Game*, *Merge Intervals*.
+- **Pitfall:** Don't write `out.add(path)`. Write `out.add(new ArrayList<>(path))`. The first one saves a reference to the same mutable list. As you backtrack, that list changes, and in the end it is empty!
+- **LeetCode / NeetCode Classics to practice:** *3Sum*, *Container With Most Water*, *Subsets*, *Combination Sum*, *Permutations*, *N-Queens*, *Maximum Subarray (Kadane's)*, *Jump Game*, *Merge Intervals*.
 
 ## Recommended Sources
 

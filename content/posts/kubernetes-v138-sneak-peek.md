@@ -1,11 +1,8 @@
 ---
 title: Kubernetes v1.38 Sneak Peek
 excerpt: >-
-  As we get closer to the release date for Kubernetes v1.38, the project
-  develops and matures,
-
-  features may be deprecated, removed, or replaced with better ones for the
-  project's ove
+  Kubernetes v1.38 is coming soon. Here are the planned deprecations and
+  removals you should know about, starting with kubectl WebSocket changes.
 category: devops
 tags:
   - radar
@@ -22,20 +19,20 @@ updatedAt: '2026-12-04T09:32:23.185Z'
 
 ## Overview
 
-As we get closer to the release date for Kubernetes v1.38, the project develops and matures,
-features may be deprecated, removed, or replaced with better ones for the project's overall health.
-This blog post outlines some of the planned changes for the Kubernetes v1.38 release that the
-release team feels you should be aware of for the continued maintenance of your Kubernetes
-environment and keeping up to date with the latest changes. The information listed below is based
-on the current status of the v1.38 release and may change before the actual release date.
+The release date for Kubernetes v1.38 is getting closer. As the project grows and matures,
+some features may be deprecated, removed, or replaced with better ones. This keeps the project healthy overall.
+This post from the Kubernetes Blog lists some planned changes for the v1.38 release.
+The release team thinks you should know about them, so you can keep maintaining your Kubernetes
+environment and stay up to date. Keep in mind that this information is based on the current status
+of the v1.38 release. It may change before the actual release date.
 
  Deprecations and removals for Kubernetes v1.38
 
  kubectl: WebSocket opt-out environment variables removed
 
- kubectl has used WebSockets instead of SPDY by default for kubectl exec , attach and cp since
-v1.30, and for kubectl port-forward since v1.31. The KUBECTL_REMOTE_COMMAND_WEBSOCKETS and
- KUBECTL_PORT_FORWARD_WEBSOCKETS enviro
+ Since v1.30, kubectl uses WebSockets instead of SPDY by default for kubectl exec , attach and cp.
+Since v1.31, it does the same for kubectl port-forward. The KUBECTL_REMOTE_COMMAND_WEBSOCKETS and
+ KUBECTL_PORT_FORWARD_WEBSOCKETS environment variables (the summary is cut off here, so read the full article for the rest)
 
 ## Key Metadata
 
@@ -45,7 +42,7 @@ v1.30, and for kubectl port-forward since v1.31. The KUBECTL_REMOTE_COMMAND_WEBS
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

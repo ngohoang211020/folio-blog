@@ -16,13 +16,16 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Master Big-O bounds to pick algorithms before coding: Binary Search halves monotonic search spaces in $O(\log n)$, and Sliding Window collapses nested subarray loops into $O(n)$.
+> **TL;DR:** Learn Big-O bounds well, so you can pick the right algorithm before you write code. Binary Search cuts a monotonic search space in half each step, so it runs in $O(\log n)$. Sliding Window turns nested subarray loops into a single $O(n)$ pass.
 
 ## Big-O, Sorting & Two Essential $O(\log n)$ / $O(n)$ Patterns
 
-- **Sorting Trade-offs**: **MergeSort** guarantees worst-case $O(n \log n)$ and stability ($O(n)$ extra space); **QuickSort** averages $O(n \log n)$ in-place ($O(n^2)$ worst without randomized pivot); Java's `Arrays.sort(Object[])` uses **TimSort** (hybrid Merge + Insertion sort tuned for partially ordered real-world data).
-- **Binary Search on Answer**: Whenever a predicate `canComplete(mid)` is monotonic (`false, false, true, true`), binary search over the answer space `[low, high]` even when no array is sorted!
-- **Sliding Window**: Expand `right` to include elements; shrink `left` while the window violates a constraint.
+- **Sorting Trade-offs**:
+  - **MergeSort** always runs in $O(n \log n)$, even in the worst case. It is also stable. The cost is $O(n)$ extra space.
+  - **QuickSort** runs in $O(n \log n)$ on average and sorts in place. Without a random pivot, its worst case is $O(n^2)$.
+  - Java's `Arrays.sort(Object[])` uses **TimSort**. It is a mix of Merge sort and Insertion sort, tuned for real-world data that is often partly sorted.
+- **Binary Search on Answer**: Say you have a check `canComplete(mid)` that is monotonic (`false, false, true, true`). Then you can binary search over the answer range `[low, high]`. This works even when there is no sorted array at all!
+- **Sliding Window**: Move `right` forward to add elements. Move `left` forward to shrink the window while it breaks a rule.
 
 ```mermaid
 flowchart TD
@@ -67,8 +70,8 @@ public int lengthOfLongestSubstring(String s) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** `(lo + hi) / 2` can overflow 32-bit `int`—always write `lo + (hi - lo) / 2`.
-- **LeetCode / NeetCode Classics:** *Binary Search*, *Koko Eating Bananas*, *Search in Rotated Sorted Array*, *Best Time to Buy and Sell Stock*, *Longest Repeating Character Replacement*, *Minimum Window Substring*.
+- **Pitfall:** `(lo + hi) / 2` can overflow a 32-bit `int` when both values are large. So always write `lo + (hi - lo) / 2`.
+- **LeetCode / NeetCode Classics to practice:** *Binary Search*, *Koko Eating Bananas*, *Search in Rotated Sorted Array*, *Best Time to Buy and Sell Stock*, *Longest Repeating Character Replacement*, *Minimum Window Substring*.
 
 ## Recommended Sources
 

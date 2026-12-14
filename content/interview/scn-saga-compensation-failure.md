@@ -6,16 +6,16 @@ difficulty: hard
 tags: [scenario, saga, compensation, dlq, idempotency, temporal, orchestration, forward-recovery]
 order: 80
 spokenAnswer: >-
-  You can't roll back a compensation, so compensations have to be designed to eventually succeed. First, they're
-  idempotent, refund with the same idempotency key twice gives one refund, so retrying is always safe. Second, they're
-  retried with exponential backoff and jitter, because most failures are transient, a timeout, a deploy, a rate limit.
-  Third, the saga state is persisted by the orchestrator, so if the orchestrator crashes it resumes where it stopped,
-  which is exactly what a workflow engine like Temporal or a state table gives me. Timeouts need special care, because a
-  timed-out call may have actually succeeded, so before retrying I query the real status using the idempotency key. If
-  retries are exhausted, the saga moves to a compensation failed state, the message goes to a dead letter queue, and an
-  alert pages someone with a runbook and an ops tool to fix it by hand. Just as important is reducing the need for
-  compensation. I order steps around a pivot transaction, so risky steps that can fail come first, and after the pivot
-  only steps that are retried until they succeed, which is forward recovery. And I use semantic locks, like a pending
+  You can't roll back a compensation. So compensations must be designed to succeed in the end. First, they are
+  idempotent. A refund sent twice with the same idempotency key gives one refund, so a retry is always safe. Second,
+  they are retried with exponential backoff and jitter, because most failures are short lived: a timeout, a deploy, a
+  rate limit. Third, the orchestrator saves the saga state. If the orchestrator crashes, it picks up where it stopped.
+  That is exactly what a workflow engine like Temporal, or a state table, gives me. Timeouts need special care. A call
+  that timed out may have actually worked. So before I retry, I check the real status using the idempotency key. If the
+  retries run out, the saga moves to a compensation failed state. The message goes to a dead letter queue. An alert
+  pages someone, with a runbook and an ops tool to fix it by hand. Just as important is needing fewer compensations. I
+  order the steps around a pivot transaction. Risky steps that can fail come first. After the pivot, there are only
+  steps that are retried until they succeed. That is called forward recovery. And I use semantic locks, like a pending
   status, so nobody acts on half-finished state while the saga runs.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
@@ -23,20 +23,20 @@ updatedAt: 2026-12-13T17:00:00.000Z
 
 ## TL;DR
 
-A saga replaces one distributed ACID transaction with a sequence of local transactions, each with a **compensating action** that semantically undoes it. Compensations are business operations (refund, release, cancel), not database rollbacks, and they can fail for the same reasons as any remote call. Since there is no "undo the undo", the design goal is that **compensations eventually succeed**: idempotent, retried with backoff, driven by durable state, and verified rather than blindly repeated after timeouts. When automation runs out, the saga must stop in an explicit, visible state that humans can resolve. The best sagas are also *structured* so that late steps never need compensation.
+A saga replaces one distributed ACID transaction with a series of local transactions. Each one has a **compensating action** that undoes it in business terms. Compensations are business operations (refund, release, cancel), not database rollbacks. They can fail for the same reasons as any remote call. There is no "undo the undo". So the design goal is that **compensations succeed in the end**. They are idempotent, retried with backoff, driven by durable state, and they check the real status after a timeout instead of repeating blindly. When automation runs out, the saga must stop in a clear, visible state that humans can resolve. The best sagas are also *structured* so that late steps never need compensation.
 
 ## Anatomy of an order saga
 
 | Step | Service | Action | Compensation | Type |
 |---|---|---|---|---|
 | 1 | Order | Create order `PENDING` | Mark `CANCELLED` | Compensatable |
-| 2 | Inventory | Reserve items | Release reservation | Compensatable |
-| 3 | Payment | Authorize card | Void authorization | Compensatable |
-| 4 | Payment | **Capture** | (refund, costly) | **Pivot** |
-| 5 | Shipping | Create shipment | none, retry until success | Retriable |
-| 6 | Order | Mark `CONFIRMED` | none, retry until success | Retriable |
+| 2 | Inventory | Reserve items | Release the reservation | Compensatable |
+| 3 | Payment | Authorize the card | Void the authorization | Compensatable |
+| 4 | Payment | **Capture** | (refund, which is costly) | **Pivot** |
+| 5 | Shipping | Create shipment | None; retry until it succeeds | Retriable |
+| 6 | Order | Mark `CONFIRMED` | None; retry until it succeeds | Retriable |
 
-The **pivot** is the point of no return. Steps before it can be compensated; steps after it must be retriable, because the business has committed. Put the steps most likely to fail (stock checks, fraud checks, credit limits) *before* the pivot.
+The **pivot** is the point of no return. Steps before it can be compensated. Steps after it must be retriable, because the business has committed. Put the steps most likely to fail (stock checks, fraud checks, credit limits) *before* the pivot.
 
 ```mermaid
 stateDiagram-v2
@@ -56,12 +56,12 @@ stateDiagram-v2
 
 | Failure | Example | Right response |
 |---|---|---|
-| Transient | PSP returns 503, network timeout, pod restart | Retry with backoff and jitter |
-| Ambiguous timeout | Void request sent, no response | Query status by idempotency key before retrying |
-| Business rejection | Refund refused: authorization already expired | Often success in disguise; treat as done |
-| Semantic conflict | Reservation already consumed by a later step | Needs a different compensation or human |
-| Permanent bug | Compensation code throws NPE | Stop, alert, fix, then resume |
-| Orchestrator crash | Process dies mid-compensation | Resume from persisted state |
+| Transient | The PSP returns 503, a network timeout, a pod restart | Retry with backoff and jitter |
+| Ambiguous timeout | Void request sent, no response came back | Check status by idempotency key before retrying |
+| Business rejection | Refund refused because the authorization already expired | Often success in disguise; treat it as done |
+| Semantic conflict | A later step already used the reservation | Needs a different compensation, or a human |
+| Permanent bug | The compensation code throws an NPE | Stop, alert, fix, then resume |
+| Orchestrator crash | The process dies in the middle of compensating | Resume from the saved state |
 
 ## Principles in practice
 
@@ -85,11 +85,11 @@ class PaymentCompensations {
 }
 ```
 
-The status check makes the operation **convergent**: it moves toward a goal state instead of blindly issuing commands.
+The status check makes the operation **convergent**. It moves toward a goal state instead of sending commands blindly.
 
 ### 2. Durable orchestration with retries
 
-A workflow engine persists every step, so retries survive restarts and the code reads sequentially. Temporal's Java SDK, for example:
+A workflow engine saves every step. So retries survive restarts, and the code reads top to bottom. Here is an example with Temporal's Java SDK:
 
 ```java
 public class OrderSagaImpl implements OrderSaga {
@@ -131,53 +131,53 @@ public class OrderSagaImpl implements OrderSaga {
 }
 ```
 
-Without Temporal, the same idea is a `saga_instance` table (`saga_id`, `state`, `current_step`, `attempts`, `next_attempt_at`, `last_error`) and a scheduler that picks due rows with `FOR UPDATE SKIP LOCKED`, plus the outbox pattern for the commands it sends.
+Without Temporal, you build the same idea yourself. You need a `saga_instance` table (`saga_id`, `state`, `current_step`, `attempts`, `next_attempt_at`, `last_error`). You need a scheduler that picks due rows with `FOR UPDATE SKIP LOCKED`. And you need the outbox pattern for the commands it sends.
 
 ### 3. Timeouts are not failures
 
-If a void times out, the PSP may have voided it. Retrying with the **same idempotency key** is safe if the provider supports keys; otherwise query status first. Never generate a new key per attempt: that turns a retry into a second operation.
+If a void times out, the PSP may have voided it anyway. Retrying with the **same idempotency key** is safe if the provider supports keys. If not, check the status first. Never make a new key for each attempt. That turns a retry into a second operation.
 
 ### 4. When retries run out
 
-- Persist `COMPENSATION_FAILED` with the error and the steps that did and did not complete.
-- Publish to a DLQ topic or a "stuck sagas" table that an ops UI reads.
-- Alert with a link to the runbook. Typical operator actions: retry now, mark step as done (verified manually), or apply an alternative compensation (refund instead of void).
-- Report on age and count of stuck sagas; a growing number is an incident.
+- Save `COMPENSATION_FAILED` with the error and with the steps that did and did not finish.
+- Publish to a DLQ topic, or to a "stuck sagas" table that an ops UI reads.
+- Alert with a link to the runbook. Typical operator actions: retry now, mark the step as done (after checking by hand), or apply another compensation (refund instead of void).
+- Report on the age and count of stuck sagas. A growing number is an incident.
 
 ### 5. Semantic locks and countermeasures
 
-While a saga runs, records are `PENDING` or `RESERVED`, and other flows treat them accordingly (a pending order can't be shipped, reserved stock isn't sold twice). This is the saga substitute for isolation; without it, other transactions read intermediate state (the "dirty read" anomaly of sagas).
+While a saga runs, records are `PENDING` or `RESERVED`. Other flows treat them that way: a pending order can't be shipped, and reserved stock isn't sold twice. This is how sagas stand in for isolation. Without it, other transactions read in-between state (the "dirty read" problem of sagas).
 
 ### 6. Natural safety nets
 
-Many real-world compensations have built-in expiry: card authorizations lapse after days, inventory reservations can carry a TTL, hotel holds expire. Design reservations with TTLs so a failed compensation degrades into a delayed one.
+Many real-world compensations have a built-in expiry. Card authorizations lapse after some days. Inventory reservations can carry a TTL. Hotel holds expire. Design reservations with TTLs. Then a failed compensation turns into a delayed one.
 
 ## Orchestration vs choreography for compensation
 
 | Aspect | Orchestration | Choreography |
 |---|---|---|
-| Who triggers compensation | Orchestrator, explicitly | Services react to failure events |
+| Who triggers compensation | The orchestrator, explicitly | Services react to failure events |
 | Visibility of state | One place | Spread across services |
-| Handling compensation failure | Centralised retries and DLQ | Each service retries; harder to see "stuck" sagas |
-| Coupling | Orchestrator knows all steps | Services know events |
-| Good for | Long, multi-step business flows | Short flows with few participants |
+| Handling compensation failure | Central retries and DLQ | Each service retries; "stuck" sagas are harder to see |
+| Coupling | The orchestrator knows all steps | Services know events |
+| Good for | Long business flows with many steps | Short flows with few participants |
 
 ## Production story
 
-A travel booking platform reserved a flight, a hotel and a car, then charged the customer. When the car provider rejected the booking, compensations cancelled the hotel and flight. The hotel provider's cancel API timed out during their outage; the original code treated the timeout as success and marked the saga cancelled. Customers were later billed no-show fees. The fix: cancellation became a status-checked idempotent operation, the saga waited in `COMPENSATING` with retries for up to 24 hours, and anything still uncancelled went to an ops queue with the provider's reference. They also reordered the saga so the car, the most failure-prone provider, was booked first.
+A travel booking platform reserved a flight, a hotel, and a car, and then charged the customer. When the car provider rejected the booking, compensations cancelled the hotel and the flight. But the hotel provider was having an outage, and its cancel API timed out. The original code treated the timeout as success and marked the saga cancelled. Later, customers were billed no-show fees. The fix had three parts. Cancellation became an idempotent operation that checks status first. The saga waited in `COMPENSATING`, with retries, for up to 24 hours. Anything still not cancelled went to an ops queue with the provider's reference. They also reordered the saga, so the car (the provider most likely to fail) was booked first.
 
 ## Common follow-ups
 
-- **"Can compensations run in parallel?"** Yes if they are independent; it shortens recovery. Run them in reverse order when later steps depend on earlier ones.
-- **"What if a compensation would itself need compensating?"** That's a design smell. Make compensations simple, idempotent and goal-state based.
-- **"How do you test this?"** Fault injection on each step and each compensation (timeouts, 500s, duplicates), and replay tests in the workflow engine.
-- **"What do you tell the customer?"** Model it in the domain: "order cancelled, refund in progress" is a legitimate state.
+- **"Can compensations run in parallel?"** Yes, if they are independent. It makes recovery shorter. Run them in reverse order when later steps depend on earlier ones.
+- **"What if a compensation would itself need compensating?"** That's a design smell. Keep compensations simple, idempotent, and based on a goal state.
+- **"How do you test this?"** Inject faults into each step and each compensation (timeouts, 500s, duplicates). Also run replay tests in the workflow engine.
+- **"What do you tell the customer?"** Model it in the domain. "Order cancelled, refund in progress" is a real, valid state.
 
 ## Pitfalls
 
-- Treating a timeout as either success or failure without checking.
-- New idempotency key per retry.
-- In-memory saga state that disappears on restart.
-- Placing the riskiest step after the pivot.
-- Infinite retries with no alert; stuck sagas silently accumulate.
+- Treating a timeout as success or as failure without checking.
+- A new idempotency key for each retry.
+- Saga state kept in memory, which disappears on restart.
+- Putting the riskiest step after the pivot.
+- Endless retries with no alert. Stuck sagas pile up quietly.
 - No semantic locks, so other flows act on half-done sagas.

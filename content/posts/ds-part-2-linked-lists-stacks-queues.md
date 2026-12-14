@@ -1,6 +1,6 @@
 ---
 title: "Data Structures Mastery (Part 2): Linked Lists, Stacks, Queues & Monotonic Deques"
-excerpt: "Pointer manipulation with slow/fast runners, O(1) LRU Cache with HashMap + Doubly Linked List, and monotonic stacks/queues for next-greater problems."
+excerpt: "Moving pointers with slow and fast runners, an O(1) LRU Cache built from a HashMap and a Doubly Linked List, and monotonic stacks and queues for next-greater problems."
 category: "data-structures"
 tags:
   - linked-list
@@ -16,12 +16,12 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Linked lists give $O(1)$ node splice/removal given a pointer; Stacks (LIFO) power parsing and monotonic span queries; Deques give $O(1)$ sliding-window min/max.
+> **TL;DR:** If you have a pointer to a node, a linked list lets you splice it in or remove it in $O(1)$. Stacks (LIFO) power parsing and monotonic span queries. Deques give you $O(1)$ sliding-window min and max.
 
 ## How Pointer & LIFO/FIFO Structures Work
 
-- **Singly / Doubly Linked List**: Nodes live anywhere on the heap connected by references. Pair a **dummy head/tail** node to eliminate null edge-cases during insertion/deletion, and use **Floyd's Tortoise & Hare** (slow + fast pointers) for cycle detection and finding midpoints in $O(1)$ space.
-- **Monotonic Stack / Deque**: Maintain elements in strictly increasing or decreasing order by popping dominated elements before pushing. Each element enters and leaves at most once, keeping total time **$O(n)$**.
+- **Singly / Doubly Linked List**: Nodes can live anywhere on the heap. References connect them. Add a **dummy head and tail** node. This removes the null edge cases when you insert or delete. Use **Floyd's Tortoise & Hare** (a slow pointer and a fast pointer) to detect cycles and find the midpoint in $O(1)$ space.
+- **Monotonic Stack / Deque**: You keep the elements in strictly increasing or strictly decreasing order. Before you push a new element, you pop the elements it dominates. Each element goes in once and comes out at most once. So the total time stays **$O(n)$**.
 
 ```mermaid
 flowchart LR
@@ -34,13 +34,13 @@ flowchart LR
 
 | Structure | Key Operations | Java Class | Why Prefer It |
 | :--- | :--- | :--- | :--- |
-| **Stack (LIFO)** | `push`, `pop`, `peek` in $O(1)$ | `ArrayDeque<T>` | Never use legacy synchronized `java.util.Stack` |
-| **Queue (FIFO)** | `offer`, `poll`, `peek` in $O(1)$ | `ArrayDeque<T>` | Contiguous circular buffer, low GC overhead |
-| **Doubly Linked List** | $O(1)$ splice/unlink with ref | Custom `Node` / `LinkedHashMap` | Essential for `O(1)` **LRU Cache** |
+| **Stack (LIFO)** | `push`, `pop`, `peek` in $O(1)$ | `ArrayDeque<T>` | Never use the old synchronized `java.util.Stack` |
+| **Queue (FIFO)** | `offer`, `poll`, `peek` in $O(1)$ | `ArrayDeque<T>` | A contiguous circular buffer with low GC overhead |
+| **Doubly Linked List** | $O(1)$ splice or unlink when you hold a ref | Custom `Node` / `LinkedHashMap` | You need it for an `O(1)` **LRU Cache** |
 
 ## Practical Java Pattern: Monotonic Decreasing Stack
 
-Find how many days until a warmer temperature (*Daily Temperatures*) in $O(n)$ time:
+Here's a classic, *Daily Temperatures*. For each day, find how many days you wait until a warmer temperature. We do it in $O(n)$ time:
 
 ```java
 public int[] dailyTemperatures(int[] temps) {
@@ -60,7 +60,7 @@ public int[] dailyTemperatures(int[] temps) {
 
 ## Must-Practice Problems & Pitfalls
 
-- **Pitfall:** Modifying `next` pointers while reversing a linked list before saving `next = curr.next` drops the rest of the list.
+- **Pitfall:** When you reverse a linked list, save `next = curr.next` first. If you change the `next` pointer before that, you lose the rest of the list.
 - **LeetCode / NeetCode Classics:** *Reverse Linked List*, *Linked List Cycle*, *LRU Cache*, *Valid Parentheses*, *Daily Temperatures*, *Sliding Window Maximum*.
 
 ## Recommended Sources

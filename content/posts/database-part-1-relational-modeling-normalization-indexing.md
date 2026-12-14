@@ -16,21 +16,21 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Normalize OLTP writes (3NF) to prevent update anomalies, place **equality columns before range columns** in composite indexes, and choose PostgreSQL's B-Tree, GIN, GiST, or BRIN index to match the data access pattern.
+> **TL;DR:** Normalize your OLTP write tables (3NF) to avoid update anomalies. In composite indexes, put **equality columns before range columns**. And pick the PostgreSQL index type (B-Tree, GIN, GiST, or BRIN) that matches how you read the data.
 
 ## Normalization vs Selective Denormalization
 
-- **3NF Normalization** eliminates duplicate state (each entity attribute depends solely on its primary key)—keep OLTP transactional tables normalized.
-- **Selective Denormalization** (storing `order_total_cents` or read-model snapshots) speeds up read-heavy dashboards without multi-table joins, at the cost of syncing updates.
+- **3NF Normalization** removes duplicate state. Each attribute of an entity depends only on its primary key. Keep your OLTP transactional tables normalized.
+- **Selective Denormalization** means you store some derived data on purpose, like `order_total_cents` or read-model snapshots. This makes read-heavy dashboards faster, because they skip multi-table joins. The cost is that you must keep these copies in sync on every update.
 
 ## PostgreSQL Index Types
 
 | Index Type | Best For | Example Query |
 | :--- | :--- | :--- |
 | **B-Tree** (default) | Equality, ranges, sorting | `WHERE tenant_id = $1 AND created_at >= $2 ORDER BY created_at` |
-| **GIN** | Multi-element values (`JSONB`, arrays, full-text `tsvector`) | `WHERE tags @> ARRAY['java']` |
-| **GiST** | Geospatial (`PostGIS`), overlapping date/numeric ranges | `WHERE availability && daterange($1, $2)` |
-| **BRIN** | Huge append-only tables correlated with physical disk order | `WHERE logged_at > now() - interval '1 day'` on 1B+ rows |
+| **GIN** | Values with many elements (`JSONB`, arrays, full-text `tsvector`) | `WHERE tags @> ARRAY['java']` |
+| **GiST** | Geospatial (`PostGIS`), overlapping date or number ranges | `WHERE availability && daterange($1, $2)` |
+| **BRIN** | Huge append-only tables where values follow the physical disk order | `WHERE logged_at > now() - interval '1 day'` on 1B+ rows |
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
 
 ## Composite Index Leftmost-Prefix Rule
 
-An index `CREATE INDEX idx_orders ON orders (tenant_id, status, created_at DESC) INCLUDE (total_cents)` serves queries filtering `(tenant_id)` or `(tenant_id, status)` efficiently—**not** queries filtering only on `created_at`.
+Take this index: `CREATE INDEX idx_orders ON orders (tenant_id, status, created_at DESC) INCLUDE (total_cents)`. It works well for queries that filter on `(tenant_id)` or on `(tenant_id, status)`. It does **not** help queries that filter only on `created_at`. The index is sorted by the leftmost column first, so you can only use it from the left.
 
 ```sql
 -- Partial covering index: only indexes active pending rows, saving RAM & disk!

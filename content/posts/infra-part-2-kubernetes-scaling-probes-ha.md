@@ -1,6 +1,6 @@
 ---
 title: "Cloud & Kubernetes Infrastructure (Part 2): Probes, Resource Limits, PDBs & Autoscaling"
-excerpt: "Hardening Kubernetes workloads for production traffic using Startup/Readiness/Liveness probes, CPU/Memory requests vs limits, PDBs, and HPA."
+excerpt: "How to make Kubernetes workloads ready for production traffic with Startup, Readiness, and Liveness probes, CPU and memory requests vs limits, PDBs, and HPA."
 category: "infra"
 tags:
   - kubernetes
@@ -15,15 +15,15 @@ updatedAt: "2026-12-04T13:30:00.000Z"
 ---
 
 > [!NOTE]
-> **TL;DR:** Set accurate `readinessProbe` vs `livenessProbe`, distinguish `requests` (scheduling floor) from `limits` (OOM/CPU ceiling), and add **PodDisruptionBudgets (PDB)** so node upgrades never take down all replicas.
+> **TL;DR:** Set your `readinessProbe` and `livenessProbe` correctly. Know the difference between `requests` (the floor used for scheduling) and `limits` (the ceiling for OOM and CPU). Add **PodDisruptionBudgets (PDB)** so a node upgrade never takes down all your replicas.
 
 ## Probes: Stop Killing Healthy Slow-Starting Pods
 
 | Probe Type | Action on Failure | What It Should Check |
 | :--- | :--- | :--- |
-| **`startupProbe`** | Kills container if slow startup exceeds threshold | Protects slow-booting Spring Boot apps before liveness runs |
-| **`readinessProbe`** | Removes Pod IP from Service `EndpointSlice` (no traffic) | App ready + essential local warmups (avoid failing on flaky external APIs!) |
-| **`livenessProbe`** | Restarts container (`CrashLoopBackOff` risk!) | Deadlock / corrupted process only—never check external DB health here! |
+| **`startupProbe`** | Kills the container if startup takes longer than the threshold | Protects slow-booting Spring Boot apps before the liveness probe starts |
+| **`readinessProbe`** | Removes the Pod IP from the Service `EndpointSlice`, so it gets no traffic | The app is ready and key local warmups are done (don't fail because a flaky external API is down) |
+| **`livenessProbe`** | Restarts the container (watch out for `CrashLoopBackOff`) | Only a deadlock or a broken process. Never check external DB health here |
 
 ```mermaid
 flowchart LR
@@ -35,6 +35,8 @@ flowchart LR
 ```
 
 ## Production Deployment Spec Snippet
+
+Note that the memory request equals the memory limit:
 
 ```yaml
 resources:
@@ -57,8 +59,8 @@ livenessProbe:
 
 ## Scaling & Voluntary Eviction Safety
 
-- **HPA (HorizontalPodAutoscaler)** scales replica count based on CPU/memory or custom Prometheus metrics; **KEDA** adds event-driven scaling on Kafka consumer lag or RabbitMQ queue depth.
-- **PDB (`minAvailable: 2` or `maxUnavailable: 1`)** guarantees node drains never evict all healthy replicas simultaneously.
+- **HPA (HorizontalPodAutoscaler)** changes the number of replicas based on CPU, memory, or custom Prometheus metrics. **KEDA** adds event-driven scaling, for example on Kafka consumer lag or RabbitMQ queue depth.
+- **PDB (`minAvailable: 2` or `maxUnavailable: 1`)** makes sure a node drain never evicts all healthy replicas at the same time.
 
 ## Recommended Sources
 

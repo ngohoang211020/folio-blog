@@ -6,18 +6,18 @@ difficulty: easy
 tags: [factory, builder, creational, static-factory, abstract-factory, factory-method, spring]
 order: 70
 spokenAnswer: >-
-  They are all creational patterns but they solve different problems. A static factory method is simply a named static
-  method that returns an instance, like List.of, Optional.of or Duration.ofSeconds. Compared to a constructor it can have
-  a descriptive name, it can cache and reuse instances as Integer.valueOf does for small values, and it can return a
-  subtype or a different implementation without the caller knowing, which is how EnumSet picks a regular or jumbo
-  implementation. The Factory Method pattern from the Gang of Four is different, a base class declares an abstract
-  creation method and subclasses decide which concrete class to create, Collection.iterator is the classic JDK example.
-  Abstract Factory creates whole families of related objects through one interface, for example a cloud factory that
-  returns a matching blob store and queue client for AWS or for GCP, so you never mix an S3 client with a Pub Sub one.
-  Builder handles objects with many optional parameters, avoids telescoping constructors and lets you build an immutable
-  object step by step, like HttpRequest.newBuilder. In Spring the container itself is the biggest factory, and the hooks
-  I use most are Bean methods, FactoryBean and ObjectProvider. I avoid factories that have a single product and no
-  variation, because then they are just indirection.
+  They are all creational patterns, but they solve different problems. A static factory method is simply a named static
+  method that returns an instance, like List dot of, Optional dot of, or Duration dot of seconds. Compared to a
+  constructor, it can have a clear name. It can cache and reuse instances, the way Integer value of does for small
+  values. And it can return a subtype or a different implementation without the caller knowing. That is how EnumSet
+  picks a regular or a jumbo implementation. The Factory Method pattern from the Gang of Four is different. A base class
+  declares an abstract creation method, and subclasses decide which concrete class to create. Collection dot iterator is
+  the classic JDK example. Abstract Factory creates whole families of related objects through one interface. For
+  example, a cloud factory returns a matching blob store and queue client for AWS or for GCP. So you never mix an S3
+  client with a Pub Sub one. Builder handles objects with many optional parameters. It avoids telescoping constructors
+  and lets you build an immutable object step by step, like HttpRequest new builder. In Spring, the container itself is
+  the biggest factory. The hooks I use most are Bean methods, FactoryBean, and ObjectProvider. I avoid factories that
+  have a single product and no variation, because then they are just indirection.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
@@ -26,12 +26,12 @@ updatedAt: 2026-12-13T17:00:00.000Z
 
 | Pattern | Problem it solves | Who decides the concrete type | JDK / Spring example |
 |---|---|---|---|
-| Static factory method | constructors are unnamed and always allocate | the static method | `List.of`, `Integer.valueOf`, `EnumSet.of`, `Path.of` |
+| Static factory method | constructors have no name and always allocate | the static method | `List.of`, `Integer.valueOf`, `EnumSet.of`, `Path.of` |
 | Factory Method (GoF) | a superclass algorithm needs an object whose type varies | the subclass, by overriding | `Collection.iterator()`, `AbstractApplicationContext.refreshBeanFactory` |
-| Abstract Factory (GoF) | a family of related objects must be consistent | the chosen factory implementation | `DocumentBuilderFactory`, cloud SDK client factories |
-| Builder (GoF) | many optional parameters, need immutability and readability | the caller, step by step | `HttpRequest.newBuilder()`, `Stream.builder()`, Lombok `@Builder` |
+| Abstract Factory (GoF) | a family of related objects must stay consistent | the chosen factory implementation | `DocumentBuilderFactory`, cloud SDK client factories |
+| Builder (GoF) | many optional parameters, plus a need for immutability and readability | the caller, step by step | `HttpRequest.newBuilder()`, `Stream.builder()`, Lombok `@Builder` |
 
-The first is an idiom (Effective Java item 1). The other three are Gang of Four patterns. In interviews, confusing "static factory method" with "Factory Method pattern" is the most common slip, so call out the difference explicitly.
+The first one is an idiom (Effective Java item 1). The other three are Gang of Four patterns. In interviews, the most common slip is mixing up "static factory method" with the "Factory Method pattern". So point out the difference clearly.
 
 ## 1. Static factory method
 
@@ -59,18 +59,18 @@ public final class Money {
 }
 ```
 
-Advantages over constructors:
+Why is this better than a constructor?
 
-- **Names**: `Money.zero(c)` versus `new Money(BigDecimal.ZERO, c)`. `BigInteger.probablePrime` beats an overloaded constructor.
-- **Control over instances**: caching (`Integer.valueOf` caches at least −128 to 127, `Boolean.valueOf` returns constants), singletons, interning.
-- **Return a subtype**: `EnumSet.noneOf` returns `RegularEnumSet` for up to 64 constants and `JumboEnumSet` beyond; `List.of` returns specialized immutable classes. Callers depend only on the interface.
-- **Return type may not exist yet**: service-loader style factories (`ServiceLoader`, JDBC `DriverManager.getConnection`).
+- **Names**: compare `Money.zero(c)` with `new Money(BigDecimal.ZERO, c)`. `BigInteger.probablePrime` is clearer than an overloaded constructor.
+- **Control over instances**: you get caching (`Integer.valueOf` caches at least −128 to 127, and `Boolean.valueOf` returns constants), singletons, and interning.
+- **Return a subtype**: `EnumSet.noneOf` returns `RegularEnumSet` for up to 64 constants, and `JumboEnumSet` beyond that. `List.of` returns special immutable classes. Callers only depend on the interface.
+- **The return type may not exist yet**: think of service-loader style factories (`ServiceLoader`, JDBC `DriverManager.getConnection`).
 
-Downsides: classes with only private constructors cannot be subclassed (often a feature), and static factories are less discoverable in Javadoc. Naming conventions help: `of`, `from`, `valueOf`, `getInstance`, `newInstance`, `create`.
+The downsides: classes with only private constructors can't be subclassed (often that is a feature). And static factories are harder to find in Javadoc. Naming conventions help here: `of`, `from`, `valueOf`, `getInstance`, `newInstance`, `create`.
 
 ## 2. Factory Method (GoF)
 
-A template algorithm in the base class needs a collaborator whose concrete type is decided by subclasses.
+A template algorithm in the base class needs a helper object. The subclasses decide its concrete type.
 
 ```java
 public abstract class ReportExporter {
@@ -94,11 +94,11 @@ public class XlsxExporter extends ReportExporter {
 }
 ```
 
-In the JDK, every `Collection` implements the factory method `iterator()`, and `AbstractList` builds its algorithms on top of it. In modern Java we often replace inheritance with composition: pass a `Supplier<ReportWriter>` into a single exporter class. That is the same idea with less coupling.
+In the JDK, every `Collection` implements the factory method `iterator()`. `AbstractList` builds its algorithms on top of it. In modern Java, we often swap inheritance for composition. You pass a `Supplier<ReportWriter>` into one exporter class. It is the same idea, with less coupling.
 
 ## 3. Abstract Factory
 
-A family of products must vary together. Mixing them would be a bug.
+Here, a family of products must vary together. Mixing them would be a bug.
 
 ```java
 public interface CloudFactory {
@@ -118,9 +118,9 @@ final class AwsFactory implements CloudFactory {
 final class GcpFactory implements CloudFactory { /* GcsBlobStore, PubSubQueue, GcpSecretStore */ }
 ```
 
-Client code depends only on `CloudFactory` and the product interfaces, so it cannot accidentally pair an S3 store with a Pub/Sub queue. `DocumentBuilderFactory.newInstance()` and JDBC's `Connection` (which creates matching `Statement`, `PreparedStatement`, `Blob` objects for one driver) follow the same shape.
+Client code only depends on `CloudFactory` and the product interfaces. So it can't pair an S3 store with a Pub/Sub queue by accident. `DocumentBuilderFactory.newInstance()` follows the same shape. So does JDBC's `Connection`, which creates matching `Statement`, `PreparedStatement`, and `Blob` objects for one driver.
 
-In Spring, the abstract factory is often expressed with profiles or conditional configuration rather than a hand-written factory:
+In Spring, you often express the abstract factory with profiles or conditional configuration, not a hand-written factory:
 
 ```java
 @Configuration
@@ -166,7 +166,7 @@ public record Notification(String to, String subject, String body,
 var n = Notification.to("ops@acme.io").subject("Disk 90%").body("node-7").urgent().build();
 ```
 
-Why: a constructor with six parameters, four optional, leads to telescoping overloads or `null` arguments whose meaning is unreadable at the call site. The builder gives named steps, defaults, and one validation point, and the result is immutable and thread-safe. Lombok `@Builder` generates this; `toBuilder = true` gives cheap "with" copies.
+Why bother? Picture a constructor with six parameters, four of them optional. You end up with telescoping overloads, or `null` arguments that nobody can read at the call site. The builder gives you named steps, defaults, and one place to validate. The result is immutable and thread-safe. Lombok `@Builder` generates all this for you. With `toBuilder = true`, you also get cheap "with" copies.
 
 ## Choosing between them
 
@@ -188,9 +188,9 @@ flowchart TD
 | Hook | Use it for |
 |---|---|
 | `@Bean` method | the everyday factory: build a third-party object with configuration |
-| `FactoryBean<T>` | encapsulate complex creation, framework-level (e.g. MyBatis `SqlSessionFactoryBean`); `&name` fetches the factory itself |
+| `FactoryBean<T>` | hide complex creation at framework level (e.g. MyBatis `SqlSessionFactoryBean`); `&name` fetches the factory itself |
 | `ObjectProvider<T>` | lazy or optional lookup, prototype instances, avoiding circular dependencies |
-| `ServiceLocatorFactoryBean` / `Map<String, T>` injection | runtime selection by key (see the strategy pattern) |
+| `ServiceLocatorFactoryBean` / `Map<String, T>` injection | picking an implementation by key at runtime (see the strategy pattern) |
 | `BeanFactory` / `ApplicationContext` | the container itself: an abstract factory of everything |
 
 ```java
@@ -206,24 +206,24 @@ class HttpConfig {
 }
 ```
 
-Note the layering: Spring's `@Bean` method (a factory) receives a `RestClient.Builder` (builder pattern) that Boot pre-configures with message converters and observation.
+Notice how the patterns stack. Spring's `@Bean` method (a factory) receives a `RestClient.Builder` (the builder pattern). Boot has already set up that builder with message converters and observation.
 
 ## Production story
 
-A team generated invoices with a `new InvoicePdf(customer, lines, null, null, true, false, "EUR", null)` constructor. A swapped pair of booleans meant some invoices were rendered without VAT breakdown for weeks, which only surfaced in an audit. Replacing the constructor with a builder (`InvoicePdf.forCustomer(c).lines(l).withVatBreakdown().currency(EUR).build()`) plus validation in `build()` made the bug class impossible. Later, when they added an e-invoicing format required in some countries, an abstract factory (`InvoiceFormatFactory` with PDF and XML families, each providing a renderer, a validator and a signer) kept the matching pieces together.
+A team generated invoices with a `new InvoicePdf(customer, lines, null, null, true, false, "EUR", null)` constructor. Two booleans got swapped. For weeks, some invoices were rendered without the VAT breakdown, and nobody noticed until an audit. The team replaced the constructor with a builder (`InvoicePdf.forCustomer(c).lines(l).withVatBreakdown().currency(EUR).build()`) and added validation in `build()`. That made this whole class of bug impossible. Later, some countries required an e-invoicing format. The team added an abstract factory (`InvoiceFormatFactory` with PDF and XML families). Each family provided a renderer, a validator, and a signer, so the matching pieces stayed together.
 
 ## Common follow-ups
 
-- **"Why is `Integer.valueOf(127) == Integer.valueOf(127)` true but 128 false?"** The cache covers −128 to 127 by default (the upper bound is configurable with `-XX:AutoBoxCacheMax`). Never compare boxed values with `==`.
-- **"Builder vs records?"** Records are great for small immutable carriers. Add a builder when there are many optional fields; a record with 12 components is unreadable at the call site.
-- **"How do you make a builder enforce required fields?"** Put them in the builder's entry method, or use a staged (step) builder where each step returns an interface exposing only the next valid step.
-- **"Is a Spring `@Bean` method a Factory Method?"** Loosely a factory, not the GoF Factory Method (which relies on subclass overriding).
+- **"Why is `Integer.valueOf(127) == Integer.valueOf(127)` true but 128 false?"** By default, the cache covers −128 to 127. You can change the upper bound with `-XX:AutoBoxCacheMax`. Never compare boxed values with `==`.
+- **"Builder vs records?"** Records are great for small immutable carriers. Add a builder when there are many optional fields. A record with 12 components is unreadable at the call site.
+- **"How do you make a builder enforce required fields?"** Put them in the builder's entry method. Or use a staged (step) builder, where each step returns an interface that only shows the next valid step.
+- **"Is a Spring `@Bean` method a Factory Method?"** Loosely, it is a factory. But it is not the GoF Factory Method, which relies on subclass overriding.
 
 ## Pitfalls
 
-- A factory with one product, one implementation and no variation: pure indirection.
-- Builders that allow building invalid objects because validation is missing in `build()`.
+- A factory with one product, one implementation, and no variation. That is pure indirection.
+- Builders that let you build invalid objects, because `build()` has no validation.
 - Mutable builders shared across threads.
-- Static factories that hide expensive work (network calls) behind an innocent `of(...)` name.
-- Abstract factories that grow a method per new product until every implementation is half-stubbed.
-- Using reflection-based factories (`Class.forName(name).newInstance()`) with user input, which is a security risk.
+- Static factories that hide expensive work (like network calls) behind an innocent `of(...)` name.
+- Abstract factories that grow one method per new product, until every implementation is half-stubbed.
+- Reflection-based factories (`Class.forName(name).newInstance()`) fed with user input. That is a security risk.

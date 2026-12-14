@@ -22,15 +22,11 @@ updatedAt: '2026-12-04T09:32:23.179Z'
 
 ## Overview
 
-Data contracts are a way to describe the contents and guarantees of
- datasets. Simon Harrer and Arif Wider
- describe in detail what they are and how to use them. They apply practices
- from API design to data by treating them as data-providing services - such
- as data products - whose interfaces we want to define as clearly as
- possible. This approach significantly increases the robustness of
- large-scale data landscapes, and gives both people and AI agents the
- explicit, trustworthy metadata they need to work with data autonomously,
- which is why more and more enterprises are adopting them.
+Data contracts are a way to describe what a dataset contains and what it guarantees. In this article, Simon Harrer and Arif Wider explain in detail what data contracts are and how to use them.
+
+Their idea is to take practices from API design and apply them to data. You treat datasets as services that provide data, like data products. Then you define their interfaces as clearly as you can.
+
+This makes large data landscapes much more robust. It also gives both people and AI agents clear, trustworthy metadata. With it, they can work with data on their own. That is why more and more companies are using data contracts.
 
  more…
 
@@ -42,7 +38,7 @@ Data contracts are a way to describe the contents and guarantees of
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your key architecture lessons and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:

@@ -6,36 +6,37 @@ difficulty: hard
 tags: [troubleshooting, heap-dump, production, memory-leak, eclipse-mat, jfr, native-memory]
 order: 30
 spokenAnswer: >-
-  First I stabilize: if pods are crashing I roll back or add replicas so users are fine while I investigate. Then I
-  confirm it is really a leak and not just an undersized heap or a traffic spike. The signal I trust is old generation
-  occupancy after each full or mixed GC. A sawtooth whose floor is flat is healthy; a floor that keeps rising over
-  hours is a leak. Next I capture evidence. Every service I run has HeapDumpOnOutOfMemoryError pointing to a
-  persistent volume, and for a live process I take a class histogram with jcmd, which is cheap, and compare two of
-  them taken some minutes apart to see which classes keep growing. If I need the full picture I take a heap dump with
-  jcmd GC.heap_dump on a pod I have removed from the load balancer, because the dump pauses the JVM. I open it in
-  Eclipse MAT and look at the leak suspects report, the dominator tree, and the path to GC roots of the biggest
-  retainers, which usually points straight at a field. Typical culprits are unbounded caches or static maps,
+  First I stabilize. If pods are crashing, I roll back or add replicas so users are fine while I investigate. Then I
+  confirm it is really a leak, and not just a heap that is too small or a traffic spike. The signal I trust is old
+  generation usage after each full or mixed GC. A sawtooth with a flat floor is healthy. A floor that keeps rising
+  over hours is a leak. Next I capture evidence. Every service I run has HeapDumpOnOutOfMemoryError pointing to a
+  persistent volume. For a live process I take a class histogram with jcmd, which is cheap. I compare two of them
+  taken some minutes apart to see which classes keep growing. If I need the full picture, I take a heap dump with jcmd
+  GC dot heap dump. I do it on a pod I have removed from the load balancer, because the dump pauses the JVM. I open it
+  in Eclipse MAT. I look at the leak suspects report, the dominator tree, and the path to GC roots of the biggest
+  retainers. That usually points straight at one field. Typical causes are unbounded caches or static maps,
   ThreadLocals in pooled threads, listeners that are never removed, huge result sets loaded into memory, and
-  classloader leaks. If the heap looks fine but the container is still OOM killed, the problem is native memory, so I
-  use Native Memory Tracking. After the fix I add an alert on heap after GC and a soak test so it does not come back.
+  classloader leaks. If the heap looks fine but the container still gets OOM killed, the problem is native memory. So
+  I use Native Memory Tracking. After the fix, I add an alert on heap after GC and a soak test, so it does not come
+  back.
 createdAt: 2026-12-13T00:00:00.000Z
 updatedAt: 2026-12-13T17:00:00.000Z
 ---
 
 ## TL;DR
 
-A memory leak in Java is **unintended reachability**: objects that the program will never use again but that are still referenced from a GC root. The investigation is a pipeline: **mitigate → confirm (heap-after-GC trend) → capture (histogram, heap dump, JFR) → analyze (dominators, paths to GC roots) → fix → prevent (alerts, bounded structures, soak tests)**. Always distinguish **heap** OOM from **native/container** OOM; they need different tools.
+A memory leak in Java is **unintended reachability**. These are objects the program will never use again, but a GC root still references them. You investigate in a pipeline: **mitigate → confirm (heap-after-GC trend) → capture (histogram, heap dump, JFR) → analyze (dominators, paths to GC roots) → fix → prevent (alerts, bounded structures, soak tests)**. Always tell **heap** OOM apart from **native/container** OOM. They need different tools.
 
 ## Step 0: what kind of "out of memory" is it?
 
 | Symptom | Where | First tool |
 |---|---|---|
 | `OutOfMemoryError: Java heap space` | heap | GC logs, heap dump |
-| `OutOfMemoryError: GC overhead limit exceeded` | heap, GC spending >98% time | same as above |
-| `OutOfMemoryError: Metaspace` | class metadata | class loader stats (`jcmd VM.classloader_stats`), check for classloader leak |
+| `OutOfMemoryError: GC overhead limit exceeded` | heap, GC spends >98% of the time | same as above |
+| `OutOfMemoryError: Metaspace` | class metadata | class loader stats (`jcmd VM.classloader_stats`), look for a classloader leak |
 | `OutOfMemoryError: Direct buffer memory` | `ByteBuffer.allocateDirect`, Netty | NMT, `-XX:MaxDirectMemorySize`, buffer leak detection |
 | `unable to create native thread` | threads / OS limits | thread dump, thread count metric |
-| Pod `OOMKilled` (exit 137), no Java OOM | RSS exceeded container limit | NMT, `pmap`, glibc arenas |
+| Pod `OOMKilled` (exit 137), no Java OOM | RSS went over the container limit | NMT, `pmap`, glibc arenas |
 
 ## Step 1: confirm it is a leak
 
@@ -53,8 +54,8 @@ flowchart TD
 Good signals:
 
 - Micrometer: `jvm.memory.used{area=heap, id=G1 Old Gen}` sampled right after GC, or `jvm.gc.live.data.size`.
-- GC log lines: occupancy after mixed/full GC rising each cycle; more frequent GCs with less reclaimed each time.
-- The classic end state: back-to-back full GCs, CPU at 100% in GC threads, latency collapsing, then OOM. A leak often first looks like a **CPU problem**.
+- GC log lines: usage after mixed/full GC goes up every cycle. GCs get more frequent, and each one frees less.
+- The classic end state: full GCs run back to back, GC threads use 100% CPU, latency collapses, and then you get the OOM. So a leak often looks like a **CPU problem** first.
 
 ## Step 2: capture evidence safely
 
@@ -78,18 +79,18 @@ jcmd <pid> JFR.start name=leak settings=profile duration=30m filename=/dumps/lea
 
 Operational rules:
 
-- **Drain the pod first** (remove from Service endpoints / mark unready) before a heap dump; a 16 GB dump can pause the JVM for tens of seconds and fail liveness probes, which would kill the pod mid-dump. Temporarily relax the liveness probe.
-- Ensure the target filesystem has space for the dump.
-- Heap dumps contain **customer data and secrets**. Treat them as sensitive: encrypted storage, restricted access, deleted after analysis.
+- **Drain the pod first** before a heap dump (remove it from the Service endpoints, or mark it unready). A 16 GB dump can pause the JVM for tens of seconds. That can fail the liveness probes, which would kill the pod in the middle of the dump. Relax the liveness probe for a while.
+- Make sure the target filesystem has space for the dump.
+- Heap dumps contain **customer data and secrets**. Treat them as sensitive. Use encrypted storage, limit access, and delete them after analysis.
 
 ## Step 3: analyze in Eclipse MAT
 
-Key concepts:
+Key ideas:
 
-- **Shallow size**: memory of the object itself.
-- **Retained size**: memory that would be freed if this object were collected, i.e. everything only reachable through it.
-- **Dominator tree**: object X dominates Y if every path from GC roots to Y goes through X. The top of the dominator tree sorted by retained size is usually the answer.
-- **Path to GC roots (excluding weak/soft references)**: the reference chain keeping it alive; this names the guilty field.
+- **Shallow size**: the memory of the object itself.
+- **Retained size**: the memory that would be freed if this object were collected. In other words, everything that is only reachable through it.
+- **Dominator tree**: object X dominates Y if every path from the GC roots to Y goes through X. Sort the dominator tree by retained size. The top entry is usually your answer.
+- **Path to GC roots (excluding weak/soft references)**: the chain of references that keeps the object alive. This names the guilty field.
 
 ```text
 Leak Suspects report (illustrative)
@@ -99,22 +100,22 @@ Path: com.acme.pricing.QuoteCache.CACHE (static) -> ConcurrentHashMap -> Node[] 
 Keywords: com.acme.pricing.QuoteCache, java.util.concurrent.ConcurrentHashMap
 ```
 
-Other useful views: **Histogram grouped by class loader** (classloader leaks), **Duplicate strings**, OQL queries such as counting entries in a specific map, and comparing two dumps.
+Other useful views: **Histogram grouped by class loader** (for classloader leaks), **Duplicate strings**, OQL queries (for example, counting entries in one map), and comparing two dumps.
 
 ## Step 4: the usual suspects and fixes
 
 | Cause | How it looks in MAT | Fix |
 |---|---|---|
-| Unbounded cache / static `Map` | huge `HashMap`/`ConcurrentHashMap` under a static field | Caffeine with `maximumSize`/`expireAfterWrite`; key cardinality review |
-| Mutable keys or missing `equals`/`hashCode` | map with many "equal" keys, low hit rate | Immutable keys, records |
+| Unbounded cache / static `Map` | a huge `HashMap`/`ConcurrentHashMap` under a static field | Caffeine with `maximumSize`/`expireAfterWrite`; review key cardinality |
+| Mutable keys or missing `equals`/`hashCode` | a map with many "equal" keys and a low hit rate | Immutable keys, records |
 | `ThreadLocal` in pooled threads | `Thread` → `threadLocals` → `ThreadLocalMap` entries | `try { set } finally { remove() }`; Spring/MDC cleanup filters |
-| Listeners/observers never removed | listener lists growing in event buses | deregister in lifecycle hooks, weak listeners |
+| Listeners/observers never removed | listener lists that grow in event buses | deregister in lifecycle hooks, weak listeners |
 | Unbounded queues | `LinkedBlockingQueue` with millions of tasks | bounded queue + rejection/backpressure |
-| Huge query results / file loads | big `ArrayList` of entities, `byte[]` | pagination, `Stream<T>` with fetch size, streaming parsers |
-| Hibernate first-level cache in batch jobs | `StatefulPersistenceContext` holding all entities | `flush()` + `clear()` every N rows, or `StatelessSession` |
-| Metrics with unbounded tags | `MeterRegistry` with millions of meters | never tag by user id/URL with ids; `MeterFilter.maximumAllowableTags` |
+| Huge query results / file loads | a big `ArrayList` of entities, `byte[]` | pagination, `Stream<T>` with fetch size, streaming parsers |
+| Hibernate first-level cache in batch jobs | `StatefulPersistenceContext` holds all entities | `flush()` + `clear()` every N rows, or `StatelessSession` |
+| Metrics with unbounded tags | `MeterRegistry` with millions of meters | never tag by user id or by a URL with ids; `MeterFilter.maximumAllowableTags` |
 | Classloader leak | many instances of the same class from different loaders | stop threads, deregister JDBC drivers, avoid static refs across loaders |
-| Native: direct buffers, Netty, compressors | heap small, RSS large | NMT, Netty leak detector, close `Inflater`/`Deflater` |
+| Native: direct buffers, Netty, compressors | heap is small, RSS is large | NMT, Netty leak detector, close `Inflater`/`Deflater` |
 
 ### ThreadLocal leak, concretely
 
@@ -141,7 +142,7 @@ try {
 }
 ```
 
-On Java 21+, `ScopedValue` (preview in 21, finalized in JDK 25) avoids this class of bug because the binding ends with the scope.
+On Java 21+, `ScopedValue` (preview in 21, final in JDK 25) avoids this whole class of bug. The binding ends when the scope ends.
 
 ### Bounded cache instead of a map
 
@@ -162,25 +163,25 @@ jcmd <pid> VM.native_memory baseline
 jcmd <pid> VM.native_memory summary.diff     # which category grew: Thread, Class, Internal, Other (direct buffers)?
 ```
 
-NMT does not see memory allocated by native libraries via `malloc` outside the JVM's tracking (some JNI libraries) nor glibc fragmentation. Classic fixes: `MALLOC_ARENA_MAX=2`, switching to jemalloc, capping `-XX:MaxDirectMemorySize`, and limiting thread counts.
+NMT has blind spots. It does not see memory that native libraries allocate with `malloc` outside the JVM's tracking (some JNI libraries). It also does not see glibc fragmentation. The classic fixes are `MALLOC_ARENA_MAX=2`, switching to jemalloc, capping `-XX:MaxDirectMemorySize`, and limiting thread counts.
 
 ## Production story
 
-An order-history service was OOM-killed roughly every 18 hours. Heap-after-GC rose in a straight line, independent of traffic, which pointed to background retention. Two histograms 30 minutes apart showed `io.micrometer.core.instrument.Tag` and `Meter$Id` instances growing fastest. The heap dump confirmed it: a custom `Timer` was tagged with the full request URI, including order ids, creating a new meter per order; the registry held several million meters. The fix was to tag with the URI template (`/orders/{id}`), add a `MeterFilter` capping tag cardinality, and alert on `jvm.gc.live.data.size` growth. Pods have run for weeks since. The lesson: leaks are often in "infrastructure" code nobody suspects.
+An order-history service was OOM-killed about every 18 hours. Heap-after-GC rose in a straight line, and it did not depend on traffic. That pointed to background retention. Two histograms taken 30 minutes apart showed that `io.micrometer.core.instrument.Tag` and `Meter$Id` instances grew the fastest. The heap dump confirmed it. A custom `Timer` was tagged with the full request URI, including order ids. So it created a new meter for every order, and the registry held several million meters. The fix had three parts. Tag with the URI template (`/orders/{id}`). Add a `MeterFilter` that caps tag cardinality. And alert on growth of `jvm.gc.live.data.size`. The pods have run for weeks since then. The lesson: leaks often hide in "infrastructure" code that nobody suspects.
 
 ## Common follow-ups
 
-- **"Can Java leak memory with a GC?"** Yes: the GC frees unreachable objects; it cannot know you will never use a reachable one.
-- **"Weak vs soft references for caches?"** `WeakHashMap` keys disappear at the next GC once unreferenced (good for metadata attached to objects). Soft references are cleared under memory pressure, which makes GC behavior unpredictable; prefer explicit size bounds.
-- **"Heap dump is 30 GB, now what?"** Analyze on a big machine with MAT in headless mode (`ParseHeapDump.sh ... org.eclipse.mat.api:suspects`), or rely on histograms plus JFR `OldObjectSample` events.
-- **"How do you prevent leaks?"** Bounded everything (caches, queues, pools), lifecycle-managed resources, soak tests of several hours, and alerts on heap after GC.
-- **"Should I just raise `-Xmx`?"** Only as a temporary mitigation; it delays the crash and makes each GC slower.
+- **"Can Java leak memory with a GC?"** Yes. The GC frees unreachable objects. It cannot know that you will never use a reachable one.
+- **"Weak vs soft references for caches?"** `WeakHashMap` keys disappear at the next GC once nothing else references them. That is good for metadata attached to objects. Soft references are cleared under memory pressure, which makes GC behavior hard to predict. Prefer explicit size limits.
+- **"Heap dump is 30 GB, now what?"** Analyze it on a big machine with MAT in headless mode (`ParseHeapDump.sh ... org.eclipse.mat.api:suspects`). Or rely on histograms plus JFR `OldObjectSample` events.
+- **"How do you prevent leaks?"** Bound everything (caches, queues, pools). Use lifecycle-managed resources. Run soak tests that last several hours. And alert on heap after GC.
+- **"Should I just raise `-Xmx`?"** Only as a temporary fix. It delays the crash, and it makes each GC slower.
 
 ## Pitfalls
 
 - Looking at total heap usage instead of usage **after** GC.
-- Taking a heap dump on a live pod receiving traffic, getting it killed by the liveness probe.
-- Writing dumps into the container's ephemeral filesystem, lost on restart.
+- Taking a heap dump on a live pod that gets traffic, so the liveness probe kills it.
+- Writing dumps to the container's ephemeral filesystem, where they are lost on restart.
 - Restarting pods on a schedule as the permanent "fix".
 - Forgetting that heap dumps contain PII.
-- Only checking the heap when the container OOM-kill is native.
+- Only checking the heap when the container OOM-kill is really native.

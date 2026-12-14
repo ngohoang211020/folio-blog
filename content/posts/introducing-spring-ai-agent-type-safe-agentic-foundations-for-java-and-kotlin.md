@@ -1,10 +1,8 @@
 ---
 title: 'Introducing Spring AI Agent: Type-Safe Agentic Foundations for Java and Kotlin'
 excerpt: >-
-  On behalf of the Spring AI team, I'm excited to introduce Spring AI Agent, a
-  new project that brings type-safe agentic foundations to Java and Kotlin.
-
-   An agent is a model plus a
+  The Spring AI team introduces Spring AI Agent, a new project that brings
+  type-safe agentic foundations to Java and Kotlin.
 category: java
 tags:
   - radar
@@ -21,21 +19,21 @@ updatedAt: '2026-12-04T08:39:41.095Z'
 
 ## Overview
 
-On behalf of the Spring AI team, I'm excited to introduce Spring AI Agent, a new project that brings type-safe agentic foundations to Java and Kotlin.
+The Spring AI team has introduced Spring AI Agent. It is a new project that brings type-safe agentic foundations to Java and Kotlin.
 
- An agent is a model plus a harness, and Spring AI already lets you build one with ChatClient . The recently released Spring AI 2.1 added session memory with compaction, tool call confirmation, and reasoning that survives round trips to the model.
+ An agent is a model plus a harness. Spring AI already lets you build one with ChatClient . The recent Spring AI 2.1 release added three things: session memory with compaction, tool call confirmation, and reasoning that survives round trips to the model.
 
- Spring AI Agent is a set of modules built on Spring AI 2.1 that adds:
+ Spring AI Agent is a set of modules built on Spring AI 2.1. It adds:
 
  foundations designed for any kind of agent,
 
  a new way to build and orchestrate agents with type-safe graphs,
 
- enterprise-grade agentic features such as durability,
+ enterprise-grade agentic features, such as durability,
 
- interoperability with A2A protocol support.
+ interoperability through A2A protocol support.
 
- Spring AI Agent is incubating in spring-projects-experimental/spring-ai-agent for the next few months so that we can gather your feedback. We then plan to merge it into Spring AI as part of Spring AI 3.0 to be r
+ For the next few months, Spring AI Agent is incubating in spring-projects-experimental/spring-ai-agent. The team wants to collect your feedback there. After that, they plan to merge it into Spring AI as part of Spring AI 3.0, to be r... (the excerpt stops here; read the full post for the rest).
 
 ## Key Metadata
 
@@ -45,7 +43,7 @@ On behalf of the Spring AI team, I'm excited to introduce Spring AI Agent, a new
 
 ## Personal Study Notes
 
-_Jot down your architectural takeaways, trade-offs, or translate this note into Vietnamese from the Editor anytime._
+_Write down your architecture takeaways and trade-offs here. You can also translate this note into Vietnamese from the Editor at any time._
 
 - [ ] Key pattern / takeaway:
 - [ ] Applicability to current backend stack:
